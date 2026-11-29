@@ -72,12 +72,34 @@ Consumer 진입점(`src/mosemo/entrypoints/consumer/activity_batches.py`)에 둔
 
 | 종류 | 해당 예외 | 처리 |
 | --- | --- | --- |
-| 영구 실패 | `InvalidBatchMessageError`, `TerminalBatchError` | 재시도 없이 로그를 남기고 ACK한 뒤 다음 메시지로 넘어간다 |
-| 일시 실패 | `ActivityTimelineBusyError`, `sqlalchemy.exc.DBAPIError`, `sqlalchemy.exc.TimeoutError`(연결 풀 대기 초과), `OSError` | 프로세스를 유지한 채 같은 메시지를 재시도한다. 끝까지 실패했을 때 `DBAPIError`의 SQLSTATE가 22 또는 23으로 시작하면 ERROR 로그를 남기고 ACK한 뒤 건너뛴다. 그 밖에 끝까지 실패하면 ACK 없이 프로세스를 끝낸다 |
-| 그 밖의 예외 | 위에 없는 모든 `Exception` | 재시도 없이 ERROR 로그를 남기고 ACK한 뒤 다음 메시지로 넘어간다 |
+| 영구 실패 | `InvalidBatchMessageError`, `TerminalBatchError` | 재시도 없이 로그를 남기고 ACK한 뒤 다음 메시지로 넘어간다. 형식 오류(`InvalidBatchMessageError`)는 로그 전에 별도 토픽에 넣고, 업무 규칙 거절(`TerminalBatchError`)은 넣지 않는다 |
+| 일시 실패 | `ActivityTimelineBusyError`, `sqlalchemy.exc.DBAPIError`, `sqlalchemy.exc.TimeoutError`(연결 풀 대기 초과), `OSError` | 프로세스를 유지한 채 같은 메시지를 재시도한다. 끝까지 실패했을 때 `DBAPIError`의 SQLSTATE가 22 또는 23으로 시작하면 별도 토픽에 넣고 ERROR 로그를 남기고 ACK한 뒤 건너뛴다. 그 밖에 끝까지 실패하면 ACK 없이 프로세스를 끝낸다 |
+| 그 밖의 예외 | 위에 없는 모든 `Exception` | 재시도 없이 별도 토픽에 넣고 ERROR 로그를 남기고 ACK한 뒤 다음 메시지로 넘어간다 |
 
-- 실패한 배치의 원문은 어디에도 따로 보관하지 않는다. DB 테이블과 별도 Kafka topic을
-  만들지 않는다. 건너뛴 메시지는 토픽 보관 기간 동안 Kafka에 남고, 로그의 위치 정보로 찾는다.
+- 건너뛰는 배치 가운데 코드나 버전이 바뀌면 처리될 수 있는 것은 별도 토픽
+  `activities.registration-requested.skipped`(설정 `BATCH_SKIPPED_TOPIC`, 보관 30일)에 넣는다.
+  토픽은 kafka-init가 만든다.
+
+  | 건너뛰는 경우 | 건너뜀 로그 | 별도 토픽 |
+  | --- | --- | --- |
+  | 형식 오류(`InvalidBatchMessageError`) | WARNING | 넣는다 |
+  | 분류에 없는 예외 | ERROR | 넣는다 |
+  | 5회째에도 남은 SQLSTATE 22·23 DB 오류 | ERROR | 넣는다 |
+  | 업무 규칙 거절(`TerminalBatchError`) | WARNING | 넣지 않는다 |
+
+- 넣는 메시지의 key는 원래 메시지의 key 그대로(없으면 없음), value는 원래 value 그대로(없으면
+  빈 bytes)다. 헤더에 문자열 `skipped-topic`, `skipped-partition`, `skipped-offset`(원래 메시지의
+  위치)과 `skipped-error-code`(그 건너뜀 로그의 `error_code`)를 싣는다. FastStream이 더하는
+  헤더(`content-type`, `correlation_id`)는 그대로 둔다. Consumer의 broker 하나가 구독과 발행을
+  함께 하며 발행은 `acks=1`로 리더의 확인을 기다린다.
+- 별도 토픽의 발행 확인을 받은 뒤 건너뜀 로그를 남기고 ACK한다. 발행이 실패하면
+  (`DeliveryUnavailableError`) 건너뜀 로그를 남기지 않고 ERROR 로그(`outcome="failed"`,
+  `error_code="DeliveryUnavailableError"`)를 남긴 뒤 ACK 없이 Consumer를 끝낸다. 발행을 재시도하지
+  않으며, 재시작한 Consumer가 같은 메시지부터 다시 처리한다. 발행 확인 뒤 ACK 전에 Consumer가
+  끝나면 같은 메시지가 별도 토픽에 두 번 들어갈 수 있으며 이를 막지 않는다.
+- 별도 토픽에 넣은 배치는 원래 토픽에 다시 넣어 처리할 수 있다. 다시 넣는 명령은 후속
+  Issue에서 만든다. 별도 토픽에 넣지 않은 메시지는 원래 토픽의 보관 기간 동안 Kafka에 남고,
+  로그의 위치 정보로 찾는다.
 - 같은 Device의 뒤 배치를 보류하지 않는다. 건너뛴 배치만 빠지고 뒤 배치는 정상 처리한다.
 - 그 밖의 예외(분류에 없는 예외, 곧 코드 버그)도 Consumer를 멈추지 않고 건너뛴다.
   Consumer가 끝나는 경우는 일시 실패를 5회 다 썼고 마지막 예외가 SQLSTATE 22·23인
@@ -95,14 +117,20 @@ Consumer 진입점(`src/mosemo/entrypoints/consumer/activity_batches.py`)에 둔
 - 건너뜀(영구 실패는 WARNING, 그 밖의 예외와 DB 데이터 오류는 ERROR. DB 데이터 오류는
   `error_code`에 다섯 글자 SQLSTATE를 싣고 예외 정보를 넣지 않는다), 재시도(WARNING), 중단(ERROR)을
   `operation="activity_batch_consume"`과 메시지 위치(`topic`, `partition`, `offset`)를 담아
-  한 줄씩 로그로 남긴다. 계정·기기 식별자와 메시지 내용은 넣지 않는다.
+  한 줄씩 로그로 남긴다. 계정·기기 식별자와 메시지 내용은 넣지 않는다. 별도 토픽에 넣는
+  건너뜀(형식 오류, 그 밖의 예외, DB 데이터 오류)은 발행 확인 뒤에 로그를 남기고, 별도 토픽 발행
+  실패는 `error_code="DeliveryUnavailableError"`인 중단 로그로 남긴다.
 
 근거:
 
-- 보관하지 않는 이유: 영구 실패는 데이터 자체가 규칙에 어긋난 경우라 같은 원문을 다시 처리해도 똑같이 실패한다. 건너뛴 메시지는 토픽 보관 기간 동안만 Kafka에 남아 로그의 위치로 다시 읽을 수 있다. 저장소에 보관 기간 설정이 없어 브로커 기본값을 따르므로 그 기간은 한정된다. 보관 테이블은 창 제목·URL이 든 원문을 한 곳 더 쌓아 보관 기한 정책을 요구한다. parking topic은 보관 기간을 따로 두고 실패분만 모아 볼 수 있지만, 영구 실패를 재처리하지 않기로 했으므로 그 이점이 필요 없다.
+- 별도 토픽에 넣는 이유: 건너뛴 배치의 증거가 Pod 로그의 offset 한 줄뿐이면 Pod가 교체될 때 사라지고, 복구하려면 Consumer group의 offset을 되돌려 그 뒤를 전부 다시 읽어야 하며 기한이 원래 토픽의 보관 기간이다. 별도 토픽에는 메시지 자체가 남아 실패한 것만 다시 넣을 수 있고 보관 기간을 따로 정할 수 있다.
+- 넣는 기준: 코드나 버전이 바뀌면 처리될 수 있는 것만 넣는다. 분류에 없는 예외와 SQLSTATE 22·23은 대부분 코드 버그라 고친 뒤 처리된다. 형식 오류는 API와 Consumer의 버전이 다른 배포 구간에서 생길 수 있다(메시지 모델이 모르는 필드를 거절한다). 업무 규칙 거절은 다시 넣어도 같은 결과라 넣지 않는다.
+- 테이블이 아니라 토픽인 이유: 보관 기간이 토픽 설정으로 끝나 삭제 배치가 필요 없고, 다시 넣을 때 key·value를 그대로 옮기면 된다.
+- 30일인 이유: 한 사람이 운영하고 경보가 아직 없어, 발견하고 고치고 다시 넣기까지 원래 토픽의 기본 보관 기간보다 긴 여유가 필요하다. 같은 내용은 정상 처리되면 DB에 저장되는 값이다.
+- 발행 실패에 끝내는 이유: 넣지 못한 채 넘어가면 그 배치는 원래 토픽의 보관 기간 뒤 어디에도 남지 않는다. 끝내면 offset이 그대로라 Kafka가 돌아온 뒤 이어서 처리한다.
 - 보류하지 않는 이유: 관찰 타임라인은 sequence 연속성을 요구하지 않고 역순 도착을 받아 재구성하므로(요구사항 FR-8, ADR 0008) 뒤 배치가 앞 배치를 기다릴 필요가 없다. 보류는 선두 배치의 재처리 성공으로만 풀리는데 영구 실패는 재처리해도 성공하지 않아, 풀리지 않는 보류가 쌓인다.
 - 그 밖의 예외를 건너뛰는 이유: 멈추면 한 계정의 데이터에서만 터지는 버그 하나가 고쳐서 배포할 때까지 모든 계정의 처리를 막는다. 건너뛰면 그 배치만 빠지고, 메시지는 토픽 보관 기간 동안 Kafka에 남아 버그를 고친 뒤 Consumer group의 offset을 로그의 위치로 되돌려 다시 처리할 수 있다. 다시 처리해도 receipt가 이미 처리한 배치를 걸러 중복이 생기지 않는다.
-- 그 대가로 감수하는 것: 모든 배치에서 터지는 버그를 배포하면 쌓인 배치를 전부 건너뛴다. 건너뜀은 Pod 재시작 같은 겉으로 보이는 신호가 없어 로그를 봐야 안다. 복구는 토픽 보관 기간 안에서만 된다.
+- 그 대가로 감수하는 것: 모든 배치에서 터지는 버그를 배포하면 쌓인 배치를 전부 건너뛴다. 건너뜀은 Pod 재시작 같은 겉으로 보이는 신호가 없어 로그를 봐야 안다. 복구는 별도 토픽에 넣은 배치는 30일 안, 넣지 않은 배치는 원래 토픽의 보관 기간 안에서만 된다. 창 제목·URL이 든 원문이 별도 토픽에 최대 30일 남는다. Kafka는 특정 계정의 메시지만 지울 수 없다. 같은 메시지가 별도 토픽에 두 번 들어갈 수 있다. 별도 토픽이 없는 broker에서는 첫 건너뜀에서 발행이 실패해 Consumer가 같은 메시지에서 재시작을 반복한다(토픽은 kafka-init가 만든다).
 - 일시 실패를 다 쓰면 건너뛰지 않고 끝내는 이유: DB 중단 같은 장애는 배치의 문제가 아니다. 건너뛰면 장애가 이어지는 동안 쌓인 배치를 전부 넘겨 버린다. 끝내면 offset이 그대로라 장애가 풀린 뒤 이어서 처리한다. 예외는 SQLSTATE 22·23인 DB 오류로, 아래 근거에 따라 건너뛴다.
 - SQLSTATE 22·23을 건너뛰는 이유: SQLSTATE 22·23은 DB가 그 배치의 값이나 제약 위반을 이유로 거절한 것이라 같은 배치를 다시 처리해도 같은 결과다. 끝내면 재시작할 때마다 같은 배치를 받아 모든 계정의 처리가 멈춘다. 건너뛰면 그 배치만 빠지고, 메시지는 토픽 보관 기간 동안 Kafka에 남아 원인을 고친 뒤 offset을 로그의 위치로 되돌려 다시 처리할 수 있다.
 - 코드 버그와 같게 다루는 이유: 알려진 거절 사유(기기 미소유, 집중 세션 없음, 시간 역행, 내용 충돌)는 `TerminalBatchError`로 먼저 걸러지고 레코드 생성은 `ON CONFLICT DO NOTHING`이라, 5회 뒤에도 남는 22·23은 대부분 코드(관찰 투영과 같은 트랜잭션에서 도는 analytics 핸들러 포함)가 만든 값이나 입력 검증이 놓친 값을 DB가 거절한 경우다. 예를 들어 `activity_timeline_segments`의 CHECK(`time_order`, `kind_fields`, `last_observed_order`)와 지연 외래 키는 투영 코드의 출력을 DB가 한 번 더 검사한다. 같은 버그가 Python 예외로 드러나면 「그 밖의 예외」로 건너뛰는데 DB 제약에서 드러나면 Consumer가 멈추는 차이를 없앤다.
@@ -117,8 +145,12 @@ Consumer 진입점(`src/mosemo/entrypoints/consumer/activity_batches.py`)에 둔
 
 - 연속 건너뛰기 상한, 분류에 없는 인프라성 예외의
   추가 구분, 건너뛴 배치를 다시 처리하는 도구, 실패한 배치를 클라이언트에 알리는 API와 배치 상태
-  조회, 토픽 보관 기간 설정, 수락 뒤 Consumer에 도착하지 않은 배치의 대응, 경보
+  조회, 원래 토픽의 보관 기간 설정, 수락 뒤 Consumer에 도착하지 않은 배치의 대응, 경보
   연동은 이 결정에 넣지 않는다. 입력 검증을 통과했지만 DB가 거절하는 값은 5회 재시도 뒤 건너뛰며, 이 값을 수락 전에 거절하는 일은 [Issue #350](https://github.com/jolvy/mosemo/issues/350)에서 다룬다.
+- 계정 삭제 기능을 만들 때 삭제됨 계정의 배치를 Consumer가 거절하게 한다. 지금의 거절은 기기 행이
+  지워졌을 때만 성립하고, [활동 분석 요구사항](../requirements/activity-analytics.md)의 계정 삭제는
+  먼저 "삭제됨"으로 바꾼 뒤 새벽 배치가 지운다. 미결정이다.
+- 원래 토픽과 별도 토픽에 남는 원문의 최대 기간을 개인정보 처리방침에 적는다. 미결정이다.
 - group/topic 이름, broker 이미지 버전과 환경별 retention·디스크 상한은 실행 구성에서
   구체화한다. 발행 확인 5초·Consumer 종료 30초와 추가 제한을 두지 않는 결정은 확정됐다.
 - 재할당 중 진행 중 처리와 종료·offset 안전성은 구현 검증 대상이다.
@@ -197,3 +229,5 @@ Consumer 진입점(`src/mosemo/entrypoints/consumer/activity_batches.py`)에 둔
 2026-11-22 [Issue #369](https://github.com/jolvy/mosemo/issues/369)에 따라 발행을 `acks=all`·producer idempotence에서 `acks=1`·producer idempotence 미사용으로 바꾸고, 감수하는 유실·중복과 측정값, 기존 설정 유지 대안을 더했다.
 
 2026-11-28 [Issue #380](https://github.com/jolvy/mosemo/issues/380)에 따라 일시 실패를 5회 다 쓴 마지막 예외가 SQLSTATE가 22 또는 23으로 시작하는 `DBAPIError`이면 ERROR 로그를 남기고 ACK한 뒤 건너뛰도록 정하고 근거를 더했다.
+
+2026-11-29 [Issue #384](https://github.com/jolvy/mosemo/issues/384)에 따라 형식 오류, 분류에 없는 예외, 5회째에도 남은 SQLSTATE 22·23 DB 오류로 건너뛰는 배치를 별도 토픽 `activities.registration-requested.skipped`(보관 30일)에 넣은 뒤 ACK하고, 발행이 실패하면 ACK 없이 Consumer를 끝내도록 정하고 근거와 감수하는 것을 더했다.

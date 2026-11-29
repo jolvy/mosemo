@@ -71,6 +71,18 @@ async def test_publisher_waits_for_ack_with_account_key():
 
 
 @pytest.mark.asyncio
+async def test_publisher_passes_headers_and_a_missing_key_to_the_broker():
+    broker = AsyncMock()
+    headers = {"skipped-topic": "test", "skipped-offset": "7"}
+    await KafkaPublisher(broker, topic="test.skipped").publish(
+        key=None, value=b"", headers=headers
+    )
+    broker.publish.assert_awaited_once_with(
+        b"", topic="test.skipped", key=None, headers=headers, no_confirm=False
+    )
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "failure", [KafkaConnectionError(), MessageSizeTooLargeError(), ConnectionError()]
 )

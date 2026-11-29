@@ -25,15 +25,27 @@ class KafkaPublisher:
         self.topic = topic
         self.acknowledgment_timeout = acknowledgment_timeout
 
-    async def publish(self, *, key: bytes, value: bytes) -> None:
+    async def publish(
+        self,
+        *,
+        key: bytes | None,
+        value: bytes,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         try:
             async with asyncio.timeout(self.acknowledgment_timeout):
-                await self.broker.publish(
-                    value,
-                    topic=self.topic,
-                    key=key,
-                    no_confirm=False,
-                )
+                if headers is None:
+                    await self.broker.publish(
+                        value, topic=self.topic, key=key, no_confirm=False
+                    )
+                else:
+                    await self.broker.publish(
+                        value,
+                        topic=self.topic,
+                        key=key,
+                        headers=headers,
+                        no_confirm=False,
+                    )
         except (KafkaPublicationError, ConnectionError, TimeoutError) as exc:
             # Timeout does not establish non-publication; retry the same message.
             raise DeliveryUnavailableError from exc

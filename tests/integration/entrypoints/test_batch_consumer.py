@@ -31,6 +31,7 @@ from mosemo.platform.clock import utc_now
 from mosemo.platform.logging import JsonFormatter
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 from mosemo.platform.messaging.kafka_compat import BatchPartition
+from mosemo.platform.messaging.publisher import DeliveryUnavailableError
 from mosemo.platform.messaging.subscriber import MessageConsumer, RawMessage
 from tests.support.clock import FakeClock
 from tests.support.observation import activity_request, batch_executor
@@ -193,7 +194,7 @@ async def test_shutdown_drains_only_inflight_and_cancels_after_deadline(timeout)
     executor = AsyncMock(execute=execute)
     worker = MessageConsumer(
         cast(KafkaBroker, broker),
-        activity_batch_handler(executor),
+        activity_batch_handler(executor, AsyncMock()),
         shutdown_timeout=0.02 if timeout else 1,
     )
     stop = asyncio.Event()
@@ -240,7 +241,7 @@ async def test_revoke_cancels_session_and_does_not_commit_unprocessed_offset():
 
     worker = MessageConsumer(
         cast(KafkaBroker, broker),
-        activity_batch_handler(AsyncMock(execute=execute)),
+        activity_batch_handler(AsyncMock(execute=execute), AsyncMock()),
         shutdown_timeout=0.01,
     )
     stop = asyncio.Event()
@@ -264,7 +265,7 @@ async def test_processing_exception_surfaces_without_ack_or_fictitious_recovery(
     executor.execute.side_effect = OSError("failed")
     worker = MessageConsumer(
         cast(KafkaBroker, broker),
-        activity_batch_handler(executor, retry_delays=NO_WAIT),
+        activity_batch_handler(executor, AsyncMock(), retry_delays=NO_WAIT),
         shutdown_timeout=0.01,
     )
     broker.put(next(iter(broker.queues)), 0)
@@ -281,7 +282,7 @@ async def test_unexpected_execution_cancellation_cannot_skip_to_a_later_ack():
     executor = AsyncMock()
     executor.execute.side_effect = asyncio.CancelledError
     worker = MessageConsumer(
-        cast(KafkaBroker, broker), activity_batch_handler(executor)
+        cast(KafkaBroker, broker), activity_batch_handler(executor, AsyncMock())
     )
     partition = next(iter(broker.queues))
     broker.put(partition, 0)
@@ -315,7 +316,7 @@ async def test_runtime_configures_manual_offsets_and_earliest(monkeypatch):
         batch_delivery.bootstrap_servers,
         logger=None,
         graceful_timeout=0,
-        consumer_only=True,
+        acks=1,
     )
     broker.stop.assert_awaited_once()
     assert broker.options["group_id"] == batch_delivery.group_id
@@ -340,7 +341,7 @@ async def test_consumer_startup_failure_or_cancellation_always_closes_client(
 
     monkeypatch.setattr(broker, "start", start)
     worker = MessageConsumer(
-        cast(KafkaBroker, broker), activity_batch_handler(AsyncMock())
+        cast(KafkaBroker, broker), activity_batch_handler(AsyncMock(), AsyncMock())
     )
     assert worker.shutdown_timeout == 30.0
     pending = asyncio.create_task(worker.run("test", asyncio.Event(), group_id="group"))
@@ -366,7 +367,9 @@ async def test_error_during_shutdown_drain_is_not_reported_as_success():
 
     worker = MessageConsumer(
         cast(KafkaBroker, broker),
-        activity_batch_handler(AsyncMock(execute=execute), retry_delays=NO_WAIT),
+        activity_batch_handler(
+            AsyncMock(execute=execute), AsyncMock(), retry_delays=NO_WAIT
+        ),
         shutdown_timeout=0.02,
     )
     stop = asyncio.Event()
@@ -398,7 +401,7 @@ async def test_stop_during_startup_cancels_connection_attempt_and_closes_client(
 
     monkeypatch.setattr(broker, "start", start)
     worker = MessageConsumer(
-        cast(KafkaBroker, broker), activity_batch_handler(AsyncMock())
+        cast(KafkaBroker, broker), activity_batch_handler(AsyncMock(), AsyncMock())
     )
     stop = asyncio.Event()
     pending = asyncio.create_task(worker.run("test", stop, group_id="group"))
@@ -472,6 +475,7 @@ async def test_consumer_waits_for_executor_commit_and_never_acks_failed_commit(
         cast(KafkaBroker, broker),
         activity_batch_handler(
             batch_executor(sessions, clock=FakeClock(utc_now())),
+            AsyncMock(),
             retry_delays=NO_WAIT,
         ),
     )
@@ -523,7 +527,8 @@ async def test_revocation_waits_for_target_cleanup_and_leaves_other_partition_ru
             await release_other.wait()
 
     worker = MessageConsumer(
-        cast(KafkaBroker, broker), activity_batch_handler(AsyncMock(execute=execute))
+        cast(KafkaBroker, broker),
+        activity_batch_handler(AsyncMock(execute=execute), AsyncMock()),
     )
     stop = asyncio.Event()
     pending = asyncio.create_task(worker.run("test", stop, group_id="group"))
@@ -593,6 +598,20 @@ def failing(*errors: BaseException | None) -> AsyncMock:
     return AsyncMock(execute=AsyncMock(side_effect=list(errors)))
 
 
+def assert_kept(skipped_batches: AsyncMock, raw: RawMessage, error_code: str) -> None:
+    """The skipped topic received the original message and its position."""
+    skipped_batches.publish.assert_awaited_once_with(
+        key=raw.key,
+        value=raw.value,
+        headers={
+            "skipped-topic": "activity-batches",
+            "skipped-partition": "1",
+            "skipped-offset": "7",
+            "skipped-error-code": error_code,
+        },
+    )
+
+
 class DriverError(Exception):
     def __init__(self, sqlstate: object) -> None:
         super().__init__("private")
@@ -607,8 +626,12 @@ def db_error(state: object) -> DBAPIError:
 @pytest.mark.usefixtures("consumer_logs")
 async def test_terminal_failure_is_logged_and_acknowledged(caplog):
     executor = failing(TerminalBatchError("device_not_owned"))
-    await activity_batch_handler(executor, retry_delays=NO_WAIT)(raw_message())
+    skipped_batches = AsyncMock()
+    await activity_batch_handler(executor, skipped_batches, retry_delays=NO_WAIT)(
+        raw_message()
+    )
     assert executor.execute.await_count == 1
+    skipped_batches.publish.assert_not_called()
     [log] = formatted(caplog)
     assert log["level"] == "WARNING"
     assert log["event"] == "activity batch skipped"
@@ -625,10 +648,11 @@ async def test_terminal_failure_is_logged_and_acknowledged(caplog):
 @pytest.mark.usefixtures("consumer_logs")
 async def test_invalid_message_is_logged_and_acknowledged(caplog):
     executor = failing()
-    await activity_batch_handler(executor, retry_delays=NO_WAIT)(
-        raw_message(valid=False)
-    )
+    skipped_batches = AsyncMock()
+    raw = raw_message(valid=False)
+    await activity_batch_handler(executor, skipped_batches, retry_delays=NO_WAIT)(raw)
     executor.execute.assert_not_called()
+    assert_kept(skipped_batches, raw, "invalid_activity_batch_message")
     [log] = formatted(caplog)
     assert log["level"] == "WARNING"
     assert log["outcome"] == "skipped"
@@ -642,7 +666,9 @@ async def test_invalid_message_is_logged_and_acknowledged(caplog):
 @pytest.mark.usefixtures("consumer_logs")
 async def test_transient_failure_is_retried_until_it_succeeds(caplog):
     executor = failing(ActivityTimelineBusyError(), ActivityTimelineBusyError(), None)
-    await activity_batch_handler(executor, retry_delays=NO_WAIT)(raw_message())
+    await activity_batch_handler(executor, AsyncMock(), retry_delays=NO_WAIT)(
+        raw_message()
+    )
     assert executor.execute.await_count == 3
     logs = formatted(caplog)
     assert [(log["level"], log["outcome"], log["attempt"]) for log in logs] == [
@@ -672,7 +698,9 @@ async def test_transient_failure_is_retried_until_it_succeeds(caplog):
 async def test_transient_failure_surfaces_after_five_attempts(caplog, error):
     executor = failing(*[error] * 5)
     with pytest.raises(type(error)):
-        await activity_batch_handler(executor, retry_delays=NO_WAIT)(raw_message())
+        await activity_batch_handler(executor, AsyncMock(), retry_delays=NO_WAIT)(
+            raw_message()
+        )
     assert executor.execute.await_count == 5
     *retries, failed = formatted(caplog)
     assert [log["attempt"] for log in retries] == [1, 2, 3, 4]
@@ -696,7 +724,7 @@ async def test_retries_wait_the_given_delays_between_attempts(monkeypatch):
     )
     executor = failing(*[OSError("down")] * 5)
     with pytest.raises(OSError, match="down"):
-        await activity_batch_handler(executor)(raw_message())
+        await activity_batch_handler(executor, AsyncMock())(raw_message())
     assert waits == [1, 2, 4, 8]
 
 
@@ -704,8 +732,11 @@ async def test_retries_wait_the_given_delays_between_attempts(monkeypatch):
 @pytest.mark.usefixtures("consumer_logs")
 async def test_unknown_failure_is_logged_at_error_and_acknowledged(caplog):
     executor = failing(RuntimeError("private-detail"))
-    await activity_batch_handler(executor, retry_delays=NO_WAIT)(raw_message())
+    skipped_batches = AsyncMock()
+    raw = raw_message()
+    await activity_batch_handler(executor, skipped_batches, retry_delays=NO_WAIT)(raw)
     assert executor.execute.await_count == 1
+    assert_kept(skipped_batches, raw, "RuntimeError")
     [log] = formatted(caplog)
     assert log["level"] == "ERROR"
     assert log["outcome"] == "skipped"
@@ -726,7 +757,10 @@ async def test_failure_while_cancelling_is_not_skipped(caplog, error):
         current.cancel()
         raise error("cleanup")
 
-    process = activity_batch_handler(AsyncMock(execute=execute), retry_delays=NO_WAIT)
+    skipped_batches = AsyncMock()
+    process = activity_batch_handler(
+        AsyncMock(execute=execute), skipped_batches, retry_delays=NO_WAIT
+    )
 
     async def consume():
         await process(raw_message())
@@ -734,6 +768,7 @@ async def test_failure_while_cancelling_is_not_skipped(caplog, error):
     with pytest.raises(error, match="cleanup"):
         await asyncio.create_task(consume())
     assert not caplog.records
+    skipped_batches.publish.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -741,8 +776,11 @@ async def test_failure_while_cancelling_is_not_skipped(caplog, error):
 @pytest.mark.parametrize("state", ["22021", "23505"])
 async def test_data_error_is_skipped_after_five_attempts(caplog, state):
     executor = failing(*[db_error(state)] * 5)
-    await activity_batch_handler(executor, retry_delays=NO_WAIT)(raw_message())
+    skipped_batches = AsyncMock()
+    raw = raw_message()
+    await activity_batch_handler(executor, skipped_batches, retry_delays=NO_WAIT)(raw)
     assert executor.execute.await_count == 5
+    assert_kept(skipped_batches, raw, state)
     *retries, skipped = formatted(caplog)
     assert [(log["level"], log["outcome"]) for log in retries] == [
         ("WARNING", "retrying")
@@ -762,7 +800,9 @@ async def test_data_error_is_skipped_after_five_attempts(caplog, state):
 @pytest.mark.usefixtures("consumer_logs")
 async def test_data_error_that_clears_within_retries_is_processed(caplog):
     executor = failing(db_error("23505"), db_error("23505"), None)
-    await activity_batch_handler(executor, retry_delays=NO_WAIT)(raw_message())
+    await activity_batch_handler(executor, AsyncMock(), retry_delays=NO_WAIT)(
+        raw_message()
+    )
     assert executor.execute.await_count == 3
     assert [log["outcome"] for log in formatted(caplog)] == ["retrying"] * 2
 
@@ -781,7 +821,10 @@ async def test_data_error_on_last_attempt_while_cancelling_is_not_skipped(caplog
             current.cancel()
         raise db_error("23505")
 
-    process = activity_batch_handler(AsyncMock(execute=execute), retry_delays=NO_WAIT)
+    skipped_batches = AsyncMock()
+    process = activity_batch_handler(
+        AsyncMock(execute=execute), skipped_batches, retry_delays=NO_WAIT
+    )
 
     async def consume():
         await process(raw_message())
@@ -790,6 +833,68 @@ async def test_data_error_on_last_attempt_while_cancelling_is_not_skipped(caplog
         await asyncio.create_task(consume())
     assert calls == 5
     assert [log["outcome"] for log in formatted(caplog)] == ["retrying"] * 4
+    skipped_batches.publish.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("consumer_logs")
+@pytest.mark.parametrize(
+    ("raw", "key", "value"),
+    [
+        pytest.param(
+            RawMessage(None, b"private-invalid", "activity-batches", 1, 7),
+            None,
+            b"private-invalid",
+            id="key-none",
+        ),
+        pytest.param(
+            RawMessage(b"account", None, "activity-batches", 1, 7),
+            b"account",
+            b"",
+            id="value-none",
+        ),
+    ],
+)
+async def test_missing_key_or_value_is_kept_as_none_key_or_empty_value(
+    caplog, raw, key, value
+):
+    skipped_batches = AsyncMock()
+    await activity_batch_handler(failing(), skipped_batches, retry_delays=NO_WAIT)(raw)
+    assert skipped_batches.publish.await_args.kwargs["key"] == key
+    assert skipped_batches.publish.await_args.kwargs["value"] == value
+    [log] = formatted(caplog)
+    assert log["event"] == "activity batch skipped"
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("consumer_logs")
+@pytest.mark.parametrize(
+    ("errors", "valid", "retries"),
+    [
+        pytest.param([], False, 0, id="invalid"),
+        pytest.param([RuntimeError("private")], True, 0, id="unknown"),
+        pytest.param([db_error("23505")] * 5, True, 4, id="data-error"),
+    ],
+)
+async def test_skipped_topic_failure_ends_the_consumer_without_skipping(
+    caplog, errors, valid, retries
+):
+    skipped_batches = AsyncMock()
+    skipped_batches.publish.side_effect = DeliveryUnavailableError
+    with pytest.raises(DeliveryUnavailableError):
+        await activity_batch_handler(
+            failing(*errors), skipped_batches, retry_delays=NO_WAIT
+        )(raw_message(valid=valid))
+    skipped_batches.publish.assert_awaited_once()
+    *retrying, failed = formatted(caplog)
+    assert [log["outcome"] for log in retrying] == ["retrying"] * retries
+    assert failed["level"] == "ERROR"
+    assert failed["event"] == "activity batch failed"
+    assert failed["operation"] == "activity_batch_consume"
+    assert failed["outcome"] == "failed"
+    assert failed["retryable"] is False
+    assert failed["error_code"] == "DeliveryUnavailableError"
+    assert {k: failed[k] for k in POSITION} == POSITION
 
 
 async def raised_by(connection: AsyncConnection, *statements: str) -> Exception:
