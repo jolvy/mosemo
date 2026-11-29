@@ -116,7 +116,8 @@ class JsonFormatter(logging.Formatter):
             if value is not None and _is_json_scalar(value):
                 payload[field] = value
 
-        if record.exc_info is not None:
+        # `exc_info` is a tuple, or a falsy value such as asyncio's `False`.
+        if record.exc_info:
             exception_type, _, exception_traceback = record.exc_info
             if exception_type is not None:
                 exception: dict[str, object] = {"type": exception_type.__name__}
