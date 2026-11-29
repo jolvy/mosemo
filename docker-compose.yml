@@ -49,6 +49,7 @@ services:
     environment:
       BATCH_TOPIC: ${BATCH_TOPIC:-activities.registration-requested}
       BATCH_TOPIC_PARTITIONS: ${BATCH_TOPIC_PARTITIONS:-2}
+      BATCH_SKIPPED_TOPIC: ${BATCH_SKIPPED_TOPIC:-activities.registration-requested.skipped}
     volumes:
       - ./scripts/init-kafka-topic.sh:/init-kafka-topic.sh:ro
     entrypoint: ["/bin/sh", "/init-kafka-topic.sh"]

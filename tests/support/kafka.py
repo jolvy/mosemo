@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 
 from aiokafka.admin import AIOKafkaAdminClient, NewTopic
+from aiokafka.admin.config_resource import ConfigResource, ConfigResourceType
 from aiokafka.coordinator.protocol import ConsumerProtocolMemberAssignment
 from aiokafka.errors import (
     GroupCoordinatorNotAvailableError,
@@ -76,6 +77,14 @@ class KafkaTestAdmin:
                 if parts and all(p["leader"] >= 0 for p in parts):
                     return parts
                 await asyncio.sleep(0.1)
+
+    async def topic_config(self, topic: str) -> dict[str, str]:
+        resource = ConfigResource(ConfigResourceType.TOPIC, topic)
+        response = (await self._admin.describe_configs([resource]))[0]
+        ((code, message, _type, _name, entries),) = response.get_item("resources")
+        if code:
+            raise for_code(code)(f"describe test topic config: {message}")
+        return {entry[0]: entry[1] for entry in entries}
 
     async def topics(self) -> set[str]:
         return set(await self._admin.list_topics())

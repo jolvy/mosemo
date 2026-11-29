@@ -82,6 +82,9 @@ fi
 docker exec -e KAFKA_HEAP_OPTS='-Xms32m -Xmx64m' "$task_id-kafka" kafka-topics --bootstrap-server kafka:29092 \
   --create --if-not-exists --topic activities.registration-requested \
   --partitions 2 --replication-factor 1
+docker exec -e KAFKA_HEAP_OPTS='-Xms32m -Xmx64m' "$task_id-kafka" kafka-topics --bootstrap-server kafka:29092 \
+  --create --if-not-exists --topic activities.registration-requested.skipped \
+  --partitions 1 --replication-factor 1 --config retention.ms=2592000000
 for ((i=0; i<2; i++)); do
   docker run --rm --platform linux/amd64 --network "$task_id" \
     --env-file "$task_tmp/test.env" "$image" alembic upgrade head

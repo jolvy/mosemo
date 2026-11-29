@@ -67,6 +67,7 @@ async def test_admin_reinitialization_and_local_cli_preserve_existing_partitions
             "env",
             f"BATCH_TOPIC={config.topic}",
             "BATCH_TOPIC_PARTITIONS=3",
+            f"BATCH_SKIPPED_TOPIC={config.skipped_topic}",
             "sh",
             "/init-kafka-topic.sh",
             "localhost:9092",
@@ -74,3 +75,31 @@ async def test_admin_reinitialization_and_local_cli_preserve_existing_partitions
     )
     assert result.exit_code == 0, result.output.decode()
     assert await integration_kafka.admin.prepare_topic(config.topic) == 2
+
+
+@pytest.mark.asyncio
+async def test_local_cli_creates_skipped_topic_with_one_partition_and_30_day_retention(
+    integration_kafka: KafkaResources,
+    integration_kafka_broker,
+):
+    config = integration_kafka.config
+    admin = integration_kafka.admin
+    skipped_topic = f"{config.topic}.created-by-script"
+    try:
+        result = integration_kafka_broker.exec(
+            [
+                "env",
+                f"BATCH_TOPIC={config.topic}",
+                f"BATCH_SKIPPED_TOPIC={skipped_topic}",
+                "sh",
+                "/init-kafka-topic.sh",
+                "localhost:9092",
+            ]
+        )
+        assert result.exit_code == 0, result.output.decode()
+        assert await admin.prepare_topic(skipped_topic) == 1
+        assert (await admin.topic_config(skipped_topic))["retention.ms"] == (
+            "2592000000"
+        )
+    finally:
+        await admin.delete_topic(skipped_topic)

@@ -23,17 +23,22 @@ async def integration_kafka(integration_kafka_broker) -> AsyncIterator[KafkaReso
     config = BatchDeliveryConfig(
         bootstrap_servers=broker.get_bootstrap_server(),
         topic=f"test.activities.{suffix}",
+        skipped_topic=f"test.activities.{suffix}.skipped",
         group_id=f"test.activity-batches.{suffix}",
     )
     async with KafkaTestAdmin(config.bootstrap_servers) as admin:
         try:
             assert await admin.prepare_topic(config.topic) == 2
+            assert await admin.prepare_topic(config.skipped_topic, 1) == 1
             yield KafkaResources(config=config, admin=admin)
         finally:
             try:
                 await admin.delete_group(config.group_id)
             finally:
-                await admin.delete_topic(config.topic)
+                try:
+                    await admin.delete_topic(config.topic)
+                finally:
+                    await admin.delete_topic(config.skipped_topic)
 
 
 @pytest.fixture(scope="session")

@@ -217,6 +217,28 @@ def test_database_settings_require_db_variables(environment) -> None:
         DatabaseSettings()
 
 
+def test_consumer_config_reads_batch_skipped_topic(environment) -> None:
+    environment(BATCH_ENVIRONMENT | {"BATCH_SKIPPED_TOPIC": "test.custom.skipped"})
+
+    assert ConsumerConfig().batch_delivery.skipped_topic == "test.custom.skipped"
+
+
+def test_consumer_config_defaults_batch_skipped_topic(environment) -> None:
+    environment(BATCH_ENVIRONMENT)
+
+    assert (
+        ConsumerConfig().batch_delivery.skipped_topic
+        == "activities.registration-requested.skipped"
+    )
+
+
+def test_consumer_config_rejects_empty_batch_skipped_topic(environment) -> None:
+    environment(BATCH_ENVIRONMENT | {"BATCH_SKIPPED_TOPIC": ""})
+
+    with pytest.raises(ValidationError):
+        ConsumerConfig()
+
+
 def test_batch_topic_rejects_empty_value() -> None:
     with pytest.raises(ValidationError):
         BatchDeliveryConfig(topic="")

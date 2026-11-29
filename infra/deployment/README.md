@@ -17,7 +17,9 @@ Terraform state·plan, 로컬 handoff·Secret은 이미지에 복사하지 않�
 | Batch jobs (label proposals) | batch-deployment.yaml | python -m mosemo.entrypoints.batch serve |
 | Migration | migration-job.yaml | alembic upgrade head |
 | Lab Kafka | kafka.yaml | StatefulSet 1개, cp-kafka 7.8.0, KRaft broker/controller |
-| Topic 초기화 | kafka-init-job.yaml | 목표 파티션 `KAFKA_TOPIC_PARTITIONS`(일반 4, 측정 프로필 8; 기존 토픽이 더 적으면 목표까지 늘리고 줄이지 않음), replication factor 1 |
+| Topic 초기화 | kafka-init-job.yaml | 목표 파티션 `KAFKA_TOPIC_PARTITIONS`(일반 4, 측정 프로필 8; 기존 토픽이 더 적으면 목표까지 늘리고 줄이지 않음), replication factor 1. 이어서 건너뛴 배치를 보관할 별도 토픽 `BATCH_SKIPPED_TOPIC`을 파티션 1, 보관 30일(`retention.ms=2592000000`)로 만든다(이미 있으면 그대로 둔다) |
+
+이미 떠 있는 클러스터에 별도 토픽 설정을 올릴 때는 kafka-init Job을 다시 실행해 별도 토픽을 만든다. `deploy.sh`는 kafka-init Job을 실행하지 않는다.
 
 API·consumer·batch·migration은 **같은 새 이미지 digest**를 사용한다. 기존 삭제한 ECR
 이미지의 digest는 재사용할 수 없다. batch는 label proposal 작업을 시작 시와 5분마다 실행하는
