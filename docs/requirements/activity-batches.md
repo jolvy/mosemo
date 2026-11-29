@@ -125,6 +125,7 @@ DB에 반영된 관찰 타임라인을 주기적으로 조회한다.
   건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`, 보관 30일)에 넣고 발행 확인 뒤 ACK한다. 영구 실패 가운데
   배치 규칙 위반(`TerminalBatchError`)은 넣지 않는다. 건너뛴 배치 토픽 발행이 실패하면 ERROR 로그를
   남기고 ACK 없이 Consumer를 끝낸다. 같은 Device의 뒤 배치는 보류하지 않고 처리한다.
+  별도 토픽의 배치는 운영자가 명령으로 원래 토픽에 다시 넣는다(`python -m mosemo.entrypoints.consumer replay-skipped`).
 
 ### 클라이언트 연동
 
@@ -279,7 +280,7 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
 ### 미결정
 
 정상 DB commit 후 offset 확정과 처리 실패 정책은 승인됐다([Kafka 전달 ADR](../adr/0006-deliver-activity-batches-through-kafka.md)). 연속 건너뛰기 상한,
-건너뛴 배치의 재처리 도구와 원래 토픽의 보관 기간 설정은 정하지 않았다.
+원래 토픽의 보관 기간 설정은 정하지 않았다.
 
 단건 원본 자체의 크기 초과 시 사용자 진단·복구 방법은 미정이다.
 원본은 보존하며 내용을 절삭하지 않는다. 처리 속도·응답 지연의 수치 목표도 미정이다.
@@ -311,3 +312,5 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
 2026-11-28 [Issue #380](https://github.com/jolvy/mosemo/issues/380)에 따라 FR-15·AC-6013에 5회 뒤에도 남는 SQLSTATE 22·23 DB 오류를 건너뛰는 예외를 더했다.
 
 2026-11-29 [Issue #384](https://github.com/jolvy/mosemo/issues/384)에 따라 앞부분 요약과 FR-15에 형식 오류, 분류에 없는 예외, 5회 뒤에도 남은 SQLSTATE 22·23 DB 오류로 건너뛰는 배치를 건너뛴 배치 토픽(보관 30일)에 넣은 뒤 ACK하고 발행이 실패하면 Consumer를 끝내는 정책을 반영했다.
+
+2026-11-29 [Issue #385](https://github.com/jolvy/mosemo/issues/385)에 따라 FR-15에 별도 토픽의 배치를 운영자가 명령으로 원래 토픽에 다시 넣는 정책을 적고, 미결정 문장에서 그 명령을 뺐다.

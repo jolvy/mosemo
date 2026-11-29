@@ -1,0 +1,32 @@
+"""Put the batches kept in the skipped topic back into the batch topic (ADR 0006)."""
+
+import logging
+
+from mosemo.platform.messaging.config import BatchDeliveryConfig
+from mosemo.platform.messaging.transfer import RecordTransferError, transfer_records
+
+logger = logging.getLogger(__name__)
+
+OPERATION = "skipped_batch_replay"
+
+
+async def replay_skipped_batches(config: BatchDeliveryConfig) -> int:
+    """Return the process exit code; log neither keys, values nor accounts."""
+    if not config.enabled:
+        raise ValueError("Activity Consumer requires BATCH_ENABLED=true")
+    try:
+        replayed = await transfer_records(
+            config.bootstrap_servers, source=config.skipped_topic, target=config.topic
+        )
+    except RecordTransferError:
+        # The skipped topic keeps every record; the next run replays them all.
+        logger.error(
+            "skipped batch replay failed",
+            extra={"operation": OPERATION, "outcome": "failed"},
+        )
+        return 1
+    logger.info(
+        "skipped batches replayed",
+        extra={"operation": OPERATION, "outcome": "succeeded", "replayed": replayed},
+    )
+    return 0

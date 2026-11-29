@@ -43,4 +43,6 @@ if __name__ == "__main__":
             ]
             runpy.run_module("uvicorn", run_name="__main__")
         else:
+            # Without arguments the Consumer entrypoint runs the Consumer.
+            sys.argv = ["mosemo.entrypoints.consumer"]
             runpy.run_module("mosemo.entrypoints.consumer", run_name="__main__")

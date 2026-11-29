@@ -192,6 +192,12 @@ acknowledged, the Consumer publishes the original key and value to
 another attempt rejects it the same way. If that publication fails, the
 Consumer logs `activity batch failed` with `error_code="DeliveryUnavailableError"`
 and exits without acknowledging the message, so a restart processes it again.
+After the cause is fixed and deployed, an operator puts every batch kept in the
+skipped topic back into `BATCH_TOPIC` with
+`python -m mosemo.entrypoints.consumer replay-skipped`; the running Consumer
+processes them again, and the command then deletes the replayed records from
+the skipped topic. It does not rewind the Consumer group's offsets or connect
+to the database.
 Later batches of the same device are not held back; each log line carries the
 `topic`, `partition` and `offset` to find the message in Kafka while the
 original topic retains it.

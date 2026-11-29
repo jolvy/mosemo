@@ -189,12 +189,18 @@ kubectl -n mosemo logs deploy/mosemo-consumer | grep -E '"outcome":"(skipped|fai
 - ERROR 수준의 `"outcome":"skipped"` 줄은 분류에 없는 예외, 곧 코드 버그다. 그 줄의 `error_code`가
   다섯 글자 SQLSTATE(22·23으로 시작, 예: `23505`)이면 5회 재시도 뒤에도 DB가 값이나 제약 위반으로 거절한
   DB 데이터 오류이며, 대부분 코드 버그이거나 스키마와 코드가 어긋난 환경 문제다. 원인을 고쳐 배포한 뒤
-  Consumer group의 offset을 그 줄의 `topic`·`partition`·`offset`으로 되돌려 다시 처리한다. receipt가
-  이미 처리한 배치를 걸러 중복이 생기지 않으며, 다시 읽을 수 있는 기간은 원래 토픽의 보관 기간까지다.
+  `kubectl -n mosemo exec deploy/mosemo-consumer -- python -m mosemo.entrypoints.consumer replay-skipped`를
+  실행한다. 이 명령은 `BATCH_SKIPPED_TOPIC`의 배치를 전부 원래 토픽에 다시 넣고 넣은 것을 별도 토픽에서
+  지우며, 실행 중인 consumer가 그 배치를 다시 처리한다. receipt가 이미 처리한 배치를 걸러 중복이 생기지
+  않는다. 성공하면 `"operation":"skipped_batch_replay"`, `"outcome":"succeeded"`인 INFO 줄에 다시 넣은
+  건수(`replayed`)가 남고, 실패하면 `"outcome":"failed"`인 ERROR 줄을 남기고 0이 아닌 종료 코드로 끝난다.
+  실패하면 원인을 확인한 뒤 같은 명령을 다시 실행한다(남은 배치를 처음부터 다시 넣는다). 이 명령은
+  consumer 컨테이너 안에서 도는 추가 프로세스라 그 컨테이너의 메모리 한도를 consumer와 함께 쓴다.
   ERROR 수준 `skipped` 줄의 배치는 `BATCH_SKIPPED_TOPIC`에 30일 보관되며, 헤더 `skipped-topic`·
   `skipped-partition`·`skipped-offset`·`skipped-error-code`가 그 줄의 위치·`error_code`와 같다.
 - WARNING 수준의 `skipped` 가운데 형식 오류(`error_code="invalid_activity_batch_message"`)는
-  `BATCH_SKIPPED_TOPIC`에 보관되고, 업무 규칙 거절은 다시 처리해도 같은 결과라 보관하지 않는다.
+  `BATCH_SKIPPED_TOPIC`에 보관되므로 위 `replay-skipped` 명령의 대상이다. 업무 규칙 거절은 다시 처리해도
+  같은 결과라 보관하지 않는다.
 - `failed`는 일시 실패의 재시도를 다 써서 consumer가 끝나기 직전의 위치다. offset을 확정하지 않았으므로
   장애가 풀리면 재시작한 consumer가 그 위치부터 이어서 처리한다.
 - `error_code="DeliveryUnavailableError"`인 `failed` 줄은 건너뛸 배치를 `BATCH_SKIPPED_TOPIC`에 발행하지
