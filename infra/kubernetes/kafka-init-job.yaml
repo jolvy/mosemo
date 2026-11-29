@@ -55,6 +55,9 @@ spec:
               fi
               kafka-topics --bootstrap-server "$BATCH_BOOTSTRAP_SERVERS" \
                 --describe --topic "$BATCH_TOPIC"
+              kafka-topics --bootstrap-server "$BATCH_BOOTSTRAP_SERVERS" \
+                --create --if-not-exists --topic "$BATCH_SKIPPED_TOPIC" \
+                --partitions 1 --replication-factor 1 --config retention.ms=2592000000
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

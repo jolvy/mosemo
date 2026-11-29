@@ -89,6 +89,7 @@ def process_environment(
         LABEL_MODEL="openai:fake-model",
         BATCH_ENABLED="true",
         BATCH_TOPIC=kafka.topic,
+        BATCH_SKIPPED_TOPIC=kafka.skipped_topic,
         BATCH_BOOTSTRAP_SERVERS=kafka.bootstrap_servers,
         BATCH_GROUP_ID=kafka.group_id,
     )

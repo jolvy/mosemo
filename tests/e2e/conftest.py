@@ -32,17 +32,22 @@ async def e2e_kafka(e2e_kafka_broker) -> AsyncIterator[BatchDeliveryConfig]:
     config = BatchDeliveryConfig(
         bootstrap_servers=e2e_kafka_broker.get_bootstrap_server(),
         topic=f"e2e.activities.{suffix}",
+        skipped_topic=f"e2e.activities.{suffix}.skipped",
         group_id=f"e2e.activity-batches.{suffix}",
     )
     async with KafkaTestAdmin(config.bootstrap_servers) as admin:
         try:
             assert await admin.prepare_topic(config.topic) == 2
+            assert await admin.prepare_topic(config.skipped_topic, 1) == 1
             yield config
         finally:
             try:
                 await admin.delete_group(config.group_id)
             finally:
-                await admin.delete_topic(config.topic)
+                try:
+                    await admin.delete_topic(config.topic)
+                finally:
+                    await admin.delete_topic(config.skipped_topic)
 
 
 @pytest.fixture

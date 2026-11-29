@@ -112,6 +112,9 @@ log "빈 스키마 마이그레이션(랩 migration Job 대역) → $(docker exe
 for _ in $(seq 60); do docker exec "$KAFKA" kafka-topics --bootstrap-server localhost:29092 --list >/dev/null 2>&1 && break; sleep 2; done
 docker exec "$KAFKA" kafka-topics --bootstrap-server localhost:29092 --create --if-not-exists \
   --topic "$BATCH_TOPIC" --partitions 8 --replication-factor 1 >> "$LOG" 2>&1
+docker exec "$KAFKA" kafka-topics --bootstrap-server localhost:29092 --create --if-not-exists \
+  --topic activities.registration-requested.skipped --partitions 1 --replication-factor 1 \
+  --config retention.ms=2592000000 >> "$LOG" 2>&1
 log "토픽 $(docker exec "$KAFKA" kafka-topics --bootstrap-server localhost:29092 --describe --topic "$BATCH_TOPIC" | sed -n 's/.*PartitionCount: *\([0-9]*\).*/파티션 \1/p' | head -1)"
 
 (cd "$REPO" && exec "$PY" -m uvicorn mosemo.entrypoints.api.main:app --host 127.0.0.1 --port $API_PORT --log-level warning) > "$RUN/api.log" 2>&1 &

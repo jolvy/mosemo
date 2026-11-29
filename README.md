@@ -77,6 +77,7 @@ These PLAINTEXT listeners are for local development.
 | --- | --- | --- |
 | `BATCH_BOOTSTRAP_SERVERS` | `localhost:9092` | Application bootstrap addresses (comma-separated); use `kafka:29092` inside Compose |
 | `BATCH_TOPIC` | `activities.registration-requested` | Topic shared by publisher and consumer |
+| `BATCH_SKIPPED_TOPIC` | `activities.registration-requested.skipped` | Topic that keeps skipped batches; `kafka-init` creates it with 1 partition and 30-day retention |
 | `BATCH_GROUP_ID` | `mosemo.activity-batches` | Stable consumer group; retain across restarts |
 | `BATCH_TOPIC_PARTITIONS` | `2` | Topic creation only; consumed by `kafka-init`, not application config |
 

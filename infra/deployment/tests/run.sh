@@ -461,7 +461,7 @@ kafka_init() { # kafka_init TARGET EXISTING ; sets STATUS, KT_STATE, KT_LOG
   [[ $2 == none ]] || echo "$2" >"$KT_STATE"
   set +e
   PATH="$WORK/kafka-bin:$PATH" KAFKA_TOPIC_PARTITIONS=$1 BATCH_BOOTSTRAP_SERVERS=kafka:9092 BATCH_TOPIC=t \
-    sh -e "$WORK/kafka-init.sh" >/dev/null 2>&1
+    BATCH_SKIPPED_TOPIC=t.skipped sh -e "$WORK/kafka-init.sh" >/dev/null 2>&1
   STATUS=$?
   set -e
 }
@@ -476,6 +476,13 @@ for case_ in "4 none 4 no" "8 none 8 no" "8 4 8 yes" "8 2 8 yes" "8 8 8 no" "4 8
     not_ok "h target $target, existing $existing -> $want partitions (alter: $altered); got $(cat "$KT_STATE" 2>/dev/null), alter $got_alter, exit $STATUS"
   fi
 done
+kafka_init 4 none
+if ((STATUS == 0)) && grep -qx -- 'kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic t.skipped --partitions 1 --replication-factor 1 --config retention.ms=2592000000' "$KT_LOG" \
+  && [[ $(tail -n1 "$KT_LOG") == *"--topic t.skipped"* ]]; then
+  ok "h the skipped topic is created after the batch topic with 1 partition and 30-day retention"
+else
+  not_ok "h the skipped topic is created after the batch topic with 1 partition and 30-day retention (exit $STATUS)" "$(cat "$KT_LOG" 2>/dev/null)"
+fi
 kafka_init abc none
 if ((STATUS != 0)) && [[ ! -s $KT_LOG ]]; then ok "h a non-numeric target fails before any kafka-topics call"; else not_ok "h a non-numeric target fails before any kafka-topics call"; fi
 
