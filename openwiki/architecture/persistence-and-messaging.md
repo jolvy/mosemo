@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T10:24:39.236Z
+    at: 2026-11-29T14:14:08.557Z
 sources:
   - id: openwiki-source-d1449bb9b8fd8b54431d973d
     resource: repo://docs/adr/0004-project-observation-timeline-on-write.md
@@ -29,8 +29,12 @@ sources:
     resource: repo://src/mosemo/entrypoints/batch/config.py
   - id: openwiki-source-b6bd642164e0d8070a6cc270
     resource: repo://src/mosemo/entrypoints/batch/registry.py
+  - id: openwiki-source-2a8a85057635540b3dee97b4
+    resource: repo://src/mosemo/entrypoints/consumer/__main__.py
   - id: openwiki-source-2b699ac23a30c5760b936ebd
     resource: repo://src/mosemo/entrypoints/consumer/activity_batches.py
+  - id: openwiki-source-23befb1041268b878cf2ec94
+    resource: repo://src/mosemo/entrypoints/consumer/replay.py
   - id: openwiki-source-487810e68fe6510e469b0a67
     resource: repo://src/mosemo/labeling/infrastructure/tables.py
   - id: openwiki-source-c9cecb972e94c477c68a5801
@@ -51,13 +55,15 @@ sources:
     resource: repo://src/mosemo/platform/database/transactions.py
   - id: openwiki-source-25ac83168948cb4014255129
     resource: repo://src/mosemo/platform/messaging/runtime.py
+  - id: openwiki-source-b1c2d2c0d537037d7e21734f
+    resource: repo://src/mosemo/platform/messaging/transfer.py
   - id: openwiki-source-59034fdec52925e5ec21fdd5
     resource: repo://src/mosemo/platform/scheduling.py
   - id: openwiki-source-974f1266b8a564e95f09538b
     resource: repo://src/mosemo/shared/application/events.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-11-29T10:24:39.236Z" }
+generated: { by: "claude-code", at: "2026-11-29T14:14:08.557Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -155,9 +161,20 @@ sequenceDiagram
 | 그 밖의 예외 | 위에 없는 모든 `Exception` | 재시도 없이 skipped 토픽에 보관(`error_code`=예외 타입 이름)한 뒤 ERROR 로그(예외 타입·마지막 프레임만) 후 ACK, 다음 메시지로 진행 |
 
 - 업무 규칙 거절을 뺀 건너뛴 배치는 원문(key·value)을 skipped 토픽에 발행해 보관한다. 헤더 `skipped-topic`·`skipped-partition`·`skipped-offset`·`skipped-error-code`가 원래 위치와 사유를 알려 주고, 로그의 `topic`·`partition`·`offset`으로도 찾는다. 토픽은 파티션 1개, `retention.ms`=30일로 `scripts/init-kafka-topic.sh`와 `infra/kubernetes/kafka-init-job.yaml`이 만든다. 발행 ACK를 받지 못하면(`DeliveryUnavailableError`) ACK 없이 Consumer를 끝내 그 위치에서 재개한다. 같은 Device의 뒤 배치는 보류하지 않는다. 관찰 타임라인이 역순 도착을 재구성하기 때문이다(ADR 0008).
+- 보관한 배치는 운영자가 `python -m mosemo.entrypoints.consumer replay-skipped`로 원래 토픽에 다시 넣는다(아래 「건너뛴 배치 다시 넣기」).
 - 일시 실패를 다 쓰면 건너뛰지 않고 끝낸다. offset이 그대로라 장애가 풀린 뒤 이어서 처리한다. 예외는 5회째 실패의 `DBAPIError`가 SQLSTATE 22(데이터 예외)·23(무결성 제약 위반)인 경우다(`data_error_code`, `error.orig.sqlstate`가 문자열일 때만). DB가 배치 자체를 거절한 것이라 다시 처리해도 같으므로 건너뛰며, 1~4회째 DB 오류는 SQLSTATE와 관계없이 재시도한다. 연결·교착 같은 나머지 DB 오류는 계속 Consumer를 끝낸다.
 - 예외를 잡았을 때 현재 task가 취소 중(`task.cancelling() > 0`)이면 건너뛰거나 재시도하지 않고 그대로 올려, 취소가 다른 예외로 바뀌어도 ACK하지 않는다.
 - 로그에는 `operation="activity_batch_consume"`과 메시지 위치를 담고 계정·기기 식별자와 메시지 내용은 넣지 않는다.
+
+### 건너뛴 배치 다시 넣기
+
+근거: [ADR 0006](../../docs/adr/0006-deliver-activity-batches-through-kafka.md), [src/mosemo/entrypoints/consumer/replay.py](../../src/mosemo/entrypoints/consumer/replay.py), [src/mosemo/platform/messaging/transfer.py](../../src/mosemo/platform/messaging/transfer.py)
+
+- 진입점: `python -m mosemo.entrypoints.consumer replay-skipped`. `__main__.py`의 `run(args)`가 하위 명령을 보고 DB 설정을 읽거나 검증하지 않은 채 `replay_skipped_batches`로 간다. 종료 코드는 `main()`이 `SystemExit`로 돌려준다. `BATCH_ENABLED=false`이면 거절한다.
+- 이동은 `platform.messaging.transfer.transfer_records(bootstrap_servers, source=, target=)`가 맡는다. Consumer group 없이(`group_id=None`, 자동 커밋 끔) 시작할 때의 파티션별 시작·끝 offset을 잡고, 끝 offset 미만 레코드를 offset 순서로 읽어 key·value만(헤더·파티션 제외) 원래 토픽에 발행한다. 시작한 뒤 들어온 레코드는 건드리지 않는다.
+- 발행이 전부 확인된 뒤에만 admin `delete_records`로 각 파티션의 끝 offset 앞을 지운다. 어느 단계든 실패하면 `RecordTransferError`가 되어 ERROR 로그(`operation="skipped_batch_replay"`, `outcome="failed"`)와 종료 코드 1로 끝나고, 소스 토픽에 레코드가 남아 다음 실행이 처음부터 다시 넣는다(receipt가 이미 처리한 배치를 거른다). 성공하면 INFO 로그에 옮긴 건수 `replayed`가 남는다.
+- 읽는 동안 보관 기간이 지나 앞쪽 레코드가 사라져도 읽는 위치가 끝 offset에 닿으면 정상 종료한다. 10초 동안 아무것도 못 읽는데 위치가 끝에 못 미치면 `TimeoutError`로 실패한다. 동시 실행은 막지 않아 중복이 생길 수 있다.
+- 테스트: `tests/integration/platform/test_record_transfer.py`, `tests/integration/entrypoints/test_skipped_batch_replay.py`.
 
 ## 관찰 타임라인 projection
 
