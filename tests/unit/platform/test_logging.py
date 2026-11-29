@@ -265,3 +265,15 @@ def test_configure_logging_uses_stdout_without_file_handlers(
         )
         for handler in logger.handlers
     )
+
+
+def test_json_formatter_accepts_false_exc_info_as_asyncio_passes_it() -> None:
+    # asyncio's default exception handler logs `exc_info=False` without an error.
+    record = logging.makeLogRecord(
+        {"name": "asyncio", "msg": "Unclosed client", "exc_info": False}
+    )
+
+    payload = json.loads(JsonFormatter().format(record))
+
+    assert payload["event"] == "Unclosed client"
+    assert "exception" not in payload
