@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ead0fd2d253bebeebad51d2f62b9780f8dec939ca5bc455f2effc36dcdb0347a",
+  "pageVersion": "sha256:bc71a30d7ec790ff6fb50c01e9140b7f9efd8b853a5469a512b35ae7099c7438",
   "claims": [
     {
       "id": "claim_a8566894407046f1b480ac28882ee551",
@@ -303,10 +303,28 @@
           "version": "repo-lines-v1:sha256:16e173425c6d200ef54285d506b6974a61139f00ff1f576c1ff47604925f0373:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWE3NWE0MWI5ZGRiYzgwZmNiZjE0ZDhkZTU0ZDkwMTBlZWNjYTU5YzhkZjI5ZjEwMjdkZTcxNTY1YzBjZTY5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNmOTVlODRjYTcxOWFmMDljYTY5MTdmNzMyOTVjYWQ1ZmQ1NzAwOTU2MGMxYzJhM2E1MGRjODUwYjRmNDUzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWMzYTg2NzVlMDgyY2E5MTkzN2MxOTkyYjMxYmNmZThiYTgzOTU5Zjc1ZmEwM2VjZjQzYWI0YWRkZjZjMDRjMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_0366421c0f014b6398c4c63bfd0d5ef9",
+      "statement": "replay-skipped 명령은 DB 설정을 읽지 않고 transfer_records로 건너뛴 배치 토픽의 시작 시점 끝 offset 미만 레코드를 key·value만 원래 토픽에 발행하며, 모든 발행이 확인된 뒤에만 소스 토픽의 그 앞 레코드를 지운다. 실패하면 종료 코드 1로 끝나고 소스 레코드가 남아 다음 실행이 다시 넣는다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/entrypoints/consumer/__main__.py#L25-L68",
+          "version": "repo-lines-v1:sha256:215f37500e972ce76b8a5ff180c8c6f453d7d9074801fc89d97753b09c95eeaf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwN2EzOGQ2YzYzMmZlMTA5NzI0YmUyODVhOTA4N2U2YzNhNThhNjNhMWFmZjZkN2MyOWM3ZjlkYzFmYWRhODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3Y2MwYmNmYzUwZjkxMDc0YmQ1OWZmZjJhZDIzNzRkMTBiMDBlMWU3NDI5NWNiNDY3YTVlZDhhMGU3YTQyMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2NTRlNWVkOWE0YTAxYWViNDgyYWNlYzJlOWY3NjZlYjIxZjg2MzRlODU2NTRhZjg2MGM5ZmQ0ZjFhZjM3MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/entrypoints/consumer/replay.py#L12-L32",
+          "version": "repo-lines-v1:sha256:493cede46eaf5453e8eabdd730854e01bde7f1eaf376843372f1d37ae93633be:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MjMzYjNmZmVhMzJhMjNkZjUzMDY1MzQzNDhmMmRlZTc3NmE1YTZmNzRmYjUzMzE3NWRkYzUzOWE4ZmU0NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3ZDdlMTJlNTU2YjgyMjdiOGI1ODEzYmI3ZDdmMmE0ODcyNGRhZmY4Zjk4NWM1OTIzY2RlMDYxZDU5NzFhMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/platform/messaging/transfer.py#L33-L118",
+          "version": "repo-lines-v1:sha256:cb4c3836e894d6c76d9f9b38fa0449106b33b82c921ba72438ab462692d2f099:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwNmI1YmJiNWRiM2IzZmJmYThkMjUwMjI0OGMyMzFmMjFjODczZDE1MjgwNDZjNTY4ZDQwOGFkZGMwYjlkMDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5ZjQ2MmE5ZTdkODc2MTUyN2Q0MmVlM2E0NmY4NmZhMGY5NmJlNTRmMGMwNzhlYjhhMDgwZmM3ZjhkOGYzZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5ODMwN2E5ODNlYmE0OGViOTVjNmNhYzE5OTk1MzBmNjQ4YTUyNDc4MTc4ZmZkOTQzYTZjYzJhYjIwNjFjYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T10:24:39.236Z"
+    "at": "2026-11-29T14:14:08.557Z"
   }
 }

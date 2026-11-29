@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8bc6c6d616a27a74963f40aa72aa5ca61c45efc5f06e05403c61bbe7024b0191",
+  "pageVersion": "sha256:f838de71ba79c836817522f8d7cd7492d5d9eea52f6e4f6aef286235d5d26925",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
@@ -283,10 +283,24 @@
           "version": "repo-lines-v1:sha256:17e073472027cc99f8c2565bfa9f3976871ede8da10f493c3271c9915cd068ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI0YTExYTA0MzQ2ODI1NzYyYWZiYmRiMDZjMjIyOWZmOTM4ZmFhNmIwZGU3OTRmNTk3ZjUxNzExZTJhNGQ0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE2ODM2ODEyODEwYTdlYTZjYjQxZGI3MjIxMzdmZjdhOGY0M2ExMjBkZWRlNThhYmMyOWEyMTZhODAxNThlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjJhMmE5Mzg2NGVjMTJhNGY0MWYzZWZiMzMyMjc2NWI4YmViNTY4ZjM0Yjk1N2FkYzhmZjU2YmJlN2ExMzZkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWVhMjk2ZTYyMDllYTk3MjQxYmU1YThjNTgzNWRmZmQ0Yzg1MTRhMTlhZmQ3Nzc4MzJkNjgzMWY1Mzc0NDNmMSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_6cda3fdd319f4b588109ce00f7c47aa6",
+      "statement": "건너뛴 배치를 다시 넣는 transfer_records와 replay-skipped 명령은 실제 Kafka를 쓰는 통합 테스트(test_record_transfer.py, test_skipped_batch_replay.py)로 검증한다.",
+      "evidence": [
+        {
+          "resource": "repo://tests/integration/entrypoints/test_skipped_batch_replay.py",
+          "version": "repo-file-v1:sha256:6106a2c5d61f1b85ff5d22da3033ad88d9861f295fce6d5df99cad98e57ead79"
+        },
+        {
+          "resource": "repo://tests/integration/platform/test_record_transfer.py",
+          "version": "repo-file-v1:sha256:72508859738f5197479a9572615238345a05c2f9d29f35828b1f52d7f0a56dec"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T10:24:39.236Z"
+    "at": "2026-11-29T14:14:08.557Z"
   }
 }
