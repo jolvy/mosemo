@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T08:56:05.513Z
+    at: 2026-11-29T10:24:39.236Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -41,7 +41,7 @@ sources:
     resource: repo://tests/unit/harness/test_tests_layout.py
   - id: openwiki-source-3a7152c9aed17d92a34fc06a
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
-generated: { by: "claude-code", at: "2026-11-28T08:56:05.513Z" }
+generated: { by: "claude-code", at: "2026-11-29T10:24:39.236Z" }
 ---
 
 # 테스트와 검증
@@ -65,7 +65,7 @@ generated: { by: "claude-code", at: "2026-11-28T08:56:05.513Z" }
 
 ## Docker가 필요한 테스트 마커
 
-- `requires_db`(실제 PostgreSQL)와 `requires_kafka`(실제 Kafka)는 [tests/conftest.py](../../tests/conftest.py)가 fixture 사용 여부를 보고 자동으로 붙인다. 손으로 붙이지 않는다.
+- `requires_db`(실제 PostgreSQL)와 `requires_kafka`(실제 Kafka)는 [tests/conftest.py](../../tests/conftest.py)가 fixture 사용 여부를 보고 자동으로 붙인다. 손으로 붙이지 않는다. Kafka 통합 fixture(`tests/integration/conftest.py`)는 테스트마다 고유한 배치 토픽(2 partition)과 skipped 토픽(1 partition)을 만들고 끝나면 둘 다 지운다.
 - 컨테이너는 testcontainers로 띄운다([tests/integration/conftest.py](../../tests/integration/conftest.py)). 그래서 이 마커가 붙은 테스트를 돌릴 때는 Docker가 동작 중이어야 한다.
 - Docker 없이 돌리려면 `-m "not requires_db and not requires_kafka"`를 붙인다.
 - 새 컨테이너 fixture를 추가하면 `tests/conftest.py`의 `CONTAINER_MARKERS` 매핑도 함께 추가한다. 매핑에는 통합 테스트용(`integration_*`), 재시작 가능한 DB(`restartable_database`), E2E용(`e2e_*`) fixture가 있다.

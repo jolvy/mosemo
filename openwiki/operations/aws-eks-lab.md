@@ -5,12 +5,14 @@ description: 운영 복제 AWS 환경(Terraform root 3개, EKS·RDS·ALB, Kubern
 tags: [operations, aws, eks, terraform, kubernetes, deployment, measurement]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T10:22:43.083Z
+    at: 2026-11-29T10:24:39.236Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
   - id: openwiki-source-7b59c8a3b46cd6f5a5872a42
     resource: repo://infra/deployment/README.md
+  - id: openwiki-source-b6a4754a8297a5fd18338d0d
+    resource: repo://infra/kubernetes/kafka-init-job.yaml
   - id: openwiki-source-2eb8882419ddc5236eb1b4ec
     resource: repo://infra/terraform/infrastructure/rds.tf
   - id: openwiki-source-8d3b5b603cb892396084b3ca
@@ -19,7 +21,7 @@ sources:
     resource: repo://infra/terraform/infrastructure/variables.tf
   - id: openwiki-source-a399ef57993632bd3c3ad8b3
     resource: repo://infra/terraform/README.md
-generated: { by: "claude-code", at: "2026-11-28T10:22:43.083Z" }
+generated: { by: "claude-code", at: "2026-11-29T10:24:39.236Z" }
 ---
 
 # AWS EKS 랩과 측정 세션
@@ -46,7 +48,7 @@ generated: { by: "claude-code", at: "2026-11-28T10:22:43.083Z" }
 | 프로세스 | manifest(`infra/kubernetes/`) | 실행 |
 | --- | --- | --- |
 | API | `deployment.yaml` | uvicorn `mosemo.entrypoints.api.main:app`, port 8000. probe는 `/openapi.json` |
-| 활동 consumer | `consumer-deployment.yaml` | `python -m mosemo.entrypoints.consumer`. HTTP Service·probe 없음. 영구 실패·분류에 없는 예외 배치는 로그 후 ACK하고 건너뛴다(Pod 신호 없음, `"outcome":"skipped"` 로그로만 확인). 일시 실패는 5회 재시도 뒤 ACK 없이 종료해 Kubernetes가 재시작한다. 다만 마지막 예외가 SQLSTATE 22·23인 DB 오류이면 ERROR 로그(`error_code`가 다섯 글자 SQLSTATE) 후 ACK하고 건너뛴다. 종료 유예 45초 > drain 30초. 배포 뒤 `kubectl -n mosemo logs deploy/mosemo-consumer`에서 `skipped`·`failed` 줄을 확인하며, 로그는 Pod 교체 시 사라진다([ADR 0006](../../docs/adr/0006-deliver-activity-batches-through-kafka.md) 「처리 실패 정책」) |
+| 활동 consumer | `consumer-deployment.yaml` | `python -m mosemo.entrypoints.consumer`. HTTP Service·probe 없음. 영구 실패·분류에 없는 예외 배치는 로그 후 ACK하고 건너뛴다(Pod 신호 없음, `"outcome":"skipped"` 로그로만 확인). 일시 실패는 5회 재시도 뒤 ACK 없이 종료해 Kubernetes가 재시작한다. 다만 마지막 예외가 SQLSTATE 22·23인 DB 오류이면 ERROR 로그(`error_code`가 다섯 글자 SQLSTATE) 후 ACK하고 건너뛴다. 업무 규칙 거절을 뺀 건너뛴 배치는 원문을 별도 토픽 `BATCH_SKIPPED_TOPIC`(`activities.registration-requested.skipped`, 파티션 1, 보관 30일)에 먼저 넣고, 발행이 실패하면 ACK 없이 종료한다. 이 토픽은 kafka-init Job이 만들며 `deploy.sh`는 이 Job을 실행하지 않으므로 기존 클러스터에는 Job을 다시 실행해야 한다. 종료 유예 45초 > drain 30초. 배포 뒤 `kubectl -n mosemo logs deploy/mosemo-consumer`에서 `skipped`·`failed` 줄을 확인하며, 로그는 Pod 교체 시 사라진다([ADR 0006](../../docs/adr/0006-deliver-activity-batches-through-kafka.md) 「처리 실패 정책」) |
 | 배치 job | `batch-deployment.yaml` | `python -m mosemo.entrypoints.batch serve`. 라벨 제안 job과 analytics 일간 통계 job(`analytics-daily-stats`)을 주기 실행한다. replicas=1·maxSurge=0으로 중복 실행 방지 |
 | 마이그레이션 | `migration-job.yaml` | `alembic upgrade head` |
 | 랩 Kafka | `kafka.yaml` | StatefulSet 1개, KRaft, PLAINTEXT·replication 1(격리된 실습용) |

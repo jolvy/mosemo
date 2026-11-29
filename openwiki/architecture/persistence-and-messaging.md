@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T10:22:43.083Z
+    at: 2026-11-29T10:24:39.236Z
 sources:
   - id: openwiki-source-d1449bb9b8fd8b54431d973d
     resource: repo://docs/adr/0004-project-observation-timeline-on-write.md
@@ -57,7 +57,7 @@ sources:
     resource: repo://src/mosemo/shared/application/events.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-11-28T10:22:43.083Z" }
+generated: { by: "claude-code", at: "2026-11-29T10:24:39.236Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -136,9 +136,9 @@ sequenceDiagram
 
 - API의 `POST /api/v1/activities/batches`는 인증·입력·Device 귀속 확인과 24시간 수락 기간 검사 뒤 배치를 Kafka에 발행하고, 발행 ACK를 받으면 `202`를 돌려준다. 수락 기간 검사는 모든 원본의 `observedAt`이 `수락 시각 − 24시간 ≤ observedAt ≤ 수락 시각`(양 끝 포함, 절대 시간)인지 보며, 하나라도 벗어나면 발행하지 않고 배치 전체를 422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`로 거절한다. Device 귀속 404가 먼저다. 직접 처리 경로 `/activities/batches/legacy`도 타임라인 잠금 전에 같은 검사를 하고 아무것도 저장하지 않는다. Consumer는 다시 검사하지 않는다. DB 처리나 Consumer offset commit을 기다리지 않는다. 발행할 수 없거나 ACK가 늦으면 `503`과 `Retry-After: 1`을 돌려주고, 클라이언트는 같은 `batchId`·내용으로 재시도한다.
 - 요청 스키마는 DB가 저장할 수 없는 값도 발행 전에 422 `INVALID_ARGUMENT`로 거절한다. 레코드의 문자열 값(`value`·`reason`)은 NUL 문자를 포함할 수 없고(PostgreSQL JSONB·Text가 거부), `sequence`는 0 이상 2^63 − 1 이하, `utcOffsetMinutes`는 −1440 이상 1440 이하다. 오류 `details`의 `loc`은 `["body", "records", i, ...]`로 틀린 원본의 요청 내 순번을 가리키며, 클라이언트는 그 원본만 버리고 남은 원본을 새 `batchId`로 보낸다([src/mosemo/observation/presentation/activities/schemas.py](../../src/mosemo/observation/presentation/activities/schemas.py), [PRD](../../docs/prd/activity-batches.md)).
-- Publisher는 `acks=1`만 지정하고 producer idempotence는 쓰지 않는 `KafkaBroker`를 쓴다. 리더 ACK만 기다리므로 복제본이 둘 이상일 때 리더가 복제 전에 죽으면 202를 받은 배치가 사라질 수 있고, producer 재전송으로 토픽에 생긴 중복은 receipt가 DB에서 막는다([src/mosemo/platform/messaging/runtime.py](../../src/mosemo/platform/messaging/runtime.py)). 메시지 key는 계정 ID라서 같은 계정은 같은 partition으로 모인다.
-- 기본 토픽은 `activities.registration-requested`, Consumer group은 `mosemo.activity-batches`다([src/mosemo/platform/messaging/config.py](../../src/mosemo/platform/messaging/config.py)).
-- Consumer 진입점(`poe batch-consumer`, [src/mosemo/entrypoints/consumer/activity_batches.py](../../src/mosemo/entrypoints/consumer/activity_batches.py))은 `BATCH_ENABLED=true`가 아니면 시작하지 않는다. 시작할 때 identity·labels·observation·analytics의 테이블을 매핑하고 analytics handler를 등록한 뒤, 메시지마다 새 세션을 열어 observation의 배치 처리 UseCase를 부른다. 처리하지 못한 메시지는 아래 「처리 실패 정책」대로 다룬다.
+- Publisher와 Consumer 모두 `acks=1`만 지정하고 producer idempotence는 쓰지 않는 `KafkaBroker`를 쓴다. Consumer 브로커는 더 이상 `consumer_only`가 아니다. 건너뛴 배치를 skipped 토픽에 발행해야 해서 같은 브로커로 Producer도 쓴다. 리더 ACK만 기다리므로 복제본이 둘 이상일 때 리더가 복제 전에 죽으면 202를 받은 배치가 사라질 수 있고, producer 재전송으로 토픽에 생긴 중복은 receipt가 DB에서 막는다([src/mosemo/platform/messaging/runtime.py](../../src/mosemo/platform/messaging/runtime.py)). 메시지 key는 계정 ID라서 같은 계정은 같은 partition으로 모인다.
+- 기본 토픽은 `activities.registration-requested`, 건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`)은 `activities.registration-requested.skipped`, Consumer group은 `mosemo.activity-batches`다([src/mosemo/platform/messaging/config.py](../../src/mosemo/platform/messaging/config.py)).
+- Consumer 진입점(`poe batch-consumer`, [src/mosemo/entrypoints/consumer/activity_batches.py](../../src/mosemo/entrypoints/consumer/activity_batches.py))은 `BATCH_ENABLED=true`가 아니면 시작하지 않는다. 시작할 때 identity·labels·observation·analytics의 테이블을 매핑하고 analytics handler를 등록한 뒤, 메시지마다 새 세션을 열어 observation의 배치 처리 UseCase를 부른다. 같은 브로커로 만든 `KafkaPublisher(topic=skipped_topic)`를 처리 함수에 넘겨 건너뛴 배치를 보관한다. 처리하지 못한 메시지는 아래 「처리 실패 정책」대로 다룬다.
 - 배치 처리는 receipt claim, 원본별 채택·거절, 원본 저장, 관찰 타임라인 갱신, 처리 결과 저장을 하나의 DB 트랜잭션에서 수행한다. receipt의 식별 범위는 `(accountId, deviceId, batchId)`다(ADR 0007). Kafka 경로도 트랜잭션 시작에 계정 advisory 잠금을 잡아(`ProcessActivityBatch`), 집중 세션 행 잠금보다 먼저 얻는 다른 쓰기 경로(legacy 배치·집중 세션 완료)와 같은 순서로 직렬화한다. 잠금 전 Device 귀속·수락 기간 검사는 legacy 경로만 먼저 하고, Consumer에서는 처리기 안에 남는다.
 - 원본 순서는 같은 Device 안에서는 `sequence`, 여러 Device 사이에서는 `(observedAt, deviceId, sequence, eventId)` 오름차순으로 병합한다(ADR 0008).
 
@@ -150,11 +150,11 @@ sequenceDiagram
 
 | 종류 | 예외 | 처리 |
 | --- | --- | --- |
-| 영구 실패 | `InvalidBatchMessageError`, `TerminalBatchError` | 재시도 없이 WARNING 로그 후 ACK, 다음 메시지로 진행 |
-| 일시 실패 | `ActivityTimelineBusyError`, `DBAPIError`, 연결 풀 `TimeoutError`, `OSError` | 같은 메시지를 최초 포함 5회까지 재시도(대기 1·2·4·8초, jitter 없음, 시도마다 새 세션·트랜잭션). 모두 실패하면 ERROR 로그 후 ACK 없이 Consumer 종료. 단 마지막 예외가 SQLSTATE 22·23으로 시작하는 `DBAPIError`이면 ERROR 로그(`error_code`=SQLSTATE) 후 ACK하고 건너뛴다 |
-| 그 밖의 예외 | 위에 없는 모든 `Exception` | 재시도 없이 ERROR 로그(`logger.exception`) 후 ACK, 다음 메시지로 진행 |
+| 영구 실패 | `InvalidBatchMessageError`, `TerminalBatchError` | 재시도 없이 WARNING 로그 후 ACK, 다음 메시지로 진행. `TerminalBatchError`(업무 규칙 거절)는 다시 처리해도 같으므로 skipped 토픽에 보관하지 않고, `InvalidBatchMessageError`는 보관한다 |
+| 일시 실패 | `ActivityTimelineBusyError`, `DBAPIError`, 연결 풀 `TimeoutError`, `OSError` | 같은 메시지를 최초 포함 5회까지 재시도(대기 1·2·4·8초, jitter 없음, 시도마다 새 세션·트랜잭션). 모두 실패하면 ERROR 로그 후 ACK 없이 Consumer 종료. 단 마지막 예외가 SQLSTATE 22·23으로 시작하는 `DBAPIError`이면 skipped 토픽에 보관한 뒤 ERROR 로그(`error_code`=SQLSTATE)를 남기고 ACK하고 건너뛴다 |
+| 그 밖의 예외 | 위에 없는 모든 `Exception` | 재시도 없이 skipped 토픽에 보관(`error_code`=예외 타입 이름)한 뒤 ERROR 로그(예외 타입·마지막 프레임만) 후 ACK, 다음 메시지로 진행 |
 
-- 건너뛴 배치의 원문은 따로 보관하지 않는다. 토픽 보관 기간 동안 Kafka에 남고 로그의 `topic`·`partition`·`offset`으로 찾는다. 같은 Device의 뒤 배치는 보류하지 않는다. 관찰 타임라인이 역순 도착을 재구성하기 때문이다(ADR 0008).
+- 업무 규칙 거절을 뺀 건너뛴 배치는 원문(key·value)을 skipped 토픽에 발행해 보관한다. 헤더 `skipped-topic`·`skipped-partition`·`skipped-offset`·`skipped-error-code`가 원래 위치와 사유를 알려 주고, 로그의 `topic`·`partition`·`offset`으로도 찾는다. 토픽은 파티션 1개, `retention.ms`=30일로 `scripts/init-kafka-topic.sh`와 `infra/kubernetes/kafka-init-job.yaml`이 만든다. 발행 ACK를 받지 못하면(`DeliveryUnavailableError`) ACK 없이 Consumer를 끝내 그 위치에서 재개한다. 같은 Device의 뒤 배치는 보류하지 않는다. 관찰 타임라인이 역순 도착을 재구성하기 때문이다(ADR 0008).
 - 일시 실패를 다 쓰면 건너뛰지 않고 끝낸다. offset이 그대로라 장애가 풀린 뒤 이어서 처리한다. 예외는 5회째 실패의 `DBAPIError`가 SQLSTATE 22(데이터 예외)·23(무결성 제약 위반)인 경우다(`data_error_code`, `error.orig.sqlstate`가 문자열일 때만). DB가 배치 자체를 거절한 것이라 다시 처리해도 같으므로 건너뛰며, 1~4회째 DB 오류는 SQLSTATE와 관계없이 재시도한다. 연결·교착 같은 나머지 DB 오류는 계속 Consumer를 끝낸다.
 - 예외를 잡았을 때 현재 task가 취소 중(`task.cancelling() > 0`)이면 건너뛰거나 재시도하지 않고 그대로 올려, 취소가 다른 예외로 바뀌어도 ACK하지 않는다.
 - 로그에는 `operation="activity_batch_consume"`과 메시지 위치를 담고 계정·기기 식별자와 메시지 내용은 넣지 않는다.
