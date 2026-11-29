@@ -50,6 +50,8 @@ OPTIONAL_FIELDS: Final = (
     "topic",
     "partition",
     "offset",
+    # Skipped batches put back into the batch topic by one replay run.
+    "replayed",
 )
 REDACTIONS: Final = (
     (

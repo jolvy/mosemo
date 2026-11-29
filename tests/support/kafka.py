@@ -1,6 +1,6 @@
 """Isolated Kafka administration and FastStream message capture for verification.
 
-aiokafka 0.14 has no public delete-group or end-offset Admin methods. The two
+aiokafka 0.14 has no public delete-group or list-offset Admin methods. The two
 protocol requests below stay here, together with response/error decoding. No
 application producer/consumer or FastStream private state is accessed.
 """
@@ -153,6 +153,15 @@ class KafkaTestAdmin:
         ]
 
     async def end_offsets(self, topic: str) -> dict[BatchPartition, int]:
+        return await self._list_offsets(topic, -1)
+
+    async def start_offsets(self, topic: str) -> dict[BatchPartition, int]:
+        return await self._list_offsets(topic, -2)
+
+    async def _list_offsets(
+        self, topic: str, timestamp: int
+    ) -> dict[BatchPartition, int]:
+        # ListOffsets timestamps: -1 is the end offset, -2 the start offset.
         async with asyncio.timeout(30):
             while True:
                 partitions = await self._ready_partitions(topic)
@@ -160,13 +169,15 @@ class KafkaTestAdmin:
                     result = {}
                     for part in partitions:
                         response = await self._admin._send_request(
-                            OffsetRequest(-1, 0, [(topic, [(part["partition"], -1)])]),
+                            OffsetRequest(
+                                -1, 0, [(topic, [(part["partition"], timestamp)])]
+                            ),
                             part["leader"],
                         )
                         for name, offsets in response.get_item("topics"):
                             for partition, code, _timestamp, offset in offsets:
                                 if code:
-                                    raise for_code(code)("test end offset")
+                                    raise for_code(code)("test list offset")
                                 result[BatchPartition(name, partition)] = offset
                     return result
                 except (
