@@ -35,7 +35,10 @@ consumer는 형식 오류·영구 실패 배치(WARNING)와 분류에 없는 예
 건너뛴다. 일시 실패(계정 잠금 초과, DB 오류, 연결 풀 대기 초과, `OSError`)는 프로세스 안에서 1·2·4·8초
 간격으로 총 5회 시도하고, 모두 실패하면 ACK 없이 프로세스를 종료해 Kubernetes가 재시작한다
 ([ADR 0006](../../docs/adr/0006-deliver-activity-batches-through-kafka.md) 「처리 실패 정책」). 다만 마지막 예외가
-SQLSTATE 22·23(값 오류·제약 위반)인 DB 오류이면 ERROR 로그를 남기고 ACK한 뒤 건너뛴다. 종료 유예 45초는
+SQLSTATE 22·23(값 오류·제약 위반)인 DB 오류이면 ERROR 로그를 남기고 ACK한 뒤 건너뛴다. 형식 오류, 분류에
+없는 예외, SQLSTATE 22·23으로 건너뛰는 배치는 로그 전에 원래 key·value를 별도 토픽 `BATCH_SKIPPED_TOPIC`에
+넣고(보관 30일), 업무 규칙 거절(영구 실패)은 넣지 않는다. 별도 토픽 발행이 실패하면 ACK 없이 프로세스를
+종료한다. 종료 유예 45초는
 consumer의 30초 drain보다 길게 두었다. API probes는 /openapi.json만 확인한다.
 
 ## 노드 배치와 자원
@@ -176,7 +179,8 @@ annotation에 복제하지 않는다. 디렉터리 전체를 일괄 apply하지 
 인증된 활동 발행 202 후 consumer의 DB 처리와 실제 Kakao 로그인은 스크립트가 검증하지 않는다.
 
 배포 뒤 consumer 확인: 배치의 건너뜀과 중단은 Pod 재시작 같은 신호 없이 로그로만 드러난다. 배포 뒤
-다음 명령으로 `outcome`이 `skipped`·`failed`인 줄을 확인한다.
+다음 명령으로 `outcome`이 `skipped`·`failed`인 줄을 확인한다. 업무 규칙 거절을 뺀 건너뛴 배치는 별도 토픽
+`BATCH_SKIPPED_TOPIC`에 30일 남는다.
 
 ```sh
 kubectl -n mosemo logs deploy/mosemo-consumer | grep -E '"outcome":"(skipped|failed)"'
@@ -186,10 +190,16 @@ kubectl -n mosemo logs deploy/mosemo-consumer | grep -E '"outcome":"(skipped|fai
   다섯 글자 SQLSTATE(22·23으로 시작, 예: `23505`)이면 5회 재시도 뒤에도 DB가 값이나 제약 위반으로 거절한
   DB 데이터 오류이며, 대부분 코드 버그이거나 스키마와 코드가 어긋난 환경 문제다. 원인을 고쳐 배포한 뒤
   Consumer group의 offset을 그 줄의 `topic`·`partition`·`offset`으로 되돌려 다시 처리한다. receipt가
-  이미 처리한 배치를 걸러 중복이 생기지 않으며, 다시 읽을 수 있는 기간은 토픽 보관 기간까지다.
-- WARNING 수준의 `skipped`는 형식 오류·영구 실패라 다시 처리해도 같은 결과다.
+  이미 처리한 배치를 걸러 중복이 생기지 않으며, 다시 읽을 수 있는 기간은 원래 토픽의 보관 기간까지다.
+  ERROR 수준 `skipped` 줄의 배치는 `BATCH_SKIPPED_TOPIC`에 30일 보관되며, 헤더 `skipped-topic`·
+  `skipped-partition`·`skipped-offset`·`skipped-error-code`가 그 줄의 위치·`error_code`와 같다.
+- WARNING 수준의 `skipped` 가운데 형식 오류(`error_code="invalid_activity_batch_message"`)는
+  `BATCH_SKIPPED_TOPIC`에 보관되고, 업무 규칙 거절은 다시 처리해도 같은 결과라 보관하지 않는다.
 - `failed`는 일시 실패의 재시도를 다 써서 consumer가 끝나기 직전의 위치다. offset을 확정하지 않았으므로
   장애가 풀리면 재시작한 consumer가 그 위치부터 이어서 처리한다.
+- `error_code="DeliveryUnavailableError"`인 `failed` 줄은 건너뛸 배치를 `BATCH_SKIPPED_TOPIC`에 발행하지
+  못해 consumer가 ACK 없이 끝난 위치다. 재시작한 consumer가 같은 메시지부터 다시 처리한다. 토픽이 없으면
+  kafka-init Job을 실행해 만든다.
 - 로그는 Pod 안에만 있어 Pod가 교체되면 사라진다. 배포·재시작 전에 필요한 줄을 확인해 둔다.
 
 ## 5단계 측정 세션

@@ -25,7 +25,7 @@ DB에 반영된 관찰 타임라인을 주기적으로 조회한다.
 - 배치 전체 rollback·소유권·시간·중복 검증은 이번에도 유지한다.
 - 처리하지 못한 배치의 정책은 2026-11-22 [Issue #349](https://github.com/jolvy/mosemo/issues/349)에서 [Kafka 전달 ADR](../adr/0006-deliver-activity-batches-through-kafka.md) 「처리 실패 정책」으로 정했다.
   형식 오류·영구 실패와 분류에 없는 예외는 로그를 남기고 건너뛰며, 일시 실패는 재시도한다(FR-15).
-  실패한 배치의 원문은 따로 보관하지 않고 같은 Device의 뒤 배치를 보류하지 않는다.
+  배치 규칙 위반을 뺀 건너뜀은 건너뛴 배치 토픽에 30일 남기고 같은 Device의 뒤 배치를 보류하지 않는다.
 
 현재 서버의 공개 수락 경로는 Kafka Publisher만 실행하며 Consumer는 별도
 프로세스로 실행한다. 직접 DB 처리용 `/activities/batches/legacy`는 별도 계약이다.
@@ -120,8 +120,11 @@ DB에 반영된 관찰 타임라인을 주기적으로 조회한다.
 - FR-15: Handler의 일시 실패(계정 잠금 대기 초과, DB 오류, 연결 풀 대기 초과, `OSError`)는
   최초 시도를 포함해 총 5회 처리하며 시도 사이 대기는 1/2/4/8초다. 5회 모두 실패하면 ACK 없이
   Consumer를 끝낸다. 다만 마지막 예외가 `DBAPIError`이고 SQLSTATE가 22 또는 23으로 시작하면 ERROR 로그를 남기고 ACK한 뒤 건너뛴다. 정상 중복·sequence 충돌은 장애 재시도 대상이 아니다. 형식 오류·영구 실패와
-  분류에 없는 예외는 재시도하지 않고 로그를 남긴 뒤 건너뛴다. 실패한 배치의 원문은 따로 보관하지
-  않으며 같은 Device의 뒤 배치는 보류하지 않고 처리한다.
+  분류에 없는 예외는 재시도하지 않고 로그를 남긴 뒤 건너뛴다. 형식 오류, 분류에 없는 예외, 5회 뒤에도
+  남은 SQLSTATE 22·23으로 건너뛰는 배치는 로그 전에 원래 key·value와 원래 위치·`error_code` 헤더를 담아
+  건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`, 보관 30일)에 넣고 발행 확인 뒤 ACK한다. 영구 실패 가운데
+  배치 규칙 위반(`TerminalBatchError`)은 넣지 않는다. 건너뛴 배치 토픽 발행이 실패하면 ERROR 로그를
+  남기고 ACK 없이 Consumer를 끝낸다. 같은 Device의 뒤 배치는 보류하지 않고 처리한다.
 
 ### 클라이언트 연동
 
@@ -276,7 +279,7 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
 ### 미결정
 
 정상 DB commit 후 offset 확정과 처리 실패 정책은 승인됐다([Kafka 전달 ADR](../adr/0006-deliver-activity-batches-through-kafka.md)). 연속 건너뛰기 상한,
-건너뛴 배치의 재처리 도구와 토픽 보관 기간 설정은 정하지 않았다.
+건너뛴 배치의 재처리 도구와 원래 토픽의 보관 기간 설정은 정하지 않았다.
 
 단건 원본 자체의 크기 초과 시 사용자 진단·복구 방법은 미정이다.
 원본은 보존하며 내용을 절삭하지 않는다. 처리 속도·응답 지연의 수치 목표도 미정이다.
@@ -306,3 +309,5 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
 2026-11-22 [Issue #369](https://github.com/jolvy/mosemo/issues/369)에 따라 발행을 acks=1·producer idempotence 미사용으로 바꾸고, DB 중복 보호 문장을 producer 재전송으로 생긴 중복도 receipt가 막는다는 내용으로 고쳤다.
 
 2026-11-28 [Issue #380](https://github.com/jolvy/mosemo/issues/380)에 따라 FR-15·AC-6013에 5회 뒤에도 남는 SQLSTATE 22·23 DB 오류를 건너뛰는 예외를 더했다.
+
+2026-11-29 [Issue #384](https://github.com/jolvy/mosemo/issues/384)에 따라 앞부분 요약과 FR-15에 형식 오류, 분류에 없는 예외, 5회 뒤에도 남은 SQLSTATE 22·23 DB 오류로 건너뛰는 배치를 건너뛴 배치 토픽(보관 30일)에 넣은 뒤 ACK하고 발행이 실패하면 Consumer를 끝내는 정책을 반영했다.

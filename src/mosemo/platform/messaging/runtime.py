@@ -9,12 +9,12 @@ from mosemo.platform.messaging.publisher import KafkaPublisher
 
 
 def consumer_broker(bootstrap_servers: str) -> KafkaBroker:
-    # The Consumer only consumes and ACKs; it needs no Producer/Admin client.
+    # The Consumer's one broker also publishes skipped batches to their topic.
     return KafkaBroker(
         bootstrap_servers,
         logger=None,
         graceful_timeout=0,
-        consumer_only=True,
+        acks=1,
     )
 
 

@@ -21,6 +21,7 @@ from mosemo.observation.bootstrap import (
 from mosemo.observation.public import ActivityTimelineBusyError
 from mosemo.platform.clock import utc_now
 from mosemo.platform.messaging.config import BatchDeliveryConfig
+from mosemo.platform.messaging.publisher import DeliveryUnavailableError, KafkaPublisher
 from mosemo.platform.messaging.runtime import consumer_broker
 from mosemo.platform.messaging.subscriber import (
     MessageConsumer,
@@ -34,7 +35,8 @@ logger = logging.getLogger(__name__)
 
 # Failures another attempt of the same message can overcome; a batch whose
 # processing fails for any other reason is skipped (ADR 0006). A DB data or
-# integrity error that outlasts every attempt is skipped as well.
+# integrity error that outlasts every attempt is skipped as well. Skipped
+# batches other than business rule rejections go to the skipped topic first.
 TRANSIENT_FAILURES = (
     ActivityTimelineBusyError,
     DBAPIError,
@@ -130,7 +132,8 @@ async def _execute_with_retries(
     message: RawMessage,
     *,
     retry_delays: Sequence[float],
-) -> None:
+) -> str | None:
+    """Return the SQLSTATE of a DB data error that outlasts every attempt."""
     batch = decode_batch(message.key, message.value)
     attempts = len(retry_delays) + 1
     for attempt in range(1, attempts + 1):
@@ -143,17 +146,7 @@ async def _execute_with_retries(
             if attempt == attempts:
                 code = data_error_code(error)
                 if code is not None:
-                    # ACKs the batch; its offset is logged for reprocessing.
-                    logger.error(
-                        "activity batch skipped",
-                        extra={
-                            **fields,
-                            "error_code": code,
-                            "outcome": "skipped",
-                            "retryable": False,
-                        },
-                    )
-                    return
+                    return code
                 # Ends the Consumer without ACK; this position resumes it.
                 logger.error(
                     "activity batch failed",
@@ -170,36 +163,109 @@ async def _execute_with_retries(
                 },
             )
         else:
-            return
+            return None
         await asyncio.sleep(retry_delays[attempt - 1])
+
+
+async def _skip(
+    message: RawMessage,
+    keep_in: KafkaPublisher | None,
+    *,
+    error_code: str,
+    level: int,
+    error: BaseException | None = None,
+) -> None:
+    """ACK a skipped message after keeping it in the skipped topic (ADR 0006).
+
+    `keep_in` is `None` for a batch another attempt rejects the same way.
+    """
+    if keep_in is not None:
+        await _keep_skipped(keep_in, message, error_code=error_code)
+    # The formatter keeps the type and last frame of `error`, never the message.
+    logger.log(
+        level,
+        "activity batch skipped",
+        exc_info=error,
+        extra={
+            **_position(message),
+            "error_code": error_code,
+            "outcome": "skipped",
+            "retryable": False,
+        },
+    )
+
+
+async def _keep_skipped(
+    skipped_batches: KafkaPublisher, message: RawMessage, *, error_code: str
+) -> None:
+    try:
+        await skipped_batches.publish(
+            key=message.key,
+            value=message.value or b"",
+            headers={
+                "skipped-topic": message.topic,
+                "skipped-partition": str(message.partition),
+                "skipped-offset": str(message.offset),
+                "skipped-error-code": error_code,
+            },
+        )
+    except DeliveryUnavailableError:
+        # Ends the Consumer without ACK; this position resumes it.
+        logger.error(
+            "activity batch failed",
+            extra={
+                **_position(message),
+                "error_code": DeliveryUnavailableError.__name__,
+                "outcome": "failed",
+                "retryable": False,
+            },
+        )
+        raise
+
+
+async def _skip_failure(
+    message: RawMessage, skipped_batches: KafkaPublisher, *, error: Exception
+) -> None:
+    if isinstance(error, TerminalBatchError):
+        # Another attempt rejects it the same way, so it is not kept.
+        await _skip(message, None, error_code=str(error), level=logging.WARNING)
+    elif isinstance(error, InvalidBatchMessageError):
+        await _skip(
+            message, skipped_batches, error_code=str(error), level=logging.WARNING
+        )
+    else:
+        await _skip(
+            message,
+            skipped_batches,
+            error_code=type(error).__name__,
+            level=logging.ERROR,
+            error=error,
+        )
 
 
 def activity_batch_handler(
     executor: BatchProcessingExecutor,
+    skipped_batches: KafkaPublisher,
     *,
     retry_delays: Sequence[float] = RETRY_DELAYS,
 ) -> MessageProcessor:
     """Return normally to ACK a processed or skipped message; raise to stop."""
 
     async def process(message: RawMessage) -> None:
-        skipped = {**_position(message), "outcome": "skipped", "retryable": False}
         try:
-            await _execute_with_retries(executor, message, retry_delays=retry_delays)
-        except (InvalidBatchMessageError, TerminalBatchError) as error:
-            if _cancelling():
-                raise
-            logger.warning(
-                "activity batch skipped", extra={**skipped, "error_code": str(error)}
+            data_error = await _execute_with_retries(
+                executor, message, retry_delays=retry_delays
             )
         except TRANSIENT_FAILURES:
             raise
         except Exception as error:  # skip one message without stopping the Consumer
             if _cancelling():
                 raise
-            # The formatter keeps the type and last frame, never the message.
-            logger.exception(
-                "activity batch skipped",
-                extra={**skipped, "error_code": type(error).__name__},
+            await _skip_failure(message, skipped_batches, error=error)
+            return
+        if data_error is not None:
+            await _skip(
+                message, skipped_batches, error_code=data_error, level=logging.ERROR
             )
 
     return process
@@ -226,7 +292,10 @@ async def run_consumer(
             clock=utc_now,
         ),
     )
+    broker = consumer_broker(config.bootstrap_servers)
     await MessageConsumer(
-        consumer_broker(config.bootstrap_servers),
-        activity_batch_handler(executor),
+        broker,
+        activity_batch_handler(
+            executor, KafkaPublisher(broker, topic=config.skipped_topic)
+        ),
     ).run(config.topic, stop, group_id=config.group_id)

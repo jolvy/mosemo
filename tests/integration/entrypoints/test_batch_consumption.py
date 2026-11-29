@@ -1,4 +1,5 @@
 import asyncio
+from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -27,10 +28,12 @@ from mosemo.observation.presentation.messages import ActivityRegistrationRequest
 from mosemo.platform.clock import utc_now
 from mosemo.platform.database.persistence import account_lock_key
 from mosemo.platform.messaging.kafka_compat import BatchPartition
+from mosemo.platform.messaging.publisher import KafkaPublisher
+from mosemo.platform.messaging.runtime import consumer_broker
 from mosemo.platform.messaging.subscriber import MessageConsumer
 from tests.support.clock import FakeClock
 from tests.support.identity import delete_accounts
-from tests.support.kafka import GroupOffsets, KafkaTestAdmin
+from tests.support.kafka import GroupOffsets, KafkaTestAdmin, capture_records
 from tests.support.observation import batch, batch_executor, record
 
 
@@ -75,10 +78,13 @@ async def consumption_db(integration_database_url):
 
 @asynccontextmanager
 async def running(config, executor):
-    broker = KafkaBroker(
-        config.bootstrap_servers, logger=None, graceful_timeout=0, consumer_only=True
+    broker = consumer_broker(config.bootstrap_servers)
+    worker = MessageConsumer(
+        broker,
+        activity_batch_handler(
+            executor, KafkaPublisher(broker, topic=config.skipped_topic)
+        ),
     )
-    worker = MessageConsumer(broker, activity_batch_handler(executor))
     stop = asyncio.Event()
     task = asyncio.create_task(worker.run(config.topic, stop, group_id=config.group_id))
     admin = KafkaTestAdmin(config.bootstrap_servers)
@@ -548,15 +554,18 @@ async def test_separate_api_consumer_processes_crash_after_db_commit_replay_with
 async def test_registered_faststream_handler_skips_invalid_message_without_processing(
     integration_kafka, consumption_db, invalid
 ):
-    from unittest.mock import AsyncMock
-
     config = integration_kafka.config
-    _, owners, devices = consumption_db
-    executor = AsyncMock()
+    sessions, owners, devices = consumption_db
+    executor = batch_executor(sessions, clock=FakeClock(utc_now()))
     msg = ActivityRegistrationRequested.from_batch(
         owners[0],
         ActivityBatchRequest.model_validate(batch(devices[0], [record(0, 0)])),
     )
+    following = ActivityRegistrationRequested.from_batch(
+        owners[0],
+        ActivityBatchRequest.model_validate(batch(devices[0], [record(1, 10)])),
+    )
+    key = str(uuid4()).encode()
     value = (
         msg.model_dump_json(by_alias=True).encode()
         if invalid == "account"
@@ -565,20 +574,65 @@ async def test_registered_faststream_handler_skips_invalid_message_without_proce
     producer = KafkaBroker(config.bootstrap_servers, acks="all", logger=None)
     try:
         await producer.start()
-        metadata = await producer.publish(
-            value, topic=config.topic, key=str(uuid4()).encode()
+        metadata = await producer.publish(value, topic=config.topic, key=key)
+        processed = await producer.publish(
+            following.model_dump_json(by_alias=True).encode(),
+            topic=config.topic,
+            key=str(owners[0]).encode(),
         )
     finally:
         await producer.stop()
-    tp = BatchPartition(config.topic, metadata.partition)
+    # A fresh topic: each partition's committed offset is its message count.
+    expected = {
+        BatchPartition(config.topic, partition): count
+        for partition, count in Counter(
+            [metadata.partition, processed.partition]
+        ).items()
+    }
     async with running(config, executor) as (consumer, _, task):
 
         async def committed():
-            return await consumer.committed(tp) == 1
+            return all(
+                [
+                    await consumer.committed(partition) == offset
+                    for partition, offset in expected.items()
+                ]
+            )
 
         await eventually(committed)
         assert not task.done()
-    executor.execute.assert_not_called()
+    async with sessions() as session:
+        batch_ids = (
+            await session.scalars(
+                select(activity_batch_receipts.c.batch_id).where(
+                    activity_batch_receipts.c.account_id == owners[0]
+                )
+            )
+        ).all()
+    assert batch_ids == [following.batch_id]
+    skipped = config.model_copy(
+        update={
+            "topic": config.skipped_topic,
+            "group_id": f"{config.group_id}.skipped",
+        }
+    )
+    try:
+        async with capture_records(skipped) as records:
+            kept = await asyncio.wait_for(records.get(), 20)
+    finally:
+        await integration_kafka.admin.delete_group(skipped.group_id)
+    assert (kept.key, kept.value) == (key, value)
+    assert {
+        name: header for name, header in kept.headers if name.startswith("skipped-")
+    } == {
+        "skipped-topic": config.topic.encode(),
+        "skipped-partition": str(metadata.partition).encode(),
+        "skipped-offset": str(metadata.offset).encode(),
+        "skipped-error-code": b"invalid_activity_batch_message",
+    }
+    assert await integration_kafka.admin.end_offsets(config.skipped_topic) == {
+        BatchPartition(config.skipped_topic, 0): 1
+    }
 
 
 @pytest.mark.asyncio
@@ -621,6 +675,9 @@ async def test_terminal_batch_is_skipped_and_next_batch_is_processed(
             )
         ).all()
     assert [str(batch_id) for batch_id in batch_ids] == [following["batchId"]]
+    assert await integration_kafka.admin.end_offsets(config.skipped_topic) == {
+        BatchPartition(config.skipped_topic, 0): 0
+    }
 
 
 @pytest.mark.asyncio
@@ -691,6 +748,7 @@ async def test_real_kafka_commit_failure_rolls_back_every_write_without_ack(
         broker,
         activity_batch_handler(
             batch_executor(sessions, clock=FakeClock(utc_now())),
+            KafkaPublisher(broker, topic=config.skipped_topic),
             retry_delays=(0, 0, 0, 0),
         ),
     )

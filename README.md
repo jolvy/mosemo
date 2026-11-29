@@ -165,8 +165,9 @@ An external supervisor owns restarting the process. No supervisor deployment or
 restart configuration is installed by this repository change. Use the single
 worker API entrypoint `uv run --locked uvicorn mosemo.entrypoints.api.main:app --lifespan on`;
 a development reloader is a separate parent process, outside this exit contract.
-The Consumer uses FastStream's public `consumer_only=True` option because it
-only consumes and ACKs; it creates no unused Producer/Admin client. A requested
+The Consumer's one broker both consumes and publishes skipped batches to
+`BATCH_SKIPPED_TOPIC` with `acks=1`, so it does not use FastStream's
+consumer-only option. A requested
 Consumer SIGINT/SIGTERM during startup cancels startup and exits normally.
 This process boundary does not guarantee FastStream's internal cleanup of
 partially started resources. It does not change normal shutdown's 30-second
@@ -182,10 +183,18 @@ without acknowledging the message. The exception is a final `DBAPIError` whose
 SQLSTATE starts with 22 (data exception) or 23 (integrity constraint
 violation): the database rejected the batch itself, so it is logged at ERROR
 with the SQLSTATE as `error_code`, acknowledged and skipped. Any other exception is logged at ERROR with
-its type and last frame, acknowledged and skipped. Skipped messages are not
-stored anywhere else and later batches of the same device are not held back;
-each log line carries the `topic`, `partition` and `offset` to find the message
-in Kafka while the topic retains it.
+its type and last frame, acknowledged and skipped. Before an invalid message,
+an unclassified exception or a final SQLSTATE 22/23 error is logged and
+acknowledged, the Consumer publishes the original key and value to
+`BATCH_SKIPPED_TOPIC` (`activities.registration-requested.skipped`, retained
+30 days) with `skipped-topic`, `skipped-partition`, `skipped-offset` and
+`skipped-error-code` headers; a terminal batch error is not published because
+another attempt rejects it the same way. If that publication fails, the
+Consumer logs `activity batch failed` with `error_code="DeliveryUnavailableError"`
+and exits without acknowledging the message, so a restart processes it again.
+Later batches of the same device are not held back; each log line carries the
+`topic`, `partition` and `offset` to find the message in Kafka while the
+original topic retains it.
 The `/activities/batches/legacy` route continues to return 200 after direct DB
 processing.
 
