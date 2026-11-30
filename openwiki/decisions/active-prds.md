@@ -5,7 +5,7 @@ description: docs/prd의 PRD 중 앞부분 status가 accepted인 유효한 기�
 tags: [prd, planning, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T14:14:08.557Z
+    at: 2026-11-30T09:13:50.401Z
 sources:
   - id: openwiki-source-fb4b9ae1c4cd229650dbdc2f
     resource: repo://.codex/skills/specification/SKILL.md

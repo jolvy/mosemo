@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f838de71ba79c836817522f8d7cd7492d5d9eea52f6e4f6aef286235d5d26925",
+  "pageVersion": "sha256:06ca39110658fb8e84c877196fe6deda6027595c9cb92a164805b7a1cecaae75",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
@@ -290,17 +290,17 @@
       "evidence": [
         {
           "resource": "repo://tests/integration/entrypoints/test_skipped_batch_replay.py",
-          "version": "repo-file-v1:sha256:6106a2c5d61f1b85ff5d22da3033ad88d9861f295fce6d5df99cad98e57ead79"
+          "version": "repo-file-v1:sha256:e7eee3ee52c4d7cfb8ec2d6b600e4844570d1c5e919b4c3b205d170c8acd8775"
         },
         {
           "resource": "repo://tests/integration/platform/test_record_transfer.py",
-          "version": "repo-file-v1:sha256:72508859738f5197479a9572615238345a05c2f9d29f35828b1f52d7f0a56dec"
+          "version": "repo-file-v1:sha256:e1cee018c613a57867ab6cf2470c44d2aacf873164f94700a670dab70aa6230d"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T14:14:08.557Z"
+    "at": "2026-11-30T09:13:50.401Z"
   }
 }
