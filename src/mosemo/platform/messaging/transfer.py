@@ -3,7 +3,14 @@
 Only the records below the end offsets read at the start move; records that
 arrive later stay in the source topic. No consumer group is used and no offset
 is committed: the records left in the source topic are the ones not yet moved.
+
+The source topic uses neither transactions nor compaction, so its offsets are
+consecutive: the range read at the start holds end - start records, and the
+ones not moved vanished (retention, another run's deletion) before being read.
 """
+
+import asyncio
+from dataclasses import dataclass
 
 from aiokafka import AIOKafkaConsumer, TopicPartition
 from aiokafka.admin import AIOKafkaAdminClient, RecordsToDelete
@@ -20,6 +27,14 @@ REQUEST_TIMEOUT_MS = 10_000
 type OffsetRanges = dict[TopicPartition, tuple[int, int]]
 
 
+@dataclass(frozen=True)
+class TransferResult:
+    """Records acknowledged by the target and records gone before being read."""
+
+    moved: int
+    unread: int
+
+
 class RecordTransferError(Exception):
     """Reading offsets or records, publishing or deleting failed.
 
@@ -27,8 +42,10 @@ class RecordTransferError(Exception):
     """
 
 
-async def transfer_records(bootstrap_servers: str, *, source: str, target: str) -> int:
-    """Move the records of `source` to `target` and return how many moved.
+async def transfer_records(
+    bootstrap_servers: str, *, source: str, target: str
+) -> TransferResult:
+    """Move the records of `source` to `target` and count moved and unread ones.
 
     Keys and values move unchanged; headers and partitions do not. The source
     records are deleted only after every publication was acknowledged.
@@ -41,10 +58,12 @@ async def transfer_records(bootstrap_servers: str, *, source: str, target: str) 
         ConnectionError,
         TimeoutError,
     ) as error:
-        raise RecordTransferError("record_transfer_failed") from error
+        raise RecordTransferError(type(error).__name__) from error
 
 
-async def _transfer(bootstrap_servers: str, *, source: str, target: str) -> int:
+async def _transfer(
+    bootstrap_servers: str, *, source: str, target: str
+) -> TransferResult:
     admin = AIOKafkaAdminClient(
         bootstrap_servers=bootstrap_servers, request_timeout_ms=REQUEST_TIMEOUT_MS
     )
@@ -59,7 +78,8 @@ async def _transfer(bootstrap_servers: str, *, source: str, target: str) -> int:
             )
     finally:
         await admin.close()
-    return moved
+    in_range = sum(end - start for start, end in ranges.values())
+    return TransferResult(moved=moved, unread=in_range - moved)
 
 
 async def _partitions(admin: AIOKafkaAdminClient, topic: str) -> list[TopicPartition]:
@@ -104,11 +124,11 @@ async def _publish_ranges(
     for tp, (start, end) in ranges.items():
         consumer.seek(tp, start)
         # Records that expire while reading move the position to the new start.
-        while await consumer.position(tp) < end:
+        while await _position(consumer, tp) < end:
             fetched = await consumer.getmany(tp, timeout_ms=READ_TIMEOUT_MS)
             # When the rest of the range expired, the reset position reaches
             # the end offset with nothing left to fetch: the read is complete.
-            if not fetched and await consumer.position(tp) < end:
+            if not fetched and await _position(consumer, tp) < end:
                 raise TimeoutError("transfer source read")
             for record in fetched.get(tp, []):
                 if record.offset >= end:
@@ -116,3 +136,9 @@ async def _publish_ranges(
                 await publisher.publish(key=record.key, value=record.value or b"")
                 moved += 1
     return moved
+
+
+async def _position(consumer: AIOKafkaConsumer, tp: TopicPartition) -> int:
+    # aiokafka waits for a position reset without end while the broker is away.
+    async with asyncio.timeout(READ_TIMEOUT_MS / 1000):
+        return await consumer.position(tp)

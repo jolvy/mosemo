@@ -77,7 +77,7 @@ These PLAINTEXT listeners are for local development.
 | --- | --- | --- |
 | `BATCH_BOOTSTRAP_SERVERS` | `localhost:9092` | Application bootstrap addresses (comma-separated); use `kafka:29092` inside Compose |
 | `BATCH_TOPIC` | `activities.registration-requested` | Topic shared by publisher and consumer |
-| `BATCH_SKIPPED_TOPIC` | `activities.registration-requested.skipped` | Topic that keeps skipped batches; `kafka-init` creates it with 1 partition and 30-day retention |
+| `BATCH_SKIPPED_TOPIC` | `activities.registration-requested.skipped` | Topic that keeps skipped batches; `kafka-init` creates it with 1 partition and 30-day retention. Must differ from `BATCH_TOPIC`; the same value fails settings validation |
 | `BATCH_GROUP_ID` | `mosemo.activity-batches` | Stable consumer group; retain across restarts |
 | `BATCH_TOPIC_PARTITIONS` | `2` | Topic creation only; consumed by `kafka-init`, not application config |
 
@@ -197,7 +197,12 @@ skipped topic back into `BATCH_TOPIC` with
 `python -m mosemo.entrypoints.consumer replay-skipped`; the running Consumer
 processes them again, and the command then deletes the replayed records from
 the skipped topic. It does not rewind the Consumer group's offsets or connect
-to the database.
+to the database. On success it logs `skipped batches replayed` with `replayed`
+(records put back) and `unread` (records in the starting range that vanished
+from the skipped topic before they could be read), at INFO when `unread` is 0
+and at WARNING otherwise. On failure it logs `skipped batch replay failed` with
+`error_code` set to the class name of the cause (for example `TimeoutError` or
+`DeliveryUnavailableError`), deletes nothing and exits with 1.
 Later batches of the same device are not held back; each log line carries the
 `topic`, `partition` and `offset` to find the message in Kafka while the
 original topic retains it.

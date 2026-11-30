@@ -10,7 +10,7 @@ import pytest
 from mosemo.entrypoints.consumer.__main__ import main
 from mosemo.entrypoints.consumer.config import get_consumer_config
 from mosemo.platform.database.config import get_database_settings
-from mosemo.platform.messaging.transfer import RecordTransferError
+from mosemo.platform.messaging.transfer import RecordTransferError, TransferResult
 
 TRANSFER = "mosemo.entrypoints.consumer.replay.transfer_records"
 SECRET = "private-batch-contents"
@@ -48,7 +48,7 @@ def log_lines(output: str) -> list[dict]:
 def test_replay_moves_the_skipped_topic_without_database_settings(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    transfer = AsyncMock(return_value=2)
+    transfer = AsyncMock(return_value=TransferResult(moved=2, unread=0))
 
     assert replay(monkeypatch, transfer) == 0
 
@@ -59,19 +59,33 @@ def test_replay_moves_the_skipped_topic_without_database_settings(
     [log] = log_lines(output.out)
     assert log["level"] == "INFO"
     assert log["event"] == "skipped batches replayed"
-    assert (log["operation"], log["outcome"], log["replayed"]) == (
+    assert (log["operation"], log["outcome"], log["replayed"], log["unread"]) == (
         "skipped_batch_replay",
         "succeeded",
         2,
+        0,
     )
     assert output.err == ""
+
+
+def test_replay_warns_when_records_vanished_before_being_read(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    transfer = AsyncMock(return_value=TransferResult(moved=1, unread=2))
+
+    assert replay(monkeypatch, transfer) == 0
+
+    [log] = log_lines(capsys.readouterr().out)
+    assert log["level"] == "WARNING"
+    assert log["event"] == "skipped batches replayed"
+    assert (log["outcome"], log["replayed"], log["unread"]) == ("succeeded", 1, 2)
 
 
 def test_failed_transfer_exits_nonzero_without_message_contents(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    error = RecordTransferError("record_transfer_failed")
-    error.__cause__ = ValueError(SECRET)
+    error = RecordTransferError("TimeoutError")
+    error.__cause__ = TimeoutError(SECRET)
     transfer = AsyncMock(side_effect=error)
 
     code = replay(monkeypatch, transfer)
@@ -82,6 +96,7 @@ def test_failed_transfer_exits_nonzero_without_message_contents(
     assert log["level"] == "ERROR"
     assert log["event"] == "skipped batch replay failed"
     assert (log["operation"], log["outcome"]) == ("skipped_batch_replay", "failed")
+    assert log["error_code"] == "TimeoutError"
     assert "replayed" not in log
     assert SECRET not in output.out + output.err
 
@@ -90,9 +105,20 @@ def test_replay_is_rejected_when_batch_delivery_is_disabled(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
     monkeypatch.setenv("BATCH_ENABLED", "false")
-    transfer = AsyncMock(return_value=0)
+    transfer = AsyncMock(return_value=TransferResult(moved=0, unread=0))
 
     assert replay(monkeypatch, transfer) == "Activity Consumer failed"
 
     transfer.assert_not_awaited()
     assert capsys.readouterr().out == ""
+
+
+def test_replay_is_rejected_when_both_topics_are_the_same(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    monkeypatch.setenv("BATCH_SKIPPED_TOPIC", "test.batches")
+    transfer = AsyncMock(return_value=TransferResult(moved=0, unread=0))
+
+    assert replay(monkeypatch, transfer) == "Activity Consumer failed"
+
+    transfer.assert_not_awaited()

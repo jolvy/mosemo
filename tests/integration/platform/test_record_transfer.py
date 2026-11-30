@@ -11,8 +11,13 @@ from aiokafka.admin import AIOKafkaAdminClient, RecordsToDelete
 from aiokafka.errors import KafkaError
 from faststream.kafka import KafkaBroker
 
+from mosemo.platform.messaging import transfer as transfer_module
 from mosemo.platform.messaging.publisher import KafkaPublisher
-from mosemo.platform.messaging.transfer import RecordTransferError, transfer_records
+from mosemo.platform.messaging.transfer import (
+    RecordTransferError,
+    TransferResult,
+    transfer_records,
+)
 from tests.support.kafka import KafkaResources, capture_records
 
 RECORDS = (
@@ -55,7 +60,9 @@ async def skipped_offsets(resources: KafkaResources) -> tuple[int, int]:
     return start, end
 
 
-async def transfer(resources: KafkaResources, *, target: str | None = None) -> int:
+async def transfer(
+    resources: KafkaResources, *, target: str | None = None
+) -> TransferResult:
     config = resources.config
     return await transfer_records(
         config.bootstrap_servers,
@@ -70,7 +77,7 @@ async def test_transfer_moves_keys_and_values_and_deletes_the_source_records(
 ):
     await keep_records(integration_kafka)
 
-    assert await transfer(integration_kafka) == 3
+    assert await transfer(integration_kafka) == TransferResult(moved=3, unread=0)
 
     async with capture_records(integration_kafka.config) as records:
         async with asyncio.timeout(30):
@@ -89,10 +96,10 @@ async def test_transfer_right_after_a_transfer_moves_nothing(
 ):
     config = integration_kafka.config
     await keep_records(integration_kafka)
-    assert await transfer(integration_kafka) == 3
+    assert await transfer(integration_kafka) == TransferResult(moved=3, unread=0)
     ends = await integration_kafka.admin.end_offsets(config.topic)
 
-    assert await transfer(integration_kafka) == 0
+    assert await transfer(integration_kafka) == TransferResult(moved=0, unread=0)
 
     assert await integration_kafka.admin.end_offsets(config.topic) == ends
     assert sum(ends.values()) == 3
@@ -104,8 +111,10 @@ async def test_failed_publication_keeps_the_source_records(
 ):
     await keep_records(integration_kafka)
 
-    with pytest.raises(RecordTransferError):
+    with pytest.raises(RecordTransferError) as error:
         await transfer(integration_kafka, target=f"test.missing.{uuid4().hex}")
+
+    assert str(error.value) == "DeliveryUnavailableError"
 
     assert await skipped_offsets(integration_kafka) == (0, 3)
 
@@ -120,9 +129,10 @@ async def test_failed_deletion_raises_a_transfer_error(
     await keep_records(integration_kafka)
     monkeypatch.setattr(AIOKafkaAdminClient, "delete_records", fail)
 
-    with pytest.raises(RecordTransferError):
+    with pytest.raises(RecordTransferError) as error:
         await transfer(integration_kafka)
 
+    assert str(error.value) == "KafkaError"
     assert await skipped_offsets(integration_kafka) == (0, 3)
 
 
@@ -146,11 +156,34 @@ async def test_records_kept_after_the_end_offset_was_read_stay_in_the_source(
     await keep_records(integration_kafka)
     monkeypatch.setattr(KafkaPublisher, "publish", publish_and_keep_one_more)
 
-    assert await transfer(integration_kafka) == 3
+    assert await transfer(integration_kafka) == TransferResult(moved=3, unread=0)
 
     assert await skipped_offsets(integration_kafka) == (3, 4)
     ends = await integration_kafka.admin.end_offsets(config.topic)
     assert sum(ends.values()) == 3
+
+
+def expire_after_reading_end_offsets(
+    resources: KafkaResources, monkeypatch: pytest.MonkeyPatch, *, kept: int
+) -> None:
+    """Delete all but the last `kept` records right after the end offsets are read."""
+    end_offsets = AIOKafkaConsumer.end_offsets
+
+    async def expire(self, partitions):
+        ends = await end_offsets(self, partitions)
+        admin = AIOKafkaAdminClient(
+            bootstrap_servers=resources.config.bootstrap_servers
+        )
+        try:
+            await admin.start()
+            await admin.delete_records(
+                {tp: RecordsToDelete(end - kept) for tp, end in ends.items()}
+            )
+        finally:
+            await admin.close()
+        return ends
+
+    monkeypatch.setattr(AIOKafkaConsumer, "end_offsets", expire)
 
 
 @pytest.mark.asyncio
@@ -158,28 +191,45 @@ async def test_reading_ends_when_the_rest_of_the_range_expires(
     integration_kafka: KafkaResources, monkeypatch: pytest.MonkeyPatch
 ):
     config = integration_kafka.config
-    end_offsets = AIOKafkaConsumer.end_offsets
-
-    async def expire_after_reading_end_offsets(self, partitions):
-        ends = await end_offsets(self, partitions)
-        # Retention removes every record after the range was read.
-        admin = AIOKafkaAdminClient(bootstrap_servers=config.bootstrap_servers)
-        try:
-            await admin.start()
-            await admin.delete_records(
-                {tp: RecordsToDelete(end) for tp, end in ends.items()}
-            )
-        finally:
-            await admin.close()
-        return ends
-
     await keep_records(integration_kafka)
-    monkeypatch.setattr(
-        AIOKafkaConsumer, "end_offsets", expire_after_reading_end_offsets
-    )
+    # Retention removes every record after the range was read.
+    expire_after_reading_end_offsets(integration_kafka, monkeypatch, kept=0)
 
-    assert await transfer(integration_kafka) == 0
+    assert await transfer(integration_kafka) == TransferResult(moved=0, unread=3)
 
     assert await skipped_offsets(integration_kafka) == (3, 3)
     ends = await integration_kafka.admin.end_offsets(config.topic)
     assert sum(ends.values()) == 0
+
+
+@pytest.mark.asyncio
+async def test_records_gone_before_being_read_are_counted_as_unread(
+    integration_kafka: KafkaResources, monkeypatch: pytest.MonkeyPatch
+):
+    config = integration_kafka.config
+    await keep_records(integration_kafka)
+    expire_after_reading_end_offsets(integration_kafka, monkeypatch, kept=1)
+
+    assert await transfer(integration_kafka) == TransferResult(moved=1, unread=2)
+
+    ends = await integration_kafka.admin.end_offsets(config.topic)
+    assert sum(ends.values()) == 1
+    assert await skipped_offsets(integration_kafka) == (3, 3)
+
+
+@pytest.mark.asyncio
+async def test_a_position_that_never_resolves_fails_and_keeps_the_source_records(
+    integration_kafka: KafkaResources, monkeypatch: pytest.MonkeyPatch
+):
+    async def wait_forever(self, partition):
+        await asyncio.Event().wait()
+
+    await keep_records(integration_kafka)
+    monkeypatch.setattr(AIOKafkaConsumer, "position", wait_forever)
+    monkeypatch.setattr(transfer_module, "READ_TIMEOUT_MS", 100)
+
+    with pytest.raises(RecordTransferError) as error:
+        await transfer(integration_kafka)
+
+    assert str(error.value) == "TimeoutError"
+    assert await skipped_offsets(integration_kafka) == (0, 3)
