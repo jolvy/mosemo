@@ -192,9 +192,12 @@ kubectl -n mosemo logs deploy/mosemo-consumer | grep -E '"outcome":"(skipped|fai
   `kubectl -n mosemo exec deploy/mosemo-consumer -- python -m mosemo.entrypoints.consumer replay-skipped`를
   실행한다. 이 명령은 `BATCH_SKIPPED_TOPIC`의 배치를 전부 원래 토픽에 다시 넣고 넣은 것을 별도 토픽에서
   지우며, 실행 중인 consumer가 그 배치를 다시 처리한다. receipt가 이미 처리한 배치를 걸러 중복이 생기지
-  않는다. 성공하면 `"operation":"skipped_batch_replay"`, `"outcome":"succeeded"`인 INFO 줄에 다시 넣은
-  건수(`replayed`)가 남고, 실패하면 `"outcome":"failed"`인 ERROR 줄을 남기고 0이 아닌 종료 코드로 끝난다.
-  실패하면 원인을 확인한 뒤 같은 명령을 다시 실행한다(남은 배치를 처음부터 다시 넣는다). 이 명령은
+  않는다. 성공하면 `"operation":"skipped_batch_replay"`, `"outcome":"succeeded"`이고 `unread`가 0이면 INFO,
+  0보다 크면 WARNING 줄에 다시 넣은 건수(`replayed`)와 `unread`가 남는다. `unread`가 0보다 크면 그 건수가
+  다시 넣기 전에 별도 토픽에서 사라졌다는 뜻이다(보관 기간 만료나 동시에 실행한 다른 명령의 삭제). 실패하면
+  `"outcome":"failed"`인 ERROR 줄을 남기고 0이 아닌 종료 코드로 끝난다. 그 줄의 `error_code`는 원인 예외의
+  클래스 이름이며, `TimeoutError`·`DeliveryUnavailableError`이면 Kafka 연결·지연 문제이므로 같은 명령을
+  다시 실행한다. 그 밖이면 원인을 확인한 뒤 같은 명령을 다시 실행한다(남은 배치를 처음부터 다시 넣는다). 이 명령은
   consumer 컨테이너 안에서 도는 추가 프로세스라 그 컨테이너의 메모리 한도를 consumer와 함께 쓴다.
   ERROR 수준 `skipped` 줄의 배치는 `BATCH_SKIPPED_TOPIC`에 30일 보관되며, 헤더 `skipped-topic`·
   `skipped-partition`·`skipped-offset`·`skipped-error-code`가 그 줄의 위치·`error_code`와 같다.

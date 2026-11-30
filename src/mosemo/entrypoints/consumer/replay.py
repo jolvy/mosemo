@@ -15,18 +15,29 @@ async def replay_skipped_batches(config: BatchDeliveryConfig) -> int:
     if not config.enabled:
         raise ValueError("Activity Consumer requires BATCH_ENABLED=true")
     try:
-        replayed = await transfer_records(
+        result = await transfer_records(
             config.bootstrap_servers, source=config.skipped_topic, target=config.topic
         )
-    except RecordTransferError:
+    except RecordTransferError as error:
         # The skipped topic keeps every record; the next run replays them all.
         logger.error(
             "skipped batch replay failed",
-            extra={"operation": OPERATION, "outcome": "failed"},
+            extra={
+                "operation": OPERATION,
+                "outcome": "failed",
+                "error_code": str(error),
+            },
         )
         return 1
-    logger.info(
+    # Unread records vanished from the skipped topic before they could move.
+    logger.log(
+        logging.WARNING if result.unread else logging.INFO,
         "skipped batches replayed",
-        extra={"operation": OPERATION, "outcome": "succeeded", "replayed": replayed},
+        extra={
+            "operation": OPERATION,
+            "outcome": "succeeded",
+            "replayed": result.moved,
+            "unread": result.unread,
+        },
     )
     return 0

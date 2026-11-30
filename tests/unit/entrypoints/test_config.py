@@ -239,6 +239,41 @@ def test_consumer_config_rejects_empty_batch_skipped_topic(environment) -> None:
         ConsumerConfig()
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+def test_batch_delivery_rejects_the_same_topic_and_skipped_topic(enabled) -> None:
+    with pytest.raises(ValidationError):
+        BatchDeliveryConfig(enabled=enabled, topic="same", skipped_topic="same")
+
+
+def test_consumer_config_rejects_the_same_batch_topics(environment) -> None:
+    environment(BATCH_ENVIRONMENT | {"BATCH_SKIPPED_TOPIC": "test.custom.activities"})
+
+    with pytest.raises(ValidationError):
+        ConsumerConfig()
+
+
+def test_consumer_config_rejects_batch_topic_equal_to_the_default_skipped_topic(
+    environment,
+) -> None:
+    environment(
+        BATCH_ENVIRONMENT | {"BATCH_TOPIC": "activities.registration-requested.skipped"}
+    )
+
+    with pytest.raises(ValidationError):
+        ConsumerConfig()
+
+
+def test_api_config_rejects_the_same_batch_topics(environment) -> None:
+    environment(
+        API_ENVIRONMENT
+        | BATCH_ENVIRONMENT
+        | {"BATCH_SKIPPED_TOPIC": "test.custom.activities"}
+    )
+
+    with pytest.raises(ValidationError):
+        ApiConfig()
+
+
 def test_batch_topic_rejects_empty_value() -> None:
     with pytest.raises(ValidationError):
         BatchDeliveryConfig(topic="")

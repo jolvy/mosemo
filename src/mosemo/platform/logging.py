@@ -52,6 +52,7 @@ OPTIONAL_FIELDS: Final = (
     "offset",
     # Skipped batches put back into the batch topic by one replay run.
     "replayed",
+    "unread",
 )
 REDACTIONS: Final = (
     (

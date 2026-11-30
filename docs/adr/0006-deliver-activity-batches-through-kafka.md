@@ -78,7 +78,8 @@ Consumer 진입점(`src/mosemo/entrypoints/consumer/activity_batches.py`)에 둔
 
 - 건너뛰는 배치 가운데 코드나 버전이 바뀌면 처리될 수 있는 것은 별도 토픽
   `activities.registration-requested.skipped`(설정 `BATCH_SKIPPED_TOPIC`, 보관 30일)에 넣는다.
-  토픽은 kafka-init가 만든다.
+  토픽은 kafka-init가 만든다. `BATCH_TOPIC`과 같은 값이면 설정 검증이 거절해 API·Consumer·
+  `replay-skipped`가 시작하지 않는다.
 
   | 건너뛰는 경우 | 건너뜀 로그 | 별도 토픽 |
   | --- | --- | --- |
@@ -102,12 +103,17 @@ Consumer 진입점(`src/mosemo/entrypoints/consumer/activity_batches.py`)에 둔
   Consumer가 다시 처리한다. Consumer group의 offset은 되돌리지 않는다. 이 명령은 시작할 때 읽은
   별도 토픽 각 파티션의 시작 offset 이상·끝 offset 미만 레코드를 전부 offset 순서대로 읽어
   key·value를 그대로(헤더 없이, 파티션 지정 없이) 원래 토픽에 발행하고 레코드마다 발행 확인을
-  받는다. 모두 확인받은 뒤 별도 토픽에서 그 끝 offset 앞의 레코드를 지우고, INFO 로그
-  (`operation="skipped_batch_replay"`, `outcome="succeeded"`, 옮긴 건수 `replayed`)를 남기고 종료
-  코드 0으로 끝난다. 범위가 비어 있으면 아무것도 발행하거나 지우지 않고 0건으로 성공한다. 발행이
+  받는다. 모두 확인받은 뒤 별도 토픽에서 그 끝 offset 앞의 레코드를 지우고, 로그
+  (`operation="skipped_batch_replay"`, `outcome="succeeded"`, 옮긴 건수 `replayed`, 시작할 때
+  범위에 있었지만 읽기 전에 사라진 건수 `unread`)를 `unread`가 0이면 INFO, 0보다 크면 WARNING으로
+  남기고 종료 코드 0으로 끝난다. 범위가 비어 있으면 아무것도 발행하거나 지우지 않고 0건으로 성공한다. 발행이
   하나라도 실패하면 별도 토픽의 레코드를 지우지 않는다. offset 읽기·레코드 읽기·발행·삭제가
-  실패하면 ERROR 로그(`outcome="failed"`)를 남기고 0이 아닌 종료 코드로 끝나며, 다음 실행이 별도
-  토픽에 남은 레코드를 처음부터 다시 넣는다(receipt가 이미 처리한 배치를 거른다). 시작한 뒤
+  실패하면 ERROR 로그(`outcome="failed"`, 원인 예외의 클래스 이름 `error_code`, 예:
+  `TimeoutError`·`DeliveryUnavailableError`)를 남기고 0이 아닌 종료 코드로 끝나며, 원인 예외의
+  메시지와 traceback은 남기지 않는다. 다음 실행이 별도
+  토픽에 남은 레코드를 처음부터 다시 넣는다(receipt가 이미 처리한 배치를 거른다). 읽는 위치를
+  기다리는 시간은 한 번에 10초(`READ_TIMEOUT_MS`)로 제한하고, 넘으면 실패로 끝나 아무것도 지우지
+  않는다. 명령 전체의 마감 시간은 두지 않는다. 시작한 뒤
   별도 토픽에 들어온 레코드는 발행하지도 지우지도 않는다. 읽는 동안 보관 기간이 지나 앞쪽
   레코드가 사라져도 읽는 위치가 끝 offset 이상이 되면 읽기를 끝낸다. Consumer group을 쓰지 않고,
   DB에 접속하지 않으며, `BATCH_ENABLED=false`이면 Consumer와 같이 거절한다. 동시에 둘 실행하는
@@ -157,6 +163,9 @@ Consumer 진입점(`src/mosemo/entrypoints/consumer/activity_batches.py`)에 둔
 - 사람이 실행하는 이유: 별도 토픽의 배치는 코드를 고치기 전에는 다시 처리해도 같은 결과다. 자동으로 다시 처리하는 Consumer를 두면 같은 실패가 반복되고 그 Consumer의 실패 정책이 또 필요하다.
 - 넣은 뒤 지우는 이유: Kafka는 특정 메시지만 지울 수 없지만 한 위치 앞을 모두 지울 수는 있다. 다시 넣은 것을 지우면 별도 토픽에는 아직 넣지 않은 것만 남아 진행 위치를 따로 저장하지 않아도 되고, 원문이 30일을 채우기 전에 사라진다.
 - 전부 넣는 이유: 골라 넣을 기준(계정, 오류 종류)을 명령이 알려면 메시지를 해석해야 한다. 다시 넣어도 처리되지 않는 배치는 Consumer가 다시 분류한다.
+- 두 토픽이 같은 값이면 거절하는 이유: 같으면 Consumer가 건너뛴 배치를 자기가 읽는 토픽에 다시 넣어 같은 배치를 끝없이 건너뛰고, `replay-skipped`는 원래 토픽의 레코드를 같은 토픽 뒤에 다시 넣고 앞을 지운다. 검사는 이 설정 모델 한 곳에 두어 이 설정을 쓰는 모든 프로세스가 시작할 때 거절한다.
+- 읽지 못한 건수(`unread`)를 남기는 이유: 별도 토픽은 트랜잭션과 압축을 쓰지 않아 offset이 연속이므로, 시작할 때 읽은 범위의 건수와 옮긴 건수의 차이는 범위를 읽은 뒤 레코드를 읽기 전에 사라진 건수다. 원인이 보관 기간 만료일 수도, 동시에 실행한 다른 `replay-skipped`의 삭제일 수도 있어 `expired`가 아니라 `unread`라 부르고, 0보다 크면 운영자가 확인하도록 WARNING으로 남긴다.
+- 읽는 위치 대기를 제한하는 이유: aiokafka 0.14.0의 `AIOKafkaConsumer.position`은 위치가 재설정을 기다리는 동안 `request_timeout_ms`마다 깨어나 다시 기다리기를 끝없이 반복해, 그동안 broker가 계속 끊겨 있으면 명령이 끝나지 않는다. 다른 대기(offset 조회·삭제 요청 10초, 레코드 읽기 10초, 발행 확인 5초, 발행 클라이언트의 시작·종료 40초)는 모두 끝이 있다. 명령 전체의 마감 시간은 두지 않는다. 전부 옮기거나 하나도 지우지 않으므로 고정된 마감보다 오래 걸릴 만큼 쌓이면 실행할 때마다 처음부터 다시 넣다가 끝나지 못한다. 대기마다 끝이 있으면 진행이 멈춘 실행은 끝나고, 느리게라도 진행하는 실행은 건수에 비례해 걸린다.
 - 다시 넣으며 감수하는 것: 다시 넣어도 또 실패한 배치는 별도 토픽에 새 레코드로 들어가 보관 기간이 그때부터 다시 30일이다. 발행이나 삭제가 도중에 실패하거나 명령을 동시에 둘 실행하면 같은 배치가 한 번 더 들어간다. 운영에서는 실행 중인 consumer 컨테이너 안에서 프로세스 하나를 더 띄우므로 그 컨테이너의 메모리 한도를 함께 쓴다.
 
 ### 후속 범위와 미결정
@@ -251,3 +260,5 @@ Consumer 진입점(`src/mosemo/entrypoints/consumer/activity_batches.py`)에 둔
 2026-11-29 [Issue #384](https://github.com/jolvy/mosemo/issues/384)에 따라 형식 오류, 분류에 없는 예외, 5회째에도 남은 SQLSTATE 22·23 DB 오류로 건너뛰는 배치를 별도 토픽 `activities.registration-requested.skipped`(보관 30일)에 넣은 뒤 ACK하고, 발행이 실패하면 ACK 없이 Consumer를 끝내도록 정하고 근거와 감수하는 것을 더했다.
 
 2026-11-29 [Issue #385](https://github.com/jolvy/mosemo/issues/385)에 따라 별도 토픽의 배치를 `python -m mosemo.entrypoints.consumer replay-skipped`로 원래 토픽에 전부 다시 넣고 넣은 것을 지우도록 정하고, offset을 되돌려 다시 처리한다는 서술을 이 명령으로 바꾸고 근거와 감수하는 것을 더했다.
+
+2026-11-30 [Issue #391](https://github.com/jolvy/mosemo/issues/391)에 따라 `BATCH_TOPIC`과 `BATCH_SKIPPED_TOPIC`이 같은 값이면 설정 검증이 거절하고, `replay-skipped`가 읽기 전에 사라진 건수 `unread`를 성공 로그에 남기고(0보다 크면 WARNING), 읽는 위치 대기를 제한하며, 실패 로그에 원인 예외의 클래스 이름 `error_code`를 남기도록 정하고 근거를 더했다.

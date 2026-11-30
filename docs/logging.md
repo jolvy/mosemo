@@ -12,7 +12,7 @@ and `event`. The optional fields are `error_code`, `duration_ms`, `request_id`,
 `operation`, `outcome`, `attempt`, `retryable`, `status_code`, `method`, `route`,
 `request_url`, `work_seconds_gap`, `dropped_zero_pauses`, `source`,
 `source_read_ms`, `snapshot_build_ms`, `compute_ms`, `segment_count`, `topic`,
-`partition`, and `offset`. The first
+`partition`, `offset`, `replayed`, and `unread`. The first
 completion of a focus session logs `work_seconds_gap` (whole seconds of the
 session minus its pauses, minus the reported work; negative when the work is
 larger) and `dropped_zero_pauses` (zero-length pauses dropped from the request).
@@ -29,7 +29,9 @@ result line: `saved`, `superseded`, `stale`, `failed` with `failed_compute`,
 (`analytics-definition-mark`) add `accounts` and `markers`.
 The activity Consumer (`operation="activity_batch_consume"`) adds the Kafka
 message position `topic`, `partition` and `offset` to each skipped, retrying or
-failed batch line so the message can be found again in Kafka. Do not put user activity URLs, window or activity
+failed batch line so the message can be found again in Kafka. The skipped batch
+replay (`operation="skipped_batch_replay"`) logs `replayed` (records put back)
+and `unread` (records gone before they could be read) on success. Do not put user activity URLs, window or activity
 titles, account or device identifiers, tokens, cookies, authorization data, or
 request and response bodies in log messages or fields. Uvicorn access logging is
 disabled because its raw request target can contain authentication values in URL
