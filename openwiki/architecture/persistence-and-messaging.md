@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T14:14:08.557Z
+    at: 2026-11-30T09:13:50.401Z
 sources:
   - id: openwiki-source-d1449bb9b8fd8b54431d973d
     resource: repo://docs/adr/0004-project-observation-timeline-on-write.md
@@ -53,6 +53,8 @@ sources:
     resource: repo://src/mosemo/platform/database/persistence.py
   - id: openwiki-source-927994764141916779f261b9
     resource: repo://src/mosemo/platform/database/transactions.py
+  - id: openwiki-source-917a61833f92ec87b9e30bf8
+    resource: repo://src/mosemo/platform/messaging/config.py
   - id: openwiki-source-25ac83168948cb4014255129
     resource: repo://src/mosemo/platform/messaging/runtime.py
   - id: openwiki-source-b1c2d2c0d537037d7e21734f
@@ -63,7 +65,7 @@ sources:
     resource: repo://src/mosemo/shared/application/events.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-11-29T14:14:08.557Z" }
+generated: { by: "claude-code", at: "2026-11-30T09:13:50.401Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -143,7 +145,7 @@ sequenceDiagram
 - API의 `POST /api/v1/activities/batches`는 인증·입력·Device 귀속 확인과 24시간 수락 기간 검사 뒤 배치를 Kafka에 발행하고, 발행 ACK를 받으면 `202`를 돌려준다. 수락 기간 검사는 모든 원본의 `observedAt`이 `수락 시각 − 24시간 ≤ observedAt ≤ 수락 시각`(양 끝 포함, 절대 시간)인지 보며, 하나라도 벗어나면 발행하지 않고 배치 전체를 422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`로 거절한다. Device 귀속 404가 먼저다. 직접 처리 경로 `/activities/batches/legacy`도 타임라인 잠금 전에 같은 검사를 하고 아무것도 저장하지 않는다. Consumer는 다시 검사하지 않는다. DB 처리나 Consumer offset commit을 기다리지 않는다. 발행할 수 없거나 ACK가 늦으면 `503`과 `Retry-After: 1`을 돌려주고, 클라이언트는 같은 `batchId`·내용으로 재시도한다.
 - 요청 스키마는 DB가 저장할 수 없는 값도 발행 전에 422 `INVALID_ARGUMENT`로 거절한다. 레코드의 문자열 값(`value`·`reason`)은 NUL 문자를 포함할 수 없고(PostgreSQL JSONB·Text가 거부), `sequence`는 0 이상 2^63 − 1 이하, `utcOffsetMinutes`는 −1440 이상 1440 이하다. 오류 `details`의 `loc`은 `["body", "records", i, ...]`로 틀린 원본의 요청 내 순번을 가리키며, 클라이언트는 그 원본만 버리고 남은 원본을 새 `batchId`로 보낸다([src/mosemo/observation/presentation/activities/schemas.py](../../src/mosemo/observation/presentation/activities/schemas.py), [PRD](../../docs/prd/activity-batches.md)).
 - Publisher와 Consumer 모두 `acks=1`만 지정하고 producer idempotence는 쓰지 않는 `KafkaBroker`를 쓴다. Consumer 브로커는 더 이상 `consumer_only`가 아니다. 건너뛴 배치를 skipped 토픽에 발행해야 해서 같은 브로커로 Producer도 쓴다. 리더 ACK만 기다리므로 복제본이 둘 이상일 때 리더가 복제 전에 죽으면 202를 받은 배치가 사라질 수 있고, producer 재전송으로 토픽에 생긴 중복은 receipt가 DB에서 막는다([src/mosemo/platform/messaging/runtime.py](../../src/mosemo/platform/messaging/runtime.py)). 메시지 key는 계정 ID라서 같은 계정은 같은 partition으로 모인다.
-- 기본 토픽은 `activities.registration-requested`, 건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`)은 `activities.registration-requested.skipped`, Consumer group은 `mosemo.activity-batches`다([src/mosemo/platform/messaging/config.py](../../src/mosemo/platform/messaging/config.py)).
+- 기본 토픽은 `activities.registration-requested`, 건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`)은 `activities.registration-requested.skipped`, Consumer group은 `mosemo.activity-batches`다. `BATCH_TOPIC`과 `BATCH_SKIPPED_TOPIC`이 같은 값이면 `BatchDeliveryConfig`의 모델 검증이 거절해, 이 설정을 쓰는 API·Consumer·`replay-skipped`가 모두 시작하지 않는다([src/mosemo/platform/messaging/config.py](../../src/mosemo/platform/messaging/config.py)).
 - Consumer 진입점(`poe batch-consumer`, [src/mosemo/entrypoints/consumer/activity_batches.py](../../src/mosemo/entrypoints/consumer/activity_batches.py))은 `BATCH_ENABLED=true`가 아니면 시작하지 않는다. 시작할 때 identity·labels·observation·analytics의 테이블을 매핑하고 analytics handler를 등록한 뒤, 메시지마다 새 세션을 열어 observation의 배치 처리 UseCase를 부른다. 같은 브로커로 만든 `KafkaPublisher(topic=skipped_topic)`를 처리 함수에 넘겨 건너뛴 배치를 보관한다. 처리하지 못한 메시지는 아래 「처리 실패 정책」대로 다룬다.
 - 배치 처리는 receipt claim, 원본별 채택·거절, 원본 저장, 관찰 타임라인 갱신, 처리 결과 저장을 하나의 DB 트랜잭션에서 수행한다. receipt의 식별 범위는 `(accountId, deviceId, batchId)`다(ADR 0007). Kafka 경로도 트랜잭션 시작에 계정 advisory 잠금을 잡아(`ProcessActivityBatch`), 집중 세션 행 잠금보다 먼저 얻는 다른 쓰기 경로(legacy 배치·집중 세션 완료)와 같은 순서로 직렬화한다. 잠금 전 Device 귀속·수락 기간 검사는 legacy 경로만 먼저 하고, Consumer에서는 처리기 안에 남는다.
 - 원본 순서는 같은 Device 안에서는 `sequence`, 여러 Device 사이에서는 `(observedAt, deviceId, sequence, eventId)` 오름차순으로 병합한다(ADR 0008).
@@ -172,8 +174,9 @@ sequenceDiagram
 
 - 진입점: `python -m mosemo.entrypoints.consumer replay-skipped`. `__main__.py`의 `run(args)`가 하위 명령을 보고 DB 설정을 읽거나 검증하지 않은 채 `replay_skipped_batches`로 간다. 종료 코드는 `main()`이 `SystemExit`로 돌려준다. `BATCH_ENABLED=false`이면 거절한다.
 - 이동은 `platform.messaging.transfer.transfer_records(bootstrap_servers, source=, target=)`가 맡는다. Consumer group 없이(`group_id=None`, 자동 커밋 끔) 시작할 때의 파티션별 시작·끝 offset을 잡고, 끝 offset 미만 레코드를 offset 순서로 읽어 key·value만(헤더·파티션 제외) 원래 토픽에 발행한다. 시작한 뒤 들어온 레코드는 건드리지 않는다.
-- 발행이 전부 확인된 뒤에만 admin `delete_records`로 각 파티션의 끝 offset 앞을 지운다. 어느 단계든 실패하면 `RecordTransferError`가 되어 ERROR 로그(`operation="skipped_batch_replay"`, `outcome="failed"`)와 종료 코드 1로 끝나고, 소스 토픽에 레코드가 남아 다음 실행이 처음부터 다시 넣는다(receipt가 이미 처리한 배치를 거른다). 성공하면 INFO 로그에 옮긴 건수 `replayed`가 남는다.
-- 읽는 동안 보관 기간이 지나 앞쪽 레코드가 사라져도 읽는 위치가 끝 offset에 닿으면 정상 종료한다. 10초 동안 아무것도 못 읽는데 위치가 끝에 못 미치면 `TimeoutError`로 실패한다. 동시 실행은 막지 않아 중복이 생길 수 있다.
+- 발행이 전부 확인된 뒤에만 admin `delete_records`로 각 파티션의 끝 offset 앞을 지운다. 어느 단계든 실패하면 `RecordTransferError`(메시지는 원인 예외의 클래스 이름)가 되어 ERROR 로그(`operation="skipped_batch_replay"`, `outcome="failed"`, `error_code`=원인 클래스 이름, 예 `TimeoutError`·`DeliveryUnavailableError`)와 종료 코드 1로 끝난다. 원인 예외의 메시지·traceback은 로그에 남기지 않는다. 소스 토픽에 레코드가 남아 다음 실행이 처음부터 다시 넣는다(receipt가 이미 처리한 배치를 거른다).
+- 성공하면 `transfer_records`가 `TransferResult(moved, unread)`를 돌려주고, 로그에 `replayed`(옮긴 건수)와 `unread`(시작할 때 범위에 있었지만 읽기 전에 사라진 건수)가 남는다. `unread`가 0이면 INFO, 0보다 크면 WARNING이다. 소스 토픽은 트랜잭션·압축을 쓰지 않아 offset이 연속이므로 `unread`는 범위 크기에서 옮긴 건수를 뺀 값이다. 원인은 보관 기간 만료일 수도, 동시에 실행한 다른 `replay-skipped`의 삭제일 수도 있다.
+- 읽는 동안 보관 기간이 지나 앞쪽 레코드가 사라져도 읽는 위치가 끝 offset에 닿으면 정상 종료한다. 읽는 위치 조회(`consumer.position`)와 레코드 읽기는 각각 10초(`READ_TIMEOUT_MS`)로 제한되어, 넘으면 `TimeoutError`로 실패하고 아무것도 지우지 않는다(aiokafka의 position 대기는 broker가 끊겨 있으면 끝이 없어 `asyncio.timeout`으로 감쌌다). 명령 전체의 마감 시간은 두지 않는다. 동시 실행은 막지 않아 중복이 생길 수 있다.
 - 테스트: `tests/integration/platform/test_record_transfer.py`, `tests/integration/entrypoints/test_skipped_batch_replay.py`.
 
 ## 관찰 타임라인 projection

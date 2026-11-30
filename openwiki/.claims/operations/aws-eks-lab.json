@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6235d016cded99f7b284fef291b122069808013e1e4fdbb927f99285d92d88c8",
+  "pageVersion": "sha256:b4bbfe1649e787e63f0ad5c62226b9c8af2b30afbb799afa7cb0f32e9db92131",
   "claims": [
     {
       "id": "claim_28b03ceb00064c7c92a5a9f450193c5f",
@@ -41,7 +41,7 @@
       "statement": "측정 프로필 세션은 loadgen 노드 그룹을 더하고 batch를 빼며 m7i.large 노드, app 4대, 토픽 파티션 8개, API·consumer 4 replica를 쓴다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L211-L224",
+          "resource": "repo://infra/deployment/README.md#L214-L227",
           "version": "repo-lines-v1:sha256:1f68d6c92b088d1d75adcf249bd266e91b5733c61510039fbc6d9d3e7dbab913:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwZTE0Y2RjNjEzMWVlZjRmZjg3MGIxZjE0OWQyOWUyYzI2YTdlYmYwMDkwNmUzOTkxZTljY2U3ZDlhZjVmYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNDRlMjcwNTcyZGRkYTdjODMwMGY2ZmFjMDAyMGFjZWUzODI2MzQ3NjBjNzMxOTIzNWRlMGUyNzVlMDRkMWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZDU3ZTdmN2EzMGI0ZWY1NmVhZmZkMDE4NmIzN2MwYjFhNzJlNGM5MTU3OGIwM2QyMjIyZjVmODA0NzQ2YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyY2M4ZDcwNTE3YjNjOTI4NmRlMjA0YzE0ZDIzNzg0NGY1NGZjNDIxNWQ0NzYxMmRhOTNkZjU2ZDMzNTYzZjkifQ"
         }
       ]
@@ -89,8 +89,8 @@
       "statement": "consumer는 건너뛴 배치를 Pod 신호 없이 로그로만 드러내고, 일시 실패를 5회 다 쓰면 ACK 없이 종료해 Kubernetes가 재시작한다(마지막 예외가 SQLSTATE 22·23이면 건너뜀). 업무 규칙 거절을 뺀 건너뛴 배치는 kafka-init Job이 만드는 별도 토픽 BATCH_SKIPPED_TOPIC(파티션 1, 보관 30일)에 먼저 넣는다. 원인을 고친 뒤 운영자는 consumer 컨테이너에서 kubectl exec로 replay-skipped를 실행해 그 배치를 원래 토픽에 다시 넣는다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L170-L204",
-          "version": "repo-lines-v1:sha256:078dac99746eab00f85e4bb053ccfb707a3912c76100867b62dde03f0fb38457:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YTRjOTU1YzYyMTQ3ZmRiMGZkMzBiMzYwZmZhMDI2YzJjZjZkY2QyYzlhMWEwZDU5YzA0YTEyMDQyM2IyZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OTZjYjhjODM1OWM0NDc0YjZhOWFmYjRmYmUwYjE5ZDE4MmZjM2QxYzM3ODg0MzU1Mzg2ODgzNzljOTNlZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4ZWY1MDIyMjlmODVhZDk3NWIzNzE5NjQ0NGVhNjE3NjJiOTEwY2U2ZTc5YjZiYTM5YWI4NmFhYmY4MjM2MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhNmQwMmNkM2NhNWRhMDBjNzg1ZDFmZWMxYWIzOWI4NDVlNTkyMGRmNzQ2YmIwMWNhZTdmZmVlMmZmZGI4OGYifQ"
+          "resource": "repo://infra/deployment/README.md#L170-L207",
+          "version": "repo-lines-v1:sha256:f19f5217a1d2d0992263af6ca829fe6eaf91f1d07b0f5f47e8dec3255185273c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YTRjOTU1YzYyMTQ3ZmRiMGZkMzBiMzYwZmZhMDI2YzJjZjZkY2QyYzlhMWEwZDU5YzA0YTEyMDQyM2IyZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OTZjYjhjODM1OWM0NDc0YjZhOWFmYjRmYmUwYjE5ZDE4MmZjM2QxYzM3ODg0MzU1Mzg2ODgzNzljOTNlZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4ZWY1MDIyMjlmODVhZDk3NWIzNzE5NjQ0NGVhNjE3NjJiOTEwY2U2ZTc5YjZiYTM5YWI4NmFhYmY4MjM2MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhNmQwMmNkM2NhNWRhMDBjNzg1ZDFmZWMxYWIzOWI4NDVlNTkyMGRmNzQ2YmIwMWNhZTdmZmVlMmZmZGI4OGYifQ"
         },
         {
           "resource": "repo://infra/deployment/README.md#L29-L38",
@@ -105,6 +105,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T14:14:08.557Z"
+    "at": "2026-11-30T09:13:50.401Z"
   }
 }
