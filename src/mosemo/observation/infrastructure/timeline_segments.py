@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import (
     Select,
     and_,
+    delete,
     func,
     literal_column,
     or_,
@@ -342,6 +343,22 @@ class TimelineSegmentRepository:
             )
         await db_session.flush()
         return changed
+
+    async def delete_account_rows(
+        self, db_session: AsyncSession, account_id: UUID, *, limit: int
+    ) -> int:
+        """Delete up to `limit` of the account's segments in index order; return
+        how many were deleted."""
+        chosen = (
+            select(segments.c.id)
+            .where(segments.c.account_id == account_id)
+            .order_by(segments.c.started_at)
+            .limit(limit)
+        )
+        deleted = await db_session.scalars(
+            delete(segments).where(segments.c.id.in_(chosen)).returning(segments.c.id)
+        )
+        return len(deleted.all())
 
     @staticmethod
     def _trim_converged(

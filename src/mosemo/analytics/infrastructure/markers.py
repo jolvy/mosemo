@@ -219,3 +219,21 @@ class RecomputeMarkerRepository:
             .returning(markers.c.version)
         )
         return updated is not None
+
+    async def delete_account_rows(
+        self, db_session: AsyncSession, account_id: UUID, *, limit: int
+    ) -> int:
+        """Delete up to `limit` of the account's markers in primary key order;
+        return how many were deleted."""
+        chosen = (
+            select(markers.c.local_date)
+            .where(markers.c.account_id == account_id)
+            .order_by(markers.c.local_date)
+            .limit(limit)
+        )
+        deleted = await db_session.scalars(
+            delete(markers)
+            .where(markers.c.account_id == account_id, markers.c.local_date.in_(chosen))
+            .returning(markers.c.local_date)
+        )
+        return len(deleted.all())

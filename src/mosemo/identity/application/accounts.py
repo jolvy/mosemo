@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,11 +72,20 @@ class RequestAccountDeletion(UseCase):
             account.request_deletion(self._clock())
 
 
+@dataclass(frozen=True, slots=True)
+class DeletedAccount:
+    account_id: UUID
+    deleted_at: datetime
+
+
 class AccountDirectory:
     """Account checks for other contexts inside their use case transaction."""
 
-    def __init__(self, *, accounts: AccountQuery) -> None:
+    def __init__(
+        self, *, accounts: AccountQuery, account_rows: AccountRepository
+    ) -> None:
         self._accounts = accounts
+        self._account_rows = account_rows
 
     async def ensure_exists(self, db_session: AsyncSession, account_id: UUID) -> None:
         if not await self._accounts.exists(db_session, account_id):
@@ -97,3 +108,18 @@ class AccountDirectory:
         if timezone is None:
             raise AccountNotFoundError
         return timezone
+
+    async def list_deleted_accounts(
+        self, db_session: AsyncSession
+    ) -> list[DeletedAccount]:
+        """Accounts marked deleted, oldest `deleted_at` first."""
+        rows = await self._accounts.list_deleted(db_session)
+        return [
+            DeletedAccount(account_id=account_id, deleted_at=deleted_at)
+            for account_id, deleted_at in rows
+        ]
+
+    async def purge_account(self, db_session: AsyncSession, account_id: UUID) -> None:
+        """Delete the account's devices, authorization codes, and account row in
+        the caller's transaction; the other contexts' rows must be gone first."""
+        await self._account_rows.delete_with_devices(db_session, account_id)

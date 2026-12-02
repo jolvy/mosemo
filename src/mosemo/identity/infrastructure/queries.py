@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import exists, select
@@ -28,6 +29,17 @@ class AccountQuery:
             .where(accounts.c.id == account_id)
             .with_for_update(read=True)
         )
+
+    async def list_deleted(
+        self, db_session: AsyncSession
+    ) -> list[tuple[UUID, datetime]]:
+        """`(id, deleted_at)` of every deleted account, oldest deletion first."""
+        result = await db_session.execute(
+            select(accounts.c.id, accounts.c.deleted_at)
+            .where(accounts.c.deleted_at.is_not(None))
+            .order_by(accounts.c.deleted_at, accounts.c.id)
+        )
+        return [(row.id, row.deleted_at) for row in result]
 
 
 class DeviceQuery:

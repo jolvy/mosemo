@@ -24,6 +24,7 @@ from mosemo.analytics.application.marking import (
     DailyStatsMarking,
     TimezoneChangeMarking,
 )
+from mosemo.analytics.application.purge import AnalyticsPurger
 from mosemo.analytics.application.reads import (
     GetDailyStats,
     GetFocusSessionAnalysis,
@@ -61,6 +62,7 @@ __all__ = [
     "ERROR_DOCS",
     "Analytics",
     "AnalyticsBatchConfig",
+    "create_analytics_purger",
     "create_daily_stats_job",
     "create_definition_mark_job",
     "map_tables",
@@ -93,6 +95,12 @@ class AnalyticsBatchConfig:
                 names=self.test_wait_points, directory=self.test_wait_directory
             ),
         )
+
+
+def create_analytics_purger() -> AnalyticsPurger:
+    return AnalyticsPurger(
+        daily_stats=DailyStatsRepository(), markers=RecomputeMarkerRepository()
+    )
 
 
 def register_handlers(
