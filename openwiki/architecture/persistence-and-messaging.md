@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T13:16:11.317Z
+    at: 2026-12-02T14:50:58.371Z
 sources:
   - id: openwiki-source-d1449bb9b8fd8b54431d973d
     resource: repo://docs/adr/0004-project-observation-timeline-on-write.md
@@ -67,7 +67,7 @@ sources:
     resource: repo://src/mosemo/shared/application/events.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
+generated: { by: "claude-code", at: "2026-12-02T14:50:58.371Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -149,7 +149,7 @@ sequenceDiagram
 - Publisher와 Consumer 모두 `acks=1`만 지정하고 producer idempotence는 쓰지 않는 `KafkaBroker`를 쓴다. Consumer 브로커는 더 이상 `consumer_only`가 아니다. 건너뛴 배치를 skipped 토픽에 발행해야 해서 같은 브로커로 Producer도 쓴다. 리더 ACK만 기다리므로 복제본이 둘 이상일 때 리더가 복제 전에 죽으면 202를 받은 배치가 사라질 수 있고, producer 재전송으로 토픽에 생긴 중복은 receipt가 DB에서 막는다([src/mosemo/platform/messaging/runtime.py](../../src/mosemo/platform/messaging/runtime.py)). 메시지 key는 계정 ID라서 같은 계정은 같은 partition으로 모인다.
 - 기본 토픽은 `activities.registration-requested`, 건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`)은 `activities.registration-requested.skipped`, Consumer group은 `mosemo.activity-batches`다. `BATCH_TOPIC`과 `BATCH_SKIPPED_TOPIC`이 같은 값이면 `BatchDeliveryConfig`의 모델 검증이 거절해, 이 설정을 쓰는 API·Consumer·`replay-skipped`가 모두 시작하지 않는다([src/mosemo/platform/messaging/config.py](../../src/mosemo/platform/messaging/config.py)).
 - Consumer 진입점(`poe batch-consumer`, [src/mosemo/entrypoints/consumer/activity_batches.py](../../src/mosemo/entrypoints/consumer/activity_batches.py))은 `BATCH_ENABLED=true`가 아니면 시작하지 않는다. 시작할 때 identity·labels·observation·analytics의 테이블을 매핑하고 analytics handler를 등록한 뒤, 메시지마다 새 세션을 열어 observation의 배치 처리 UseCase를 부른다. 같은 브로커로 만든 `KafkaPublisher(topic=skipped_topic)`를 처리 함수에 넘겨 건너뛴 배치를 보관한다. 처리하지 못한 메시지는 아래 「처리 실패 정책」대로 다룬다.
-- 배치 처리는 receipt claim, 원본별 채택·거절, 원본 저장, 관찰 타임라인 갱신, 처리 결과 저장을 하나의 DB 트랜잭션에서 수행한다. receipt의 식별 범위는 `(accountId, deviceId, batchId)`다(ADR 0007). Kafka 경로도 트랜잭션 시작에 계정 advisory 잠금을 잡아(`ProcessActivityBatch`), 집중 세션 행 잠금보다 먼저 얻는 다른 쓰기 경로(legacy 배치·집중 세션 완료)와 같은 순서로 직렬화한다. 잠금 전 Device 귀속·수락 기간 검사는 legacy 경로만 먼저 하고, Consumer에서는 처리기 안에 남는다.
+- 배치 처리는 receipt claim, 원본별 채택·거절, 원본 저장, 관찰 타임라인 갱신, 처리 결과 저장을 하나의 DB 트랜잭션에서 수행한다. receipt의 식별 범위는 `(accountId, deviceId, batchId)`다(ADR 0007). Kafka 경로도 트랜잭션 시작에 계정 advisory 잠금을 잡아(`ProcessActivityBatch`), 집중 세션 행 잠금보다 먼저 얻는 다른 쓰기 경로(legacy 배치·집중 세션 완료)와 같은 순서로 직렬화한다. 잠금 전 Device 귀속·수락 기간 검사는 legacy 경로만 먼저 하고, Consumer에서는 처리기 안에 남는다. 수락 경로(`AcceptActivityBatch`)와 legacy 경로는 Device 귀속 확인 앞에서 `AccountDirectory.ensure_active`를 먼저 불러 삭제됐거나 없는 계정을 `AccountNotFoundError`로 거절한다. 집중 세션 시작·완료도 같은 확인을 한다(완료는 타임라인 잠금 뒤).
 - 원본 순서는 같은 Device 안에서는 `sequence`, 여러 Device 사이에서는 `(observedAt, deviceId, sequence, eventId)` 오름차순으로 병합한다(ADR 0008).
 
 ### 처리 실패 정책

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:10e760c52faff26d70c1efbdcbb454b53656d0ae43dfadc5ea4d8274411b5300",
+  "pageVersion": "sha256:cfc174bfb6e2cc91bc6e2cd8f4d4ba6050d8769eee0da95732cfa0999d368acc",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -185,10 +185,34 @@
           "version": "repo-lines-v1:sha256:bed0fd4ad05e9869b88cfcf19c2e4f55b219961c2d481fa7f01b73a2f4919392:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiYzI2NmFmMWIxZDMzNjU5MGU1NTc4NTc4NzZlZjJkNzAzYmZhZWYyZDdkNTQ0N2ZiZmNmNGQ3OGZjNzUwODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_cf736ab61e374d4585b66428d5159a47",
+      "statement": "삭제된 계정은 AccountDirectory에서 없는 계정처럼 취급되어 모든 메서드가 AccountNotFoundError를 낸다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/identity/application/accounts.py#L80-L112",
+          "version": "repo-lines-v1:sha256:5d441bee7fdf78bbbb01a0cb39617d2f467ca9924f471bfcb9c91760fb126ec7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmZWNhYjY4ZmM4YjUwZjhjMWViYzAyODE4NTk3ZWI3YjliNDI1MTE4ZDBmYjFhMjJjMTQyNDRhMDgyMzUxYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZDk5ZDAyODZhZDIwZWVmNGUxNmQ2ODBkYjQ1N2QwZWZmMWViYmE0ZGE1YmM3Y2JlOTI2MTA4NTMyNjM5MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NTc5MmViODFjNTE4ODI4ZjkwYTU2OTU4NzNmZjYwNjUwMGZkYzI4OWUzYjE2NGZlODA4NWEwZjliM2Q3MzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e7f6b5f00da49dd82bedaeb2bd5cc09",
+      "statement": "POST /auth/token은 삭제된 계정의 인가 코드에 AccountDeletionPendingError를 내고 이는 AUTH_ACCOUNT_DELETION_PENDING 오류로 응답된다. 코드는 롤백으로 남는다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/identity/application/sign_in.py#L120-L152",
+          "version": "repo-lines-v1:sha256:2ef849318303e8165216695751c70f7ce0df5af8f3b7bdfc3e1be9570e2b9a8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwZDVlMmM1ZWRmNzdmNzIzMDlkYzZlMjljYzM5YjkzNTYyZDE1MDEzMTFiNjljODVmMGM2MDY0NzkxMzExMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhYmU0YmJlYjVhZDY2NTUwYzBkNGFmZjM4NGQzM2MwY2IxMzQwOTg2YjYxYTk3NmZlZDUyZGY2MzdkZTcyZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYTY4ZmMxYTM3YmFkM2UzMzJjMzViMWU2OGM5ZmFjY2NlMmU2ZDEwMTdhNzYyNDFkNDI5MmQ1YzU3NjYwZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5Mzk1NjdiZWUzMmE1ZDA3YzU0YjQxNDcyYWI3MTljOTgwMDQ2NDFmNmE3MmM0ZDIwZDdkOWUwMTM2NWMzN2EifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/identity/presentation/auth/router.py#L435-L442",
+          "version": "repo-lines-v1:sha256:997381ce8bd35f758ebfc89fd761a635ebe62035e732687edaf0235ea0949863:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwMzJlOTY0ZDA5MzIzNTFlNWQxODUyNjkyODFiMTcxYTNhMDliMDhiMjg2ZTY2MWVhNDcwMzIzYzgyZWI0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUyNmZlMWUzMjIwYWJhNzJmNmU4OTAzODM2ZTI1ZjJmZDNkZGI1MWZmYzY2MWVhZDE2NjhkNzJmM2ZlOGJhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg3NjNkYzQ2NDhiYmJlMWJlZTQ3MGZhZDAwMDAyMjc2ZjczNWIwOWY4MTE1ZDdlMzU0YjIxZWM3NDhkNjYxYiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:31:35.566Z"
+    "at": "2026-12-02T14:50:58.371Z"
   }
 }
