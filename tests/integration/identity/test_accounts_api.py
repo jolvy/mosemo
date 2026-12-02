@@ -1,13 +1,24 @@
 from datetime import UTC, datetime, timedelta, timezone
 from unittest.mock import create_autospec, sentinel
-from uuid import uuid4
+from uuid import UUID, uuid4
 
+import httpx2
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from mosemo.identity.application.accounts import AccountNotFoundError, GetAccount
+from mosemo.identity.application.accounts import (
+    AccountNotFoundError,
+    GetAccount,
+    RequestAccountDeletion,
+)
 from mosemo.identity.bootstrap import IdentityConfig
-from mosemo.identity.domain.accounts import Account, AccountProvider
+from mosemo.identity.domain.accounts import (
+    Account,
+    AccountAlreadyDeletedError,
+    AccountBusyError,
+    AccountProvider,
+)
 from mosemo.identity.presentation.accounts.router import create_router
 from mosemo.platform.clock import utc_now
 from mosemo.shared.domain.timezones import Timezone
@@ -32,9 +43,18 @@ def make_app(
     *,
     identity_config: IdentityConfig,
     account_service: GetAccount,
+    request_account_deletion: RequestAccountDeletion | None = None,
 ) -> FastAPI:
+    if request_account_deletion is None:
+        request_account_deletion = create_autospec(
+            RequestAccountDeletion, instance=True
+        )
     return make_identity_app(
-        create_router(get_account=account_service), identity_config=identity_config
+        create_router(
+            get_account=account_service,
+            request_account_deletion=request_account_deletion,
+        ),
+        identity_config=identity_config,
     )
 
 
@@ -142,3 +162,79 @@ def test_accounts_me_rejects_deleted_account(identity_config: IdentityConfig) ->
     }
     assert response.headers["www-authenticate"] == "Bearer"
     account_service.execute.assert_awaited_once_with(sentinel.db_session, account_id)
+
+
+def delete_me(
+    identity_config: IdentityConfig, deletion: RequestAccountDeletion, account_id: UUID
+) -> httpx2.Response:
+    app = make_app(
+        identity_config=identity_config,
+        account_service=create_autospec(GetAccount, instance=True),
+        request_account_deletion=deletion,
+    )
+    access_token = token_service(identity_config).issue_access_token(
+        account_id, now=utc_now()
+    )
+    with TestClient(app) as client:
+        return client.delete(
+            "/api/v1/accounts/me",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+
+
+def test_delete_me_returns_no_content(identity_config: IdentityConfig) -> None:
+    account_id = uuid4()
+    deletion = create_autospec(RequestAccountDeletion, instance=True)
+
+    response = delete_me(identity_config, deletion, account_id)
+
+    assert response.status_code == 204
+    assert response.content == b""
+    deletion.execute.assert_awaited_once_with(sentinel.db_session, account_id)
+
+
+@pytest.mark.parametrize("error", [AccountNotFoundError, AccountAlreadyDeletedError])
+def test_delete_me_rejects_missing_or_deleted_account(
+    identity_config: IdentityConfig, error: type[Exception]
+) -> None:
+    deletion = create_autospec(RequestAccountDeletion, instance=True)
+    deletion.execute.side_effect = error()
+
+    response = delete_me(identity_config, deletion, uuid4())
+
+    assert response.status_code == 401
+    assert response.json()["error"]["status"] == "AUTH_INVALID_ACCESS_TOKEN"
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_delete_me_reports_a_busy_account(identity_config: IdentityConfig) -> None:
+    deletion = create_autospec(RequestAccountDeletion, instance=True)
+    deletion.execute.side_effect = AccountBusyError()
+
+    response = delete_me(identity_config, deletion, uuid4())
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "error": {
+            "status": "AUTH_ACCOUNT_BUSY",
+            "code": 503,
+            "message": "Account is busy",
+            "details": [],
+        }
+    }
+    assert response.headers["retry-after"] == "1"
+
+
+def test_delete_me_rejects_missing_bearer(identity_config: IdentityConfig) -> None:
+    deletion = create_autospec(RequestAccountDeletion, instance=True)
+    app = make_app(
+        identity_config=identity_config,
+        account_service=create_autospec(GetAccount, instance=True),
+        request_account_deletion=deletion,
+    )
+
+    with TestClient(app) as client:
+        response = client.delete("/api/v1/accounts/me")
+
+    assert response.status_code == 401
+    deletion.execute.assert_not_awaited()

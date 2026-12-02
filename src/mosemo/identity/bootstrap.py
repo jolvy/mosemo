@@ -12,6 +12,7 @@ from mosemo.identity.application.accounts import (
     AccountDirectory,
     ChangeAccountTimezone,
     GetAccount,
+    RequestAccountDeletion,
 )
 from mosemo.identity.application.devices import DeviceDirectory, RegisterDevice
 from mosemo.identity.application.ports import OAuthClient
@@ -162,6 +163,9 @@ class Identity:
         self.change_account_timezone = ChangeAccountTimezone(
             accounts=accounts, dispatcher=dispatcher
         )
+        self.request_account_deletion = RequestAccountDeletion(
+            accounts=accounts, dispatcher=dispatcher, clock=clock
+        )
         self.register_device = RegisterDevice(
             devices=DeviceRepository(), dispatcher=dispatcher
         )
@@ -202,7 +206,10 @@ class Identity:
         return create_current_account_provider(self.token_service)
 
     def accounts_router(self) -> APIRouter:
-        return create_accounts_router(get_account=self.get_account)
+        return create_accounts_router(
+            get_account=self.get_account,
+            request_account_deletion=self.request_account_deletion,
+        )
 
     def devices_router(self) -> APIRouter:
         return create_devices_router(register_device=self.register_device)

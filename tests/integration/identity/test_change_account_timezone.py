@@ -13,7 +13,7 @@ from mosemo.identity.application.accounts import (
     AccountNotFoundError,
     ChangeAccountTimezone,
 )
-from mosemo.identity.domain.accounts import Account, AccountProvider
+from mosemo.identity.domain.accounts import Account, AccountBusyError, AccountProvider
 from mosemo.identity.domain.events import AccountTimezoneChanged
 from mosemo.identity.infrastructure.accounts import AccountRepository
 from mosemo.identity.infrastructure.tables import accounts
@@ -130,6 +130,20 @@ async def test_change_waits_for_the_account_lock_of_a_source_write(
 
     await waiting
     assert await stored_timezone(factory, account_id) == NEW_YORK.value
+
+
+async def test_change_reports_a_busy_account_when_the_lock_times_out(
+    factory: async_sessionmaker[AsyncSession], account_id: UUID
+) -> None:
+    async with factory() as holder, holder.begin():
+        await holder.execute(
+            text("SELECT pg_advisory_xact_lock(:key)"),
+            {"key": account_lock_key(account_id)},
+        )
+        with pytest.raises(AccountBusyError):
+            await change(factory, Recorder(), account_id, NEW_YORK)
+
+    assert await stored_timezone(factory, account_id) == Timezone.ASIA_SEOUL.value
 
 
 async def advisory_waiters(factory: async_sessionmaker[AsyncSession]) -> int:

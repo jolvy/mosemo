@@ -503,6 +503,25 @@ def test_openapi_documents_fixed_and_dynamic_error_headers(
     assert {"Set-Cookie", "Cache-Control", "Pragma"} <= set(callback_headers)
 
 
+def test_account_deletion_openapi_contract(openapi_document: dict[str, Any]) -> None:
+    delete_me = openapi_document["paths"]["/api/v1/accounts/me"]["delete"]
+    responses = delete_me["responses"]
+
+    assert delete_me["operationId"] == "accountsDeleteMe"
+    assert "requestBody" not in delete_me
+    assert "content" not in responses["204"]
+    assert set(responses["401"]["content"]["application/json"]["examples"]) == {
+        "AUTH_INVALID_ACCESS_TOKEN"
+    }
+    assert set(responses["503"]["content"]["application/json"]["examples"]) == {
+        "AUTH_ACCOUNT_BUSY"
+    }
+    assert responses["503"]["headers"]["Retry-After"]["schema"] == {
+        "type": "string",
+        "const": "1",
+    }
+
+
 def test_openapi_operation_ids_are_unique(openapi_document: dict[str, Any]) -> None:
     operation_ids = [
         operation["operationId"]

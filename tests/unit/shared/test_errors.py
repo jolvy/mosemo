@@ -30,6 +30,7 @@ def test_identity_error_codes_keep_their_public_specs() -> None:
             400,
             "Invalid or expired OAuth login context",
         ),
+        ("AUTH_ACCOUNT_BUSY", 503, "Account is busy"),
     ]
 
 

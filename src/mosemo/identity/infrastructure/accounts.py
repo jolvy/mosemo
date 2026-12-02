@@ -4,9 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mosemo.identity.domain.accounts import Account
+from mosemo.identity.domain.accounts import Account, AccountBusyError
 from mosemo.identity.infrastructure.tables import accounts
-from mosemo.platform.database.persistence import lock_account
+from mosemo.platform.database.persistence import AccountLockTimeoutError, lock_account
 
 
 class AccountRepository:
@@ -43,5 +43,9 @@ class AccountRepository:
 
     async def lock_account(self, db_session: AsyncSession, account_id: UUID) -> None:
         """Hold the account advisory lock (the one every source write of the
-        account takes) until the transaction ends."""
-        await lock_account(db_session, account_id)
+        account takes) until the transaction ends; raise `AccountBusyError` when
+        it is not acquired within the lock timeout."""
+        try:
+            await lock_account(db_session, account_id)
+        except AccountLockTimeoutError as exc:
+            raise AccountBusyError from exc

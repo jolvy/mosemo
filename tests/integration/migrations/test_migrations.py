@@ -25,6 +25,7 @@ FOCUS_PAUSE_REVISION = "b4c5d6e7f8a9"
 ANALYTICS_REVISION = "c5d6e7f8a9b0"
 FK_INDEX_REVISION = "d6e7f8a9b0c1"
 FK_INDEX_DOWN_REVISION = ANALYTICS_REVISION
+ACCOUNT_DELETION_REVISION = "e7f8a9b0c1d2"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -255,7 +256,9 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [FK_INDEX_REVISION]
+    assert ScriptDirectory.from_config(config).get_heads() == [
+        ACCOUNT_DELETION_REVISION
+    ]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -1096,3 +1099,54 @@ def test_foreign_key_index_migration_downgrade_drops_the_nine_indexes(
     assert set(downgraded["unindexed"]) == FK_INDEX_CONSTRAINTS
     assert len(downgraded["unindexed"]) == len(FK_INDEX_CONSTRAINTS)
     assert FK_INDEX_NAMES.isdisjoint(downgraded["index_names"])
+
+
+async def account_deletion_schema(database_url: str) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            column = await connection.scalar(
+                text(
+                    "SELECT format('%s %s', data_type, is_nullable) "
+                    "FROM information_schema.columns "
+                    "WHERE table_name = 'accounts' AND column_name = 'deleted_at'"
+                )
+            )
+            index = await connection.scalar(
+                text(
+                    "SELECT indexdef FROM pg_indexes "
+                    "WHERE indexname = 'accounts_deleted_at_idx'"
+                )
+            )
+            unique = await connection.scalar(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                    "WHERE conname = 'accounts_provider_provider_subject_key'"
+                )
+            )
+    finally:
+        await engine.dispose()
+    return {"column": column, "index": index, "unique": unique}
+
+
+def test_account_deletion_migration_adds_column_and_partial_index(
+    integration_database_url: str,
+) -> None:
+    config = alembic_config(integration_database_url)
+    try:
+        command.downgrade(config, FK_INDEX_REVISION)
+        downgraded = asyncio.run(account_deletion_schema(integration_database_url))
+        command.upgrade(config, ACCOUNT_DELETION_REVISION)
+        upgraded = asyncio.run(account_deletion_schema(integration_database_url))
+    finally:
+        command.upgrade(config, "head")
+
+    assert downgraded["column"] is None
+    assert downgraded["index"] is None
+    assert upgraded["column"] == "timestamp with time zone YES"
+    assert upgraded["index"] == (
+        "CREATE INDEX accounts_deleted_at_idx ON public.accounts "
+        "USING btree (deleted_at) WHERE (deleted_at IS NOT NULL)"
+    )
+    assert upgraded["unique"] == downgraded["unique"]
+    assert upgraded["unique"] == "UNIQUE (provider, provider_subject)"
