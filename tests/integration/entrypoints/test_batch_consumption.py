@@ -454,8 +454,12 @@ async def test_separate_api_consumer_processes_crash_after_db_commit_replay_with
                 )
                 processes.append(crash)
                 assert crash.stdout is not None
-                line = await asyncio.wait_for(crash.stdout.readline(), 20)
-                assert line == b"DB_COMMITTED_BEFORE_OFFSET\n"
+                # The Consumer also logs to stdout (a Kafka rebalance warning
+                # can come first), so skip lines until the barrier marker.
+                while (
+                    line := await asyncio.wait_for(crash.stdout.readline(), 20)
+                ) != b"DB_COMMITTED_BEFORE_OFFSET\n":
+                    assert line, "Consumer exited before the DB commit barrier"
                 tp = BatchPartition(delivery.topic, 0)
                 assert await observer.committed(tp) is None
                 assert await receipt_count(sessions, owners[0]) == 1
