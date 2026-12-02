@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from mosemo.identity.bootstrap import create_account_directory
 from mosemo.labeling.application.ports import LabelSuggester
 from mosemo.labeling.application.proposals import (
     MAX_SCAN_CANDIDATES_PER_BATCH,
@@ -14,7 +15,7 @@ from mosemo.labeling.application.proposals import (
     ScanLabelProposals,
     SweepLabelProposals,
 )
-from mosemo.labeling.bootstrap import LabelProposals
+from mosemo.labeling.bootstrap import Labeling
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
 from mosemo.labels.public import LabelCatalog
@@ -36,13 +37,17 @@ class ProposalProcessor:
         timeline: ObservationTimeline,
     ) -> None:
         self._session_factory = session_factory
-        self._propose = LabelProposals(
-            suggester=suggester,
-            labels=labels,
-            timeline=timeline,
-            dispatcher=EventDispatcher(),
-            clock=clock,
-        ).propose_label
+        self._propose = (
+            Labeling(
+                accounts=create_account_directory(),
+                labels=labels,
+                timeline=timeline,
+                dispatcher=EventDispatcher(),
+                clock=clock,
+            )
+            .label_proposals(suggester)
+            .propose_label
+        )
 
     async def process_candidate(self, account_id: UUID, first_event_id: UUID) -> bool:
         async with self._session_factory() as db_session:

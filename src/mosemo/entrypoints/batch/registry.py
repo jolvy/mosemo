@@ -51,9 +51,13 @@ def build_jobs(
         labeling_bootstrap.create_label_proposal_job(
             session_factory,
             model=label_model,
-            labels=labels_bootstrap.create_label_catalog(),
-            timeline=observation_bootstrap.create_observation_timeline(),
-            dispatcher=get_event_dispatcher(),
+            labeling=labeling_bootstrap.Labeling(
+                accounts=identity_bootstrap.create_account_directory(),
+                labels=labels_bootstrap.create_label_catalog(),
+                timeline=observation_bootstrap.create_observation_timeline(),
+                dispatcher=get_event_dispatcher(),
+                clock=utc_now,
+            ),
         ),
         analytics_bootstrap.create_daily_stats_job(
             session_factory,

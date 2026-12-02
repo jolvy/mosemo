@@ -58,6 +58,7 @@ from mosemo.analytics.infrastructure.tables import (
     analytics_definitions,
 )
 from mosemo.identity.bootstrap import create_account_directory
+from mosemo.identity.infrastructure.tables import accounts
 from mosemo.labeling.bootstrap import create_label_confirmation_directory
 from mosemo.observation.bootstrap import (
     create_focus_session_log,
@@ -352,6 +353,15 @@ class BatchWorld:
                 ),
             )
             await session.commit()
+
+    async def delete_account(self, seed: SourceSeed) -> None:
+        """Mark the account deleted, as the account deletion API does."""
+        async with self.engine.begin() as connection:
+            await connection.execute(
+                update(accounts)
+                .where(accounts.c.id == seed.account_id)
+                .values(deleted_at=self.clock())
+            )
 
     async def set_definition_row(self, version: int) -> None:
         async with self.factory() as session:

@@ -31,7 +31,6 @@ from mosemo.labeling.presentation.error_docs import ERROR_DOCS
 from mosemo.labeling.presentation.router import create_router
 from mosemo.labels.public import LabelCatalog
 from mosemo.observation.public import ObservationTimeline
-from mosemo.platform.clock import utc_now
 from mosemo.platform.scheduling import BatchJob, every
 from mosemo.shared.application.clock import Clock
 from mosemo.shared.application.events import EventDispatcher
@@ -73,6 +72,11 @@ class Labeling:
         dispatcher: EventDispatcher,
         clock: Clock,
     ) -> None:
+        self._accounts = accounts
+        self._labels = labels
+        self._timeline = timeline
+        self._dispatcher = dispatcher
+        self._clock = clock
         confirmations = ConfirmationRepository()
         self.confirm_segment_label = ConfirmSegmentLabel(
             accounts=accounts,
@@ -111,65 +115,58 @@ class Labeling:
             get_segment_label_state=self.get_segment_label_state,
         )
 
+    def label_proposals(self, suggester: LabelSuggester) -> LabelProposals:
+        """The batch proposal use cases over the same collaborators."""
+        confirmations = ConfirmationRepository()
+        proposals = ProposalRepository()
+        propose = ProposeLabel(
+            attempts=ProposalAttempts(
+                accounts=self._accounts,
+                confirmations=confirmations,
+                proposals=proposals,
+                labels=self._labels,
+                timeline=self._timeline,
+            ),
+            inputs=SuggestionInputs(
+                labels=self._labels,
+                examples=RecentConfirmedExampleRetriever(
+                    confirmations=confirmations, timeline=self._timeline
+                ),
+            ),
+            suggester=suggester,
+            dispatcher=self._dispatcher,
+            clock=self._clock,
+        )
+        return LabelProposals(
+            propose=propose,
+            scan=ScanLabelProposals(
+                propose=propose,
+                confirmations=confirmations,
+                proposals=proposals,
+                timeline=self._timeline,
+                clock=self._clock,
+            ),
+        )
+
 
 class LabelProposals:
     """Stateless label proposal use cases for the batch job."""
 
-    def __init__(
-        self,
-        *,
-        suggester: LabelSuggester,
-        labels: LabelCatalog,
-        timeline: ObservationTimeline,
-        dispatcher: EventDispatcher,
-        clock: Clock,
-    ) -> None:
-        confirmations = ConfirmationRepository()
-        proposals = ProposalRepository()
-        self.propose_label = ProposeLabel(
-            attempts=ProposalAttempts(
-                confirmations=confirmations,
-                proposals=proposals,
-                labels=labels,
-                timeline=timeline,
-            ),
-            inputs=SuggestionInputs(
-                labels=labels,
-                examples=RecentConfirmedExampleRetriever(
-                    confirmations=confirmations, timeline=timeline
-                ),
-            ),
-            suggester=suggester,
-            dispatcher=dispatcher,
-            clock=clock,
-        )
-        self.scan_label_proposals = ScanLabelProposals(
-            propose=self.propose_label,
-            confirmations=confirmations,
-            proposals=proposals,
-            timeline=timeline,
-            clock=clock,
-        )
-        self.sweep_label_proposals = SweepLabelProposals(scan=self.scan_label_proposals)
+    def __init__(self, *, propose: ProposeLabel, scan: ScanLabelProposals) -> None:
+        self.propose_label = propose
+        self.scan_label_proposals = scan
+        self.sweep_label_proposals = SweepLabelProposals(scan=scan)
 
 
 def create_label_proposal_job(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     model: str,
-    labels: LabelCatalog,
-    timeline: ObservationTimeline,
-    dispatcher: EventDispatcher,
+    labeling: Labeling,
 ) -> BatchJob:
     """The label proposal job: a full sweep on start and every five minutes."""
     # Constructed up front so an invalid LABEL_MODEL fails before the first run.
-    proposals = LabelProposals(
-        suggester=PydanticAILabelSuggester(model),
-        labels=labels,
-        timeline=timeline,
-        dispatcher=dispatcher,
-        clock=utc_now,
-    )
+    proposals = labeling.label_proposals(PydanticAILabelSuggester(model))
 
     async def run() -> None:
         async with session_factory() as db_session:
