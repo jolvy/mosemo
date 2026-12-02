@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:06ca39110658fb8e84c877196fe6deda6027595c9cb92a164805b7a1cecaae75",
+  "pageVersion": "sha256:79cb7b00f1032de5dbde558bef229480cb3c503327e0371dee653310b9aea64e",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
@@ -297,10 +297,20 @@
           "version": "repo-file-v1:sha256:e1cee018c613a57867ab6cf2470c44d2aacf873164f94700a670dab70aa6230d"
         }
       ]
+    },
+    {
+      "id": "claim_5694d4cb42d54c07819ee63818da7fd0",
+      "statement": "활동 분석 참조 구현 인수 조건 테스트는 계정 삭제 API 인수 조건 AC-8037~AC-8040을 참조 구현 범위 밖(OUT_OF_SCOPE)으로 둔다.",
+      "evidence": [
+        {
+          "resource": "repo://tests/unit/support/analytics_reference/test_acceptance.py#L40-L59",
+          "version": "repo-lines-v1:sha256:05cfb9cb97c168342db8508222759ea645e096ef81c5a980b3b7143b4a1dbd4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllZDVmODgxZjNlMjlmYWViNWQyYWM2YTFkMTg2YjY5NTk3MzFhMzAzZjM2MTc5MjNhY2EzZTBhYTM0NmJiOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkZDNkN2VlOGI4NTUzM2MwZmVkNGEwMmE1ZmI2NWU5NDJkMjM0YTVkMzYyZWNiNjEyODZiNjk3Zjg3MDUwMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMzg2MGRmOWFhZTU4NDk3YTU2ZWIzMDkzZWI2NGY0NTgwNDIxMTliMzNmZWEzYTVlNmY0NDA0YWM0MzQ1MTQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T09:13:50.401Z"
+    "at": "2026-12-02T13:16:11.317Z"
   }
 }

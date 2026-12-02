@@ -5,7 +5,7 @@ description: docs/prd의 PRD 중 앞부분 status가 accepted인 유효한 기�
 tags: [prd, planning, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T09:13:50.401Z
+    at: 2026-12-02T13:16:11.317Z
 sources:
   - id: openwiki-source-fb4b9ae1c4cd229650dbdc2f
     resource: repo://.codex/skills/specification/SKILL.md
@@ -23,7 +23,9 @@ sources:
     resource: repo://docs/prd/focus-sessions.md
   - id: openwiki-source-0dbe9c015eddcfd9fd71ce78
     resource: repo://docs/prd/observation-timeline.md
-generated: { by: "claude-code", at: "2026-11-29T14:14:08.557Z" }
+  - id: openwiki-source-d02d7452468eeaa18c9c150f
+    resource: repo://docs/requirements/activity-analytics.md
+generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
 ---
 
 # 유효한 기획
@@ -49,6 +51,10 @@ generated: { by: "claude-code", at: "2026-11-29T14:14:08.557Z" }
 ## 대체된 기획 (`status: superseded`)
 
 지금 `superseded` PRD는 없다. 다른 PRD가 기획을 통째로 대신하면 옛 PRD를 `status: superseded`와 `superseded_by: <새 PRD 파일명>`으로 바꾸고 본문은 지우지 않는다. 그런 PRD는 현재 기획으로 인용하지 않고 `superseded_by` 문서를 따른다.
+
+## PRD가 아닌 요구사항 문서
+
+[활동 분석 요구사항](../../docs/requirements/activity-analytics.md)은 PRD가 아니라 `docs/requirements/`의 문서다. 2026-12-02에 「비기능 요구사항」의 계정 삭제 항목이 구체화됐다: `DELETE /api/v1/accounts/me`(204), 삭제됨 계정의 401·403 `AUTH_ACCOUNT_DELETION_PENDING` 거절, 새벽 4시(KST)와 배치 프로세스 시작 시 도는 삭제 배치, 삭제 뒤 재가입 시 새 계정 생성(AC-8032, AC-8036~AC-8040). S3 이관본 삭제는 원본 저장 구조가 정해질 때까지 구현 대상이 아니다. 결정은 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)이 기록한다.
 
 ## 관련 페이지
 

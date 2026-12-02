@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b4b5d5b4eaab8f3959ad838faafd150f997419770207dc84b198342f366a6a4b",
+  "pageVersion": "sha256:23549710e1de30adcc41022da22bfe3e0855de79b6dde8643f1b20456ad196bc",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -31,7 +31,7 @@
       "statement": "BC 분리는 논리 분리로, 프로세스·DB·Postgres 스키마는 하나이고 BC 사이 외래키와 한 트랜잭션 안의 BC 간 호출을 유지한다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L47-L56",
+          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L50-L59",
           "version": "repo-lines-v1:sha256:dcd8a40b05d0d99fffc062805f17c35c00ba6f23f629e89361a38bbbae77f566:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0Yjg4ZGJjMmQyNDlkZjZmYWExMGE3NDMyODlhNWU1YzIxYjIyM2IxNWIxZDIzZjNiNjEyOTEyZmU0YTg2MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExY2JmNDFiZGM1MWRlYTVkOTZmODk2NTlkZGE2MDdlYWUxODgxMjM3YjcxZTMxM2ZlZDZlMWFmYjNkNDUzZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlODZjZjFiMDJhYzMxMDA1ZDBhMWJlMGRkZmMyMTExMWIwODM3ZTQ2NzdjN2IwYTY0NGI1ODFlMzc1NGU2MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlMDY0MDFmZmI2OTE3MWIyMmM0ZDZjZWVmMDdkOTgzYzY0ZWYyMjVlMzJhNWUzMjM5MzdlMjYzMWIyZjA1MTgifQ"
         }
       ]
@@ -137,10 +137,20 @@
           "version": "repo-lines-v1:sha256:4cd57b423fe9b43c26f49eb9700c5eaa3b38150f1038eb9254f873f3968be6e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNzkwODlkNDE3OTU5ZWZiMDk2MTdkNGFkNWE5MjEyODFkNDAzYjg4MDZlNjkyMmQzNjJmOTVmNWFkN2M3MzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNGI0ZDUyMmZkZDk1YjViNzE4ZjllOTQxNzZiMjFjYzVlOTQyODdmOGQ0NzBlOGZiMmIyMWM5YjM0MTNkMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_125c5cf5fd6744319fdf28109cc5075f",
+      "statement": "ADR 0017은 계정 데이터 삭제를 맡는 retention BC를 analytics 위에 두기로 결정했고, 각 BC는 삭제 순서를 모른 채 자기 표의 삭제 협력자만 public.py로 내놓는다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L28-L45",
+          "version": "repo-lines-v1:sha256:4f1a0bb56950107c804a69e375a979c8f181275820867d7ebdd1c996bf36d7bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwM2NiMDllOWRmMjhhZWJiMjQyNTA4ZTFhZjExODNmZDk1OTUxZWFhYTFmZmM2ZDM5NDQ4YzM2OTlhOTllNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5YTk3YWVhODE5MDU2YmRhN2Q5OGJjM2M4NDkzMTFlZTliZmJiNWE2NGVlOWJkMTNlYTdkMGFlYjJiMGRiMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmNDQ5ZTBmYThkYTU0YjhjMDc0MDhhZTA1MjBhODZhOWEzNDJmYmVmYWU5ZjIxZDE3ZTZjOTdkZmFhMzkyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkYzQyYjRkMDI4YjU3YjBmZDhkNmM5YzJlZTQ2MzU0Y2RhNzIyNDBiNWE5OTZiN2MyYjhhOWEwODUyZGE5NWMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T08:56:05.513Z"
+    "at": "2026-12-02T13:16:11.317Z"
   }
 }

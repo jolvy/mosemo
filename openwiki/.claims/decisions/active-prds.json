@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:53a8f1210074f0fc46a0ce599eb60eb8833f8f12164c31d68733235a5ce4b2b7",
+  "pageVersion": "sha256:4cbf5e0ae2119225e31c14bcb655102a04e18c09e587d8cf307cb7a5425d08ce",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -79,10 +79,20 @@
           "version": "repo-lines-v1:sha256:e436b3c36e559d8939a80976621153d0096d8fe44c0f5d784a3c10115b4b6c4c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NhNTdhYzI3NDYzZTcwZTA1NmNmMzgwOGViMTA3YjAzNDBmZTZjNTFjOWRmMzYzYzkwMTY1N2JkYzRjZjI1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRmNDBkZjQ2NDdjYjBhNTRmMTMwYjZlNjQxNDMzZGE4MGVjZWMxYTBmMGQ0YThjODBhMmU0N2VjYTkwYzU1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjNhMjkzYTRkMzY3ZmZiN2U1ZDIyZTBiOWJhYmE3MGQyZTgyOWMzYmRjNzQ1MTIzYmY2ZWMzMzcyYTQ4N2E0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWZlMTA1NWJhYzY1ZjI5MThhMWZlMGRiNTZiNjU4MDIyYTQyYzg1NjQ2Y2VkYmY4NDU5MTVjZWE0ZTI1NThiZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_2468e8f236ff4a9ba0b3cc28953de07b",
+      "statement": "활동 분석 요구사항은 계정 삭제를 DELETE /api/v1/accounts/me(204)로 요청하고, 삭제됨 계정의 토큰 발급은 403 AUTH_ACCOUNT_DELETION_PENDING으로 거절하며 삭제 배치는 새벽 4시(KST)와 배치 프로세스 시작 시 도는 것으로 정한다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/requirements/activity-analytics.md#L308-L330",
+          "version": "repo-lines-v1:sha256:83383b72ab64085944da8cf91c2f67690bea8d9484583c99696bbf7d867a3f0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMzIxMjNhM2ViZTY4YjlhODU3NDAyMGQ4NjIyZWE0MjQ2MTc2ZTcwM2ExYzAxZTE0YTIyOGQzNWEyOTk0YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YzY3ODc4YTVjMzc2NWQ3ZTA2MmQ0YTkxNWE2MTM5NWM4MTFkNjg1YmYzYmFjZjg5NjM4MmNiMWEwYTczYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhN2I1MDEyMjBhYmM0NjFiZGUyNmViYzc2MzYwYjBlYjc0NWY0NzE4ZTUwN2NiOWEyOWRjNWRkMzk3Njg2MTQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T09:13:50.401Z"
+    "at": "2026-12-02T13:16:11.317Z"
   }
 }

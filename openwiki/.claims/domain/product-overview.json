@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:92dc7df8faad68f0fc2e1e3fb61b40e5af628cd2af234d789003a105abf4dafb",
+  "pageVersion": "sha256:5e4885cf15e70e3c030b0225b7f3f82f68ce8c6ecb41731a923a84b15b72d48f",
   "claims": [
     {
       "id": "claim_2d34ecd86f17470eb1d762380fe5a7af",
@@ -37,7 +37,7 @@
       "statement": "관찰 활동 구간은 동일한 관찰 문맥이 60초를 초과해 끊기지 않고 이어진 반개구간이고, 수집 공백은 명시적인 suspended로 시작하며 순번 누락이나 침묵만으로 추정하지 않는다.",
       "evidence": [
         {
-          "resource": "repo://docs/ubiquitous-language.md#L47-L78",
+          "resource": "repo://docs/ubiquitous-language.md#L52-L83",
           "version": "repo-lines-v1:sha256:18dcf472309afd94128b5903c2dbea670c8cf15050d967b8127111577cc7c42d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1M2RkZDc4N2ExNjVhMDdkMDI4MzA3YWI3MGNlZjEwNTMyZTI1ZGYxZDRhMWNkM2IwODFlNTE4ZjdlZmVhNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiYTIwZWRmYjFjNTg3YzczYjI2YzQzZTU5ODFiNzlkZWEzOWE1NTM4Y2I0MDkzYzFlOWVmZmFiYmQyZWFlNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NzU1NTUyNjFjY2RhOWJlZWNmNTFiMmU4MjMzMmU2N2U3ZmQxYWNmYjI5ZDZiNWM0OWYyNTdmYjY5MGE4ZTEifQ"
         }
       ]
@@ -47,7 +47,7 @@
       "statement": "불투명 활동은 개인정보 보호를 위해 식별 정보를 남기지 않은 정상 활동이며 라벨링 대상에서 제외된다.",
       "evidence": [
         {
-          "resource": "repo://docs/ubiquitous-language.md#L79-L83",
+          "resource": "repo://docs/ubiquitous-language.md#L84-L88",
           "version": "repo-lines-v1:sha256:ee87841ada85f27b240a3dcc12aac6b5f2996ca2e802fb7c3b1fd0f5362c3eff:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI4ZjM3OTFlNjNmN2RkMGNiNGJmZTUyMWNkZGJmZWUyYWU1ZTlmOThmOTkzYmNkMWQ4N2MzNmMzM2MzZWYyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzJlZTgyZWEwNWUyNjJiYjQ5Y2I5OGVkYzI2YThmNzQ2NWQxZTU0ZTg3YTY1MzUyNWNlOTE2NDljOWMyNjA5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjljNWM4NGYzOWUwNTk1ODY0YzM5MWY5NjgxNjE4ZWRiZWUzZWU0NjVmNTEwYWI3ZGFjNTUwOTlmZmRlZDA0ZCJ9"
         }
       ]
@@ -61,7 +61,7 @@
           "version": "repo-lines-v1:sha256:a5f1bef359a63d4164f865acc7a1751727d8d428bbaf0ab782d091e899282f3a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzIxMjc4YjdhMjlkYjliZmY2ZjQ1MjIxZTFlMDY1ZWFkYzI0MjEyNzBkYzk4YWZkYTQ5OTBiMzlkOTVjZjM4YSJ9"
         },
         {
-          "resource": "repo://docs/ubiquitous-language.md#L127-L167",
+          "resource": "repo://docs/ubiquitous-language.md#L132-L172",
           "version": "repo-lines-v1:sha256:f7056d240028f619147343eb0a269eeaa03571983bd42c8711874ad56d2e4dc8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMzNkOGQ1MTdjYWQzZjBlYmRjZDMyNjBjMzU4YWQwMjEzODkzMWUyZDkyODFiOWVhNDVlYjc0NmFjN2VhMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxMGVjZTIxNjI0MmIzMTllM2E3ZDA3OWRlNGQwOWNiZmM2ZTFkMDQ5OGNiYzgxOWVlZjkxNDMwY2YwYzAzZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMTYyN2M4MjhjYzZlYzQ4YmRhMTk5MzBjY2M4NDNhMDE3NDI3NzhmMjc5N2I1ODdkNDdkNWY1MTRkMjA0YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -71,7 +71,7 @@
       "statement": "용어집의 일간 통계는 계정 시간대 하루의 C1·C2·C7 결과와 그날 시작한 완료 세션의 합·보조 값이며, 다시 계산 표시가 남은 날짜는 저장 값 대신 조회 때 원천에서 계산한다.",
       "evidence": [
         {
-          "resource": "repo://docs/ubiquitous-language.md#L196-L208",
+          "resource": "repo://docs/ubiquitous-language.md#L201-L213",
           "version": "repo-lines-v1:sha256:52e56b17c74a703f574e4b7f29d2d8427099f213c7cca5a3c443d3ac5b397a7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwZGVmNTQyYTAzMGZkYzBkNzFjNGE4NTBmNzczYWYxNzRkOTExZGZhOTFiNTNiZmRiNGI0YjgwNWUwZDQ2MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NmViMWU2MzhhNzliNTZkOGMyOGEzMTU5ZmRmNmM0MmE2ZmFlY2E3MWMwZTkxZWM0NDhjMzc5ZGIyZTg1NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiM2IxZTNjZjhkOGQ0ZmRmZDM4YzRlNDllMzRhNDE4MmY2MjMxM2QyZDI3ZTA4NmNlNGIyNGFmNDYyZTE4ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzZjNjOTZkODFhNGViOWM0YTFmZmYzMjMxNjU3Y2RhZDQ4MmI0MmZjOWRiMjI3OGRkMDgwZjAxYzdhY2E2NTcifQ"
         }
       ]
@@ -81,7 +81,7 @@
       "statement": "사용 대상은 URL을 수집한 브라우저 구간은 사이트, URL이 없는 브라우저 구간은 브라우저 앱, 그 밖에는 앱이며 앱 미확인 구간과 불투명 활동에는 없다.",
       "evidence": [
         {
-          "resource": "repo://docs/ubiquitous-language.md#L185-L189",
+          "resource": "repo://docs/ubiquitous-language.md#L190-L194",
           "version": "repo-lines-v1:sha256:176ded2d6900d6ac71c286701ff35d05b522fc38ba394f65b3348694d482a1ef:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRmYzM3Mjg3ODc0ZDcwYjQzNDQzNGEyYWM3NDZlNjdiYjU0MWU4NzVmN2MzNzRmZWUwZmYwYjQzNWMwY2Y1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg5OGVjODExZTUwYWU2NDQwZWNiODNiMzMwYTlhNGMxMGIwN2Q5NzFmM2ZmMWFhNWYxNmU1NzI5NDE2ZGQ4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjFjNmE3ZTI3NWU3ZTA3ZmIzMTFiZjBmNDE0MDJmOTY4MTU5MDljYjlkNTIyMGY5ZTg1NWE2YmZhZTAyMTNlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTVjODQzNTM1NDQxYTJjYWRmYTAzZTVmZGIyYWZkZThiZDc5MjcxMGEyNWU0YjZlOWQzZDM0YTc4ZWE4NDcxNyJ9"
         }
       ]
@@ -91,7 +91,7 @@
       "statement": "일시중지 구간은 집중 세션 완료 때 기록하는 세션 안의 겹치지 않는 반개구간이며 그 구간의 관찰은 세션에 연결하지 않는다.",
       "evidence": [
         {
-          "resource": "repo://docs/ubiquitous-language.md#L113-L118",
+          "resource": "repo://docs/ubiquitous-language.md#L118-L123",
           "version": "repo-lines-v1:sha256:b541644658b1e516eb5de022584030220c1e6efacf1f50a086e02ba0661344b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJkYzg5YzAxZTA3MGRjOWMzNDE1NjNjZWM5ZjA5ZWZkYTQzNjJiNjcyNjViMDNjZWI4NGEzNTY1ZGM2MmM3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDJlY2MzOWI0ZGJhMzYyODNiNzM1ZDFkNWU1MTk5ZTYzYzhjMWVjNTZiN2QxMmRhYjI0NWZlZGZjYmNmMWU3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDYwMzUyMTc0N2I4MjM0ODQwZDBmYThmNWNlMmQxN2JjMDg1ZmNlY2Y0ZDU2ZDVjZWJiZjU2ZWNkZmJkZWMzNiJ9"
         }
       ]
@@ -115,10 +115,20 @@
           "version": "repo-lines-v1:sha256:315cb4918a4a0023c30f72b6cca0ea01e39ca2c744dd6d2bb5f69398b4fc43be:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkYzA2NjBkZGZkY2IwOTVjOWMzM2I1ZWIxODYzYjg4MzM2OGNmMjRjZmJiYjhmYTc4ZjlhOTg1YjAyYjcxMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiNTk5NjUzMjg3MzVjMzBhOGYxMmNlOTRhNWZmNTIyOTI0MTdkYzU5YzA1MTQ1MDY5ZTI4YjM0YjdhMzFiZGYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_77da12d91d4a4c44b2669de8bcb7fa57",
+      "statement": "용어집은 삭제됨 계정을 사용자가 삭제를 요청해 로그인·조회·쓰기가 모두 거절되는 계정으로 정의하며 삭제 요청은 취소할 수 없다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/ubiquitous-language.md#L24-L28",
+          "version": "repo-lines-v1:sha256:e5bb911945d5ac4368012683a81ab08b51f4de7751ae0b43cde61332d0dadae2:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg0M2UyYzFjMDhjODNiMzJiNGU3MmEzMjZiYjgxMmQxMDVlMjY0NTM2ZDBiNjViOTI2M2I2YTQxMDUxZGEwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTg4MTIwNjZkZTNiNmE5MjBmMTg5YWIwOWZkYzkxMDg4ZGJjNDk4YTk2ZjE3ZDkyYWY0ZTJkYTNmYjk2YWMzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzBkYTYzYmMyOWY0NGQ0Y2QxN2JkYTk2ZWFkOTY4ZmRhY2NmOGY5M2Q2MmExYmU5OWRmMjBkZWRmOGMzODA2MCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-22T12:16:52.428Z"
+    "at": "2026-12-02T13:16:11.317Z"
   }
 }

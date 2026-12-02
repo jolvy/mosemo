@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:521c5aa1722c504b26fc26ee5ea67b5f96aa3d0fd121dd294b6b9e2b2c048c94",
+  "pageVersion": "sha256:eb1b3788008f4f6e606c5a02bb9dc9b4640652bf48ff73e216779797861f1267",
   "claims": [
     {
       "id": "claim_1b31fb9b8154423c92e223a89142f304",
@@ -17,7 +17,7 @@
       "statement": "ADR 0016은 세션 분석과 오늘의 일간 통계를 조회 때 계산하고 지난 날짜의 일간 통계만 (계정, 계정 시간대 날짜) 단위로 저장한다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md#L43-L60",
+          "resource": "repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md#L47-L64",
           "version": "repo-lines-v1:sha256:4785476bf2e97506c32be8a2c207d63aefb14b8979e6de194fa26a64e477c42d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZGY3OTJjODg2MjMxOGZkOTEwODgwYjEzNGFjMzdmNjRmODhhZDdjNTc0NGE5MTIxYjkwMTEwN2MyYzJjYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMWUxMzAxZTZhNzA5YjNiYjViNTYxNjEwNTYwZmJhYjU3MzM2NDc0ZjcyM2VlMzhjZjZhNjUyMTkxNzYzMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3MGY0OWI2ZGE4ZjBjMjYwYzQ4ZTcxMWJkMDliNzA4N2RkZDFiMjAyZWY3OTExYWQ3ODI4ZDEwZWFmZmFhMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5NThmN2QxNmQwNGI4MzRhMTc0YjIzNDJhNTYzZmQ0NjE1N2Q1YjBmNzk0NzkxZjRhZDM4Zjg2ODQxMmJkOWYifQ"
         }
       ]
@@ -27,7 +27,7 @@
       "statement": "ADR 0016에서 observation·labeling은 이벤트만 기록하고 analytics의 BEFORE_COMMIT handler가 같은 트랜잭션에서 (계정, 날짜) 다시 계산 표시를 UPSERT한다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md#L68-L96",
+          "resource": "repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md#L72-L100",
           "version": "repo-lines-v1:sha256:78bab831d47834555137b8fb28504cffeca85e6fa187b19e5ac7a74b40c66b03:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZDUxOTExZGNiNWNmM2U3YmVkZjhiZDc0MTU5OWZkMjUyN2ZkYzUxNDg3YmEzMmM2ODEwYzAwZGM0MTNkYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjYTM2ODk2NGUxODQ3ZjllMjJkOGUwN2I4M2M2YTE4MzZjYmZjNTdmNGRkODIxNzcwOGZhZDcxZTJhNzlmMWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhNDI3YWU5ODBhYmViNjEwMDE2Yjc4NThmMGMxZTVmYTZkNWM1MGNlNTY1NGM4ZmMzMmRiYmU0ZmMzNTI3ZjkifQ"
         }
       ]
@@ -37,7 +37,7 @@
       "statement": "ADR 0016에서 표시가 남았거나 definition_version·timezone이 현재와 다른 지난 날짜는 저장 행 대신 조회 때 계산하므로 배치 실패·지연이 결과의 정확성을 깨뜨리지 않는다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md#L97-L106",
+          "resource": "repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md#L101-L110",
           "version": "repo-lines-v1:sha256:2abb3ab53a7eed093449c16489e2bfaaeb7ad99ec29c1abf4498fd600392ecb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxZTA4MmJjNDRhYTlkNGY5MmRiMTU3NzgyZDU2NDg1ZjI3YmQ2MmZhNThmNzBiZjAzOWE4MTM0YzIxOGNlYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkMGI3ZjI2MmJhNWRlZDRmZjRjMDM4NzdmNDUzMTQzNTM2ZjJlYmE4ODQ1N2ViZGEzNDM4NTBjNDgyYTEyYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNDgyOGRkMzliOTU2ODhhMTk1ZWE3ZjUxMGVlNzRmNWI1OTNkZTE1ZjIyOWFiZjhkZDVhNWU5Nzc3MzczMTQifQ"
         }
       ]
@@ -165,10 +165,20 @@
           "version": "repo-lines-v1:sha256:45accddf428d7786960174d61d352263438fe0f2445b6a5476441cf72e6d4eaf:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODJhNmM4MTQwMmZlODE2NzU5NjUyZDU0ZGFkYTQ4NTk4NmQ1NDAxZjczZmY0MWQ2NjJiNDY0NWJiYTAwNjI5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRmYWJjNmQ1OTE3MDY5MDU0OGIxYTZjNDdhNmQxN2RlNTAwMWIyOTM4ODIxYjk4MTQxMDA0NDQ0MDhkZDg5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDMyMmFlNWQ3ZTBhNmQwOTEwZTg5ZmI0ZTNhODZiMmE3YTRlYTExNTZkMjhiZWE1NTJiY2UxYzJmNTE1ZTVmNyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_3b0b37c5b0a846d89b0619effcfddd30",
+      "statement": "ADR 0017은 일간 통계 배치가 삭제됨 계정의 다시 계산 표시를 저장 없이 지우고 다음 표시로 가도록 정한다. 표시를 남기면 선점 때마다 시도 횟수가 올라 격리되기 때문이다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L46-L57",
+          "version": "repo-lines-v1:sha256:f6311cce7445d186827cb8150c6f155fd9cb5a24b6eb0fd88ab435dc559a56f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0OTkyMGI2NDEzMTkwZjFjY2Q0NmYyZmI1NTdkMmQwYjFmZWMzMjJlYmYzNzhiZjQyZWE0ODc3MjZjMjQ1NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3MGVmNDE1YzkyNzNlZmUzYWZiZjIzZTk2YjUyMDFjMGU1MjgwNzI1NDk0MTZjZDI3YjczMGZiMWIwMTQyMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlNzU2MGNlYzQ2M2Q4MGI1MzMyNTJjYWU4MWQxZjExZGUzMWI4NDU5OGI0MGY0MTg0ZGY4MmIxNGE1ZGY0ZWEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T08:56:05.513Z"
+    "at": "2026-12-02T13:16:11.317Z"
   }
 }

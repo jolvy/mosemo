@@ -5,12 +5,14 @@ description: 활동 분석 C1~C7의 범위, ADR 0016을 바탕으로 구현한 a
 tags: [analytics, domain, daily-stats, adr-0016, batch-jobs, reference-implementation, protocol-model]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T08:56:05.513Z
+    at: 2026-12-02T13:16:11.317Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
   - id: openwiki-source-254df237bb9ef98aebc51d56
     resource: repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md
+  - id: openwiki-source-25b125fb2afb2eea7aaaf3a1
+    resource: repo://docs/adr/0017-delete-account-data-in-a-retention-context.md
   - id: openwiki-source-d02d7452468eeaa18c9c150f
     resource: repo://docs/requirements/activity-analytics.md
   - id: openwiki-source-9aa39ab25770d4dd8f2f2e27
@@ -33,7 +35,7 @@ sources:
     resource: repo://tests/support/analytics_reference/__init__.py
   - id: openwiki-source-6d6144b7b2ba06f9c7310070
     resource: repo://tools/analytics_protocol_models/README.md
-generated: { by: "claude-code", at: "2026-11-28T08:56:05.513Z" }
+generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
 ---
 
 # 활동 분석
@@ -128,6 +130,10 @@ batch 프로세스에서만 돈다. API·consumer Pod에서 돌리지 않는 이
 - 계산 예외와 날짜 단위 DB 오류(`lock_timeout`, `statement_timeout`, 직렬화 실패)는 `last_error`(예외 타입 이름)와 함께 기록하고 다음 날짜로 넘어간다. 원천 스냅샷이 입력 계약을 어겨(열린 구간이 마지막이 아니거나 구간이 겹침) `SourceSnapshot`이 `InvalidSourceError`를 내면 `RefreshDailyStats`가 이를 `DateFailedError`로 바꿔 그 날짜만 실패로 기록하므로, 한 날짜의 잘못된 원천이 실행 전체를 중단하지 않는다. 재시도 간격은 5분·30분·2시간·12시간·24시간이다.
 - 연결 오류나 저장 중 정의 변경은 그 실행을 끝낸다(`aborted`). 선점 lease는 10분이라 그 뒤 다시 처리된다.
 - 시도 6회에 이르면 그 표시는 선점에서 빠진다(격리). 표시가 남으므로 조회는 그 날짜를 원천에서 계산한다. 격리 해제는 원인을 고친 뒤 SQL로 `attempts`를 0으로 되돌린다.
+
+## 계정 삭제와의 관계
+
+[요구사항](../../docs/requirements/activity-analytics.md)과 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)에 따라 계정 삭제는 analytics의 일이 아니라 새 `retention` BC의 삭제 job이 한다. 일간 통계와 다시 계산 표시는 그 job이 지우는 대상일 뿐이다. 삭제를 요청한 "삭제됨 계정"은 분석 조회와 로그인이 모두 거절되므로, 일간 통계 배치는 삭제됨 계정의 다시 계산 표시를 저장 없이 지우고 다음 표시로 간다(「변경 표시」의 "저장과 표시 삭제는 같은 트랜잭션" 원칙의 예외). 표시를 남기면 선점할 때마다 시도 횟수가 올라 격리되기 때문이다. 이 시점에 `retention` BC와 삭제 API는 코드에 아직 없고 AC-8037~AC-8040은 참조 구현 범위 밖이다.
 
 ## 운영
 
