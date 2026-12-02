@@ -54,7 +54,8 @@ def test_generate_job_has_only_claude_token_and_writes_only_openwiki() -> None:
     assert claude["run"].startswith('claude -p "/openwiki ')
     args = shlex.split(claude["run"])
     tools = args[args.index("--allowedTools") + 1].split(",")
-    assert "Edit(openwiki/**)" in tools
+    # 앞의 `/`가 없으면 `cd openwiki` 뒤에 위키 쓰기가 거부된다.
+    assert "Edit(/openwiki/**)" in tools
     assert not {"Edit", "Write", "Bash"} & set(tools)
     upload = steps["Upload generated wiki"]
     assert upload["with"]["path"] == "openwiki/"
