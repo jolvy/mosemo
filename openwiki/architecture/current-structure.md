@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:31:35.566Z
+    at: 2026-12-02T14:50:58.371Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -27,6 +27,12 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/contexts.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
+  - id: openwiki-source-49edb45749484c6263cb7a12
+    resource: repo://src/mosemo/identity/application/accounts.py
+  - id: openwiki-source-edb6e6a365c40ef37f1d86c7
+    resource: repo://src/mosemo/identity/application/sign_in.py
+  - id: openwiki-source-1087f812e8d6e8371d39eac2
+    resource: repo://src/mosemo/identity/presentation/auth/router.py
   - id: openwiki-source-f91fc7b22033044b5d80a841
     resource: repo://src/mosemo/identity/public.py
   - id: openwiki-source-56a4fc793cd320cb0d3cbb20
@@ -37,7 +43,7 @@ sources:
     resource: repo://src/mosemo/observation/public.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-02T14:31:35.566Z" }
+generated: { by: "claude-code", at: "2026-12-02T14:50:58.371Z" }
 ---
 
 # 현재 구조
@@ -74,13 +80,18 @@ graph LR
 
 ## retention BC와 계정 삭제 협력자
 
-[ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)은 계정 데이터 삭제를 맡을 새 BC `retention`을 analytics 위에 두기로 했고, [ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)을 부분 대체한다. 이 페이지를 갱신한 시점에도 `src/mosemo/`에는 `retention` 패키지와 import 계약이 아직 없다. 위 의존 방향과 import 계약은 구현이 들어오면 `retention → analytics → labeling → observation → labels → identity`로 바뀐다. 삭제 순서는 retention이 알고, 각 BC는 "이 계정의 내 표에서 한 묶음을 지운다"는 공개 협력자만 `public.py`로 내놓는다.
+[ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)은 계정 데이터 삭제를 맡을 새 BC `retention`을 analytics 위에 두기로 했고, [ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)을 부분 대체한다. 이 페이지를 갱신한 시점에도(삭제된 계정 차단은 구현됨) `src/mosemo/`에는 `retention` 패키지와 import 계약이 아직 없다. 위 의존 방향과 import 계약은 구현이 들어오면 `retention → analytics → labeling → observation → labels → identity`로 바뀐다. 삭제 순서는 retention이 알고, 각 BC는 "이 계정의 내 표에서 한 묶음을 지운다"는 공개 협력자만 `public.py`로 내놓는다.
 
 그 협력자는 이미 각 BC의 `public.py`에 있다.
 
 - `analytics`: `AnalyticsPurger`. 일간 통계·다시 계산 표시를 `batch_size` 단위로 지우고 지운 행 수를 돌려준다. 호출자의 트랜잭션 안에서 동작하고, 0이 될 때까지 호출자가 반복한다.
 - `labeling`: `LabelingPurger`, `labels`: `LabelPurger`, `observation`: `ObservationPurger`
 - `identity`: 계정 삭제 요청 API와 삭제 표시(`deleted_at`), `AccountDirectory`의 삭제된 계정 목록 조회(`DeletedAccount`)
+
+삭제 표시를 받은 계정은 retention이 지우기 전에도 이미 차단된다.
+
+- `AccountDirectory`의 모든 메서드(`ensure_active`, `get_timezone` 등)와 기기 조회는 삭제된 계정을 없는 계정처럼 보고 `AccountNotFoundError`를 낸다. 다른 BC의 UseCase는 계정 확인을 거쳐 같은 오류를 받는다.
+- `POST /auth/token`은 삭제된 계정의 인가 코드에 `AUTH_ACCOUNT_DELETION_PENDING`(403)을 돌려준다. 계정이 없으면 코드 행도 함께 지워지므로 활성 계정이 없는 코드를 삭제 대기로 해석하며, 롤백으로 그 코드는 남는다.
 
 ## analytics BC의 조립
 

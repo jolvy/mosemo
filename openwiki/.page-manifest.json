@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/current-structure.md": {
-      "pageVersion": "sha256:10e760c52faff26d70c1efbdcbb454b53656d0ae43dfadc5ea4d8274411b5300",
+      "pageVersion": "sha256:cfc174bfb6e2cc91bc6e2cd8f4d4ba6050d8769eee0da95732cfa0999d368acc",
       "completedBy": "claude-code",
-      "completedRunId": "8c51ef90-d58a-465a-81b5-300c46ebb99f",
-      "gitHead": "584efb1b42dab43cc2a6da1e6ad2a1314d3dd100",
-      "sourceFingerprint": "sha256:44e9a34e7e6941d8c5468c54050693a176311cd938ff2308c0d38c43502f2354"
+      "completedRunId": "124adddb-acd2-4961-8526-05f3a065cf77",
+      "gitHead": "3a9873d86d7a38d2715a3247993f3669b3b1a5e9",
+      "sourceFingerprint": "sha256:278cff56075ef9bc89ebaead27af8452b9e42a246444e5a00ba536d4cd95c84c"
     },
     "/openwiki/architecture/persistence-and-messaging.md": {
-      "gitHead": "4a4a6bd3bcdd057dce7b8636f01ee9efd22b1a4b",
-      "sourceFingerprint": "sha256:dfcea8b8ba79f65988cad4edd64bfb2bb0919641a395d67fe46bfc24121ca78a",
-      "pageVersion": "sha256:a1e497c34f8ccfbc2cb91de66e2e36f379c05426f15f67eab821ace89dd6e79a",
+      "pageVersion": "sha256:4a59377ddf0c632f69e69a0d545cc3efe7543945bc690deb91e776d1458cb732",
       "completedBy": "claude-code",
-      "completedRunId": "0123c178-169c-4034-9f6e-6fd8cfc8afe6"
+      "completedRunId": "124adddb-acd2-4961-8526-05f3a065cf77",
+      "gitHead": "3a9873d86d7a38d2715a3247993f3669b3b1a5e9",
+      "sourceFingerprint": "sha256:278cff56075ef9bc89ebaead27af8452b9e42a246444e5a00ba536d4cd95c84c"
     },
     "/openwiki/decisions/active-decisions.md": {
       "gitHead": "4a4a6bd3bcdd057dce7b8636f01ee9efd22b1a4b",
