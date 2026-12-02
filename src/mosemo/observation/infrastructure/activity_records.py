@@ -1,8 +1,8 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -173,3 +173,21 @@ class ActivityRecordRepository:
             .order_by(activity_records.c.sequence)
             .limit(1)
         )
+
+    async def delete_device_rows(
+        self, db_session: AsyncSession, device_ids: Collection[UUID], *, limit: int
+    ) -> int:
+        """Delete up to `limit` records of the devices in `(device_id, sequence)`
+        index order; return how many were deleted."""
+        chosen = (
+            select(activity_records.c.event_id)
+            .where(activity_records.c.device_id.in_(device_ids))
+            .order_by(activity_records.c.device_id, activity_records.c.sequence)
+            .limit(limit)
+        )
+        deleted = await db_session.scalars(
+            delete(activity_records)
+            .where(activity_records.c.event_id.in_(chosen))
+            .returning(activity_records.c.event_id)
+        )
+        return len(deleted.all())

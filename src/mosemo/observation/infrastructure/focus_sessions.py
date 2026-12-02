@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -101,3 +101,21 @@ class FocusSessionRepository:
             .order_by(focus_sessions.c.started_at, focus_sessions.c.id)
         )
         return list(result.all())
+
+    async def delete_account_rows(
+        self, db_session: AsyncSession, account_id: UUID, *, limit: int
+    ) -> int:
+        """Delete up to `limit` of the account's sessions in index order, their
+        pauses by cascade; return how many sessions were deleted."""
+        chosen = (
+            select(focus_sessions.c.id)
+            .where(focus_sessions.c.account_id == account_id)
+            .order_by(focus_sessions.c.started_at)
+            .limit(limit)
+        )
+        deleted = await db_session.scalars(
+            delete(focus_sessions)
+            .where(focus_sessions.c.id.in_(chosen))
+            .returning(focus_sessions.c.id)
+        )
+        return len(deleted.all())

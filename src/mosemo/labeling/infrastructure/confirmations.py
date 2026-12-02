@@ -1,7 +1,7 @@
 from collections.abc import Collection
 from uuid import UUID
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import delete, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
@@ -79,3 +79,22 @@ class ConfirmationRepository:
             )
         )
         return list(result.all())
+
+    async def delete_account_rows(
+        self, db_session: AsyncSession, account_id: UUID, *, limit: int
+    ) -> int:
+        """Delete up to `limit` of the account's confirmations in primary key
+        order; return how many were deleted."""
+        confirmations = activity_label_confirmations
+        chosen = (
+            select(confirmations.c.id)
+            .where(confirmations.c.account_id == account_id)
+            .order_by(confirmations.c.id)
+            .limit(limit)
+        )
+        deleted = await db_session.scalars(
+            delete(confirmations)
+            .where(confirmations.c.id.in_(chosen))
+            .returning(confirmations.c.id)
+        )
+        return len(deleted.all())

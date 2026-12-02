@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -254,6 +254,27 @@ class DailyStatsRepository:
             ).returning(stats_table.c.source_version)
         )
         return written is not None
+
+    async def delete_account_rows(
+        self, db_session: AsyncSession, account_id: UUID, *, limit: int
+    ) -> int:
+        """Delete up to `limit` of the account's rows in primary key order;
+        return how many were deleted."""
+        chosen = (
+            select(stats_table.c.local_date)
+            .where(stats_table.c.account_id == account_id)
+            .order_by(stats_table.c.local_date)
+            .limit(limit)
+        )
+        deleted = await db_session.scalars(
+            delete(stats_table)
+            .where(
+                stats_table.c.account_id == account_id,
+                stats_table.c.local_date.in_(chosen),
+            )
+            .returning(stats_table.c.local_date)
+        )
+        return len(deleted.all())
 
 
 class OutdatedStatsQuery:

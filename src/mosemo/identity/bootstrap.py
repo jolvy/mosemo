@@ -128,7 +128,7 @@ def oauth_client_resolver_provider(
 
 
 def create_account_directory() -> AccountDirectory:
-    return AccountDirectory(accounts=AccountQuery())
+    return AccountDirectory(accounts=AccountQuery(), account_rows=AccountRepository())
 
 
 def create_device_directory() -> DeviceDirectory:

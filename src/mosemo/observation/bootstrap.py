@@ -24,10 +24,12 @@ from mosemo.observation.application.ports import (
     ActivityBatchPublisher,
     ActivityDeliveryUnavailableError,
 )
+from mosemo.observation.application.purge import ObservationPurger
 from mosemo.observation.application.timeline import ObservationTimeline
 from mosemo.observation.infrastructure.activity_records import (
     ActivityRecordRepository,
 )
+from mosemo.observation.infrastructure.batch_receipts import BatchReceiptRepository
 from mosemo.observation.infrastructure.focus_sessions import FocusSessionRepository
 from mosemo.observation.infrastructure.tables import map_tables
 from mosemo.observation.infrastructure.timeline_segments import (
@@ -58,10 +60,20 @@ __all__ = [
     "ProcessActivityBatch",
     "TerminalBatchError",
     "create_focus_session_log",
+    "create_observation_purger",
     "create_observation_timeline",
     "create_process_activity_batch",
     "map_tables",
 ]
+
+
+def create_observation_purger() -> ObservationPurger:
+    return ObservationPurger(
+        segments=TimelineSegmentRepository(),
+        records=ActivityRecordRepository(),
+        focus_sessions=FocusSessionRepository(),
+        receipts=BatchReceiptRepository(),
+    )
 
 
 def create_observation_timeline() -> ObservationTimeline:

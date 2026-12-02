@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from mosemo.identity.public import AccountCreated, AccountDirectory
 from mosemo.labels.application.catalog import LabelCatalog
 from mosemo.labels.application.labels import DefaultLabels, ListLabels
+from mosemo.labels.application.purge import LabelPurger
 from mosemo.labels.infrastructure.labels import LabelRepository
 from mosemo.labels.infrastructure.queries import LabelQuery
 from mosemo.labels.infrastructure.tables import map_tables
@@ -16,6 +17,7 @@ __all__ = [
     "ERROR_DOCS",
     "Labels",
     "create_label_catalog",
+    "create_label_purger",
     "map_tables",
     "register_handlers",
 ]
@@ -29,6 +31,10 @@ def register_handlers(dispatcher: EventDispatcher) -> None:
 
 def create_label_catalog() -> LabelCatalog:
     return LabelCatalog(labels=LabelQuery())
+
+
+def create_label_purger() -> LabelPurger:
+    return LabelPurger(labels=LabelRepository())
 
 
 class Labels:

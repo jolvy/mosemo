@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import delete, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.labeling.domain.proposals import ActivityLabelProposal
@@ -46,3 +46,22 @@ class ProposalRepository:
             )
         )
         return list(result.all())
+
+    async def delete_account_rows(
+        self, db_session: AsyncSession, account_id: UUID, *, limit: int
+    ) -> int:
+        """Delete up to `limit` of the account's proposals in primary key order;
+        return how many were deleted."""
+        proposals = activity_label_proposals
+        chosen = (
+            select(proposals.c.id)
+            .where(proposals.c.account_id == account_id)
+            .order_by(proposals.c.id)
+            .limit(limit)
+        )
+        deleted = await db_session.scalars(
+            delete(proposals)
+            .where(proposals.c.id.in_(chosen))
+            .returning(proposals.c.id)
+        )
+        return len(deleted.all())

@@ -21,6 +21,7 @@ from mosemo.labeling.application.proposals import (
     SuggestionInputs,
     SweepLabelProposals,
 )
+from mosemo.labeling.application.purge import LabelingPurger
 from mosemo.labeling.application.states import GetSegmentLabelState
 from mosemo.labeling.application.timeline import GetLabelTimeline
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
@@ -43,6 +44,7 @@ __all__ = [
     "Labeling",
     "create_label_confirmation_directory",
     "create_label_proposal_job",
+    "create_labeling_purger",
     "map_tables",
 ]
 
@@ -52,6 +54,12 @@ LABEL_PROPOSAL_INTERVAL_MINUTES = 5
 
 def create_label_confirmation_directory() -> LabelConfirmationDirectory:
     return LabelConfirmationDirectory(confirmations=ConfirmationRepository())
+
+
+def create_labeling_purger() -> LabelingPurger:
+    return LabelingPurger(
+        confirmations=ConfirmationRepository(), proposals=ProposalRepository()
+    )
 
 
 class Labeling:

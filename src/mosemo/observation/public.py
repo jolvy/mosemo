@@ -5,6 +5,7 @@ from mosemo.observation.application.focus_session_log import (
     FocusSessionLog,
     FocusSessionStatus,
 )
+from mosemo.observation.application.purge import ObservationPurger
 from mosemo.observation.application.timeline import (
     ObservationTimeline,
     ObservedSegment,
@@ -38,6 +39,7 @@ __all__ = [
     "FocusSessionLog",
     "FocusSessionStatus",
     "ObservationErrorCode",
+    "ObservationPurger",
     "ObservationTimeline",
     "ObservedSegment",
     "OpaqueActivityContext",
