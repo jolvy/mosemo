@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mosemo.identity.public import AccountDirectory, AccountNotFoundError
 from mosemo.labeling.application.ports import LabelSuggester
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
 from mosemo.labeling.domain.proposals import (
@@ -225,11 +226,13 @@ class ProposalAttempts:
     def __init__(
         self,
         *,
+        accounts: AccountDirectory,
         confirmations: ConfirmationRepository,
         proposals: ProposalRepository,
         labels: LabelCatalog,
         timeline: ObservationTimeline,
     ) -> None:
+        self._accounts = accounts
         self._confirmations = confirmations
         self._proposals = proposals
         self._labels = labels
@@ -245,10 +248,15 @@ class ProposalAttempts:
     ) -> ProposalClaim | None:
         """Start an attempt on the current version, or `None` when there is no work.
 
-        A final attempt whose lease expired is recorded as failed even when it
-        returns `None`, so the caller commits in both cases.
+        A deleted account has no work: nothing is written and the model is not
+        called. A final attempt whose lease expired is recorded as failed even
+        when it returns `None`, so the caller commits in both cases.
         """
         await self._timeline.lock(db_session, account_id)
+        try:
+            await self._accounts.ensure_active(db_session, account_id)
+        except AccountNotFoundError:
+            return None
         segment = await self._timeline.find_by_first_event(
             db_session, account_id=account_id, first_event_id=first_event_id, now=now
         )

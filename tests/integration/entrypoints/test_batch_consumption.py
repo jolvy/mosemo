@@ -8,12 +8,13 @@ import pytest
 import pytest_asyncio
 from faststream.kafka import KafkaBroker
 from faststream.kafka.message import KafkaAckableMessage
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from mosemo.entrypoints.consumer.activity_batches import activity_batch_handler
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
+from mosemo.identity.infrastructure.tables import accounts
 from mosemo.observation.domain.activities import ActivityBatchReceipt, ActivityRecord
 from mosemo.observation.infrastructure.tables import (
     activity_batch_receipts,
@@ -679,6 +680,62 @@ async def test_terminal_batch_is_skipped_and_next_batch_is_processed(
             )
         ).all()
     assert [str(batch_id) for batch_id in batch_ids] == [following["batchId"]]
+    assert await integration_kafka.admin.end_offsets(config.skipped_topic) == {
+        BatchPartition(config.skipped_topic, 0): 0
+    }
+
+
+async def owner_rows(sessions, owner, device):
+    """Records, segments and receipts of `owner` (records by its device)."""
+    async with sessions() as session:
+        return [
+            await session.scalar(
+                select(func.count()).select_from(table).where(condition)
+            )
+            for table, condition in (
+                (activity_records, activity_records.c.device_id == device),
+                (
+                    activity_timeline_segments,
+                    activity_timeline_segments.c.account_id == owner,
+                ),
+                (
+                    activity_batch_receipts,
+                    activity_batch_receipts.c.account_id == owner,
+                ),
+            )
+        ]
+
+
+@pytest.mark.asyncio
+async def test_batch_of_a_deleted_account_is_skipped_without_the_skipped_topic(
+    integration_kafka, consumption_db
+):
+    """#398 TC-4: the device check rejects a deleted account's batch as a
+    business rule; nothing is stored and the skipped topic stays empty."""
+    config = integration_kafka.config
+    sessions, owners, devices = consumption_db
+    async with sessions() as session:
+        await session.execute(
+            update(accounts)
+            .where(accounts.c.id == owners[0])
+            .values(deleted_at=utc_now())
+        )
+        await session.commit()
+    before = await owner_rows(sessions, owners[0], devices[0])
+    await publish(config, owners, devices, 1)
+    executor = batch_executor(sessions, clock=FakeClock(utc_now()))
+    async with running(config, executor) as (consumer, _, task):
+
+        async def committed():
+            return [
+                await consumer.committed(BatchPartition(config.topic, partition))
+                for partition in range(2)
+            ] == [1, 1]
+
+        await eventually(committed)
+        assert not task.done()
+    assert await owner_rows(sessions, owners[0], devices[0]) == before
+    assert await receipt_count(sessions, owners[1]) == 1
     assert await integration_kafka.admin.end_offsets(config.skipped_topic) == {
         BatchPartition(config.skipped_topic, 0): 0
     }

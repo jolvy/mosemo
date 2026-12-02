@@ -10,22 +10,23 @@ import httpx2
 import pytest
 import pytest_asyncio
 from fastapi import FastAPI
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from mosemo.entrypoints.api.contexts import LABELING
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.routes import v1_api_router
-from mosemo.identity.bootstrap import IdentityConfig
+from mosemo.identity.bootstrap import IdentityConfig, create_account_directory
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
+from mosemo.identity.infrastructure.tables import accounts
 from mosemo.labeling.application.ports import LabelSuggester
 from mosemo.labeling.application.proposals import (
     NoProposalWorkError,
     RecentConfirmedExampleRetriever,
 )
-from mosemo.labeling.bootstrap import LabelProposals
+from mosemo.labeling.bootstrap import Labeling, LabelProposals
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
 from mosemo.labeling.domain.proposals import (
     ActivityLabelProposal,
@@ -4153,13 +4154,13 @@ async def test_worker_uses_owned_active_catalog_and_revalidates_suggestion(
 
 
 def label_proposals(suggester: LabelSuggester, clock: Clock) -> LabelProposals:
-    return LabelProposals(
-        suggester=suggester,
+    return Labeling(
+        accounts=create_account_directory(),
         labels=create_label_catalog(),
         timeline=create_observation_timeline(),
         dispatcher=EventDispatcher(),
         clock=clock,
-    )
+    ).label_proposals(suggester)
 
 
 @pytest.mark.asyncio
@@ -4225,6 +4226,76 @@ async def test_job_sweep_proposes_every_candidate_in_one_session(
         async with session_factory() as session:
             await session.execute(delete_accounts(account_id))
             await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_job_sweep_sends_no_segment_of_a_deleted_account_to_the_model(
+    label_api_client: tuple[
+        httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI
+    ],
+    identity_config: IdentityConfig,
+) -> None:
+    """#398 TC-8: A is deleted after uploading; the sweep asks the model only
+    for B's segment and adds no proposal row for A."""
+    client, session_factory, _ = label_api_client
+    async with session_factory() as session:
+        deleted_id, deleted_device, _, _ = await create_account_with_labels(session)
+        active_id, active_device, label_id, _ = await create_account_with_labels(
+            session
+        )
+        await session.commit()
+    deleted_name, active_name = f"Deleted {uuid4()}", f"Active {uuid4()}"
+    try:
+        for account_id, device, name in (
+            (deleted_id, deleted_device, deleted_name),
+            (active_id, active_device, active_name),
+        ):
+            await upload_closed_detail(
+                client,
+                headers=auth_headers(identity_config, account_id),
+                device_id=device.id,
+                sequence=1,
+                started_at="2026-09-14T00:00:00Z",
+                ended_at="2026-09-14T00:00:30Z",
+                name=name,
+            )
+        async with session_factory() as session:
+            await session.execute(
+                update(accounts)
+                .where(accounts.c.id == deleted_id)
+                .values(deleted_at=utc_now())
+            )
+            await session.commit()
+        before = await proposal_count(session_factory, deleted_id)
+
+        suggester = FixedSuggester(label_id)
+        sweep = label_proposals(suggester, FakeClock(utc_now())).sweep_label_proposals
+        async with session_factory() as db_session:
+            await sweep.execute(db_session)
+
+        activities = [request.activity for request in suggester.inputs]
+        assert not any(deleted_name in activity for activity in activities)
+        assert any(active_name in activity for activity in activities)
+        assert await proposal_count(session_factory, deleted_id) == before
+        assert await proposal_count(session_factory, active_id) == 1
+    finally:
+        async with session_factory() as session:
+            await session.execute(delete_accounts(deleted_id, active_id))
+            await session.commit()
+
+
+async def proposal_count(
+    session_factory: async_sessionmaker[AsyncSession], account_id: UUID
+) -> int:
+    async with session_factory() as session:
+        return (
+            await session.scalar(
+                select(func.count())
+                .select_from(activity_label_proposals)
+                .where(activity_label_proposals.c.account_id == account_id)
+            )
+            or 0
+        )
 
 
 @pytest.mark.asyncio

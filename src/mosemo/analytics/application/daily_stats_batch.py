@@ -36,7 +36,7 @@ from mosemo.analytics.domain.stored_stats import StoredDailyStats
 from mosemo.analytics.infrastructure.daily_stats import DailyStatsRepository
 from mosemo.analytics.infrastructure.definitions import AnalyticsDefinitionQuery
 from mosemo.analytics.infrastructure.markers import RecomputeMarkerRepository
-from mosemo.identity.public import AccountDirectory
+from mosemo.identity.public import AccountDirectory, AccountNotFoundError
 from mosemo.platform.database.transactions import (
     read_snapshot,
     reset_session,
@@ -301,6 +301,11 @@ class DailyStatsStore:
         deleted = await self._markers.delete_if_version(db_session, marker.version)
         return SaveOutcome(written=written, deleted=deleted)
 
+    async def drop(self, db_session: AsyncSession, marker: RecomputeMarker) -> None:
+        """Delete the marker of a deleted account while it has the claimed
+        version; kept, each claim would count an attempt until quarantine."""
+        await self._markers.delete_if_version(db_session, marker.version)
+
     async def record_failure(
         self,
         db_session: AsyncSession,
@@ -463,6 +468,8 @@ class RefreshDailyStats(UseCase):
         except TimezoneChangedError:
             # The timezone change left new markers for these dates.
             pass
+        except AccountNotFoundError:
+            await self._drop(db_session, marker, report=report)
 
     async def _refresh(
         self,
@@ -524,6 +531,27 @@ class RefreshDailyStats(UseCase):
         finally:
             reset_session(db_session)
         return outcome
+
+    async def _drop(
+        self,
+        db_session: AsyncSession,
+        marker: RecomputeMarker,
+        *,
+        report: RefreshReport,
+    ) -> None:
+        """The account was deleted at the read or the save: drop its marker
+        in its own transaction, an exception to saving and deleting together
+        (ADR 0016), and count no failure."""
+        try:
+            async with unit_of_work(db_session, self._dispatcher):
+                await self._store.drop(db_session, marker)
+        except (DBAPIError, OSError) as error:
+            if is_connection_error(error):
+                report.aborted = CONNECTION
+                return
+            raise
+        finally:
+            reset_session(db_session)
 
     async def _record_failure(
         self,

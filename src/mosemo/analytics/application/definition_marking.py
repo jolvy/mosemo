@@ -15,7 +15,7 @@ from mosemo.analytics.domain.definition import AnalyticsDefinition
 from mosemo.analytics.domain.markers import MarkScope
 from mosemo.analytics.infrastructure.daily_stats import OutdatedStatsQuery
 from mosemo.analytics.infrastructure.markers import RecomputeMarkerRepository
-from mosemo.identity.public import AccountDirectory
+from mosemo.identity.public import AccountDirectory, AccountNotFoundError
 from mosemo.observation.public import ObservationTimeline
 from mosemo.platform.database.transactions import (
     read_snapshot,
@@ -102,9 +102,13 @@ class MarkOutdatedDefinition(UseCase):
             account_ids = await self._writer.list_accounts(db_session)
         for account_id in account_ids:
             reset_session(db_session)
-            async with unit_of_work(db_session, self._dispatcher):
-                report.markers += await self._writer.mark_account(
-                    db_session, account_id, now=self._clock()
-                )
+            try:
+                async with unit_of_work(db_session, self._dispatcher):
+                    report.markers += await self._writer.mark_account(
+                        db_session, account_id, now=self._clock()
+                    )
+            except AccountNotFoundError:
+                # A deleted account gets no marks; its rows wait for the purge.
+                continue
             report.accounts += 1
         return report
