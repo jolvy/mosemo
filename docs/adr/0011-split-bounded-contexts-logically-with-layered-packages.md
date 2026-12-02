@@ -8,6 +8,9 @@ date: 2026-11-04
 > 「패키지 구조」·「조립」의 `infra`와 조립 루트(`api`, `consumer`, `batch`)의 위치·이름, BC가
 > import할 수 있는 `infra` 모듈 표는 ADR 0015를 따르고, 「강제 방법」에는 ADR 0015의 BC →
 > `mosemo.entrypoints` 금지 계약이 더해진다.
+>
+> [ADR 0017](0017-delete-account-data-in-a-retention-context.md)이 이 ADR을 부분 대체한다. BC 목록에
+> `retention`이 더해지고, Context Map과 「강제 방법」의 BC 사이 방향 맨 위에 `retention`이 놓인다.
 
 ## 맥락
 
