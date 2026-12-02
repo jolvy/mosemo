@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import time, timedelta
 from unittest.mock import Mock
 
 import pytest
@@ -40,7 +40,18 @@ def test_registry_includes_the_analytics_jobs() -> None:
         "label-proposals",
         "analytics-daily-stats",
         "analytics-definition-mark",
+        "retention-account-purge",
     }
+
+
+def test_registry_includes_the_account_purge_job_daily_and_on_start() -> None:
+    """TC-13: the purge runs at 19:00 UTC (04:00 KST) daily and once on start."""
+    job = jobs_by_name()["retention-account-purge"]
+
+    assert job.schedule is not None
+    assert job.schedule.run_on_start is True
+    assert job.schedule.time_of_day == time(19, 0)
+    assert job.schedule.interval is None
 
 
 def test_registry_rejects_malformed_label_model() -> None:

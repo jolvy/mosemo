@@ -1,12 +1,21 @@
 import asyncio
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
+from apscheduler.job import Job
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
 from mosemo.platform.clock import utc_now
-from mosemo.platform.scheduling import BatchJob, build_scheduler, every, serve
+from mosemo.platform.scheduling import (
+    BatchJob,
+    Schedule,
+    build_scheduler,
+    daily_at,
+    every,
+    serve,
+)
 
 
 async def noop() -> None:
@@ -41,6 +50,61 @@ async def test_only_scheduled_jobs_are_registered_without_overlap() -> None:
         assert job.misfire_grace_time is None
     assert registered["on-start"].next_run_time == now
     assert registered["later"].next_run_time > after
+
+
+def registered_job(job: BatchJob, now: datetime) -> Job:
+    scheduler = build_scheduler([job], set(), now=now)
+    scheduler.start(paused=True)
+    try:
+        [registered] = scheduler.get_jobs()
+    finally:
+        scheduler.shutdown(wait=False)
+    return registered
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (
+            datetime(2026, 12, 3, 5, tzinfo=UTC),
+            datetime(2026, 12, 3, 19, tzinfo=UTC),
+        ),
+        (
+            datetime(2026, 12, 3, 19, 30, tzinfo=UTC),
+            datetime(2026, 12, 4, 19, tzinfo=UTC),
+        ),
+    ],
+)
+async def test_daily_schedule_fires_next_at_its_utc_time(
+    now: datetime, expected: datetime
+) -> None:
+    """TC-13: a daily 19:00 schedule fires next at 19:00 UTC from a fixed time."""
+    trigger = registered_job(
+        BatchJob("daily", noop, daily_at(time(19, 0))), now
+    ).trigger
+
+    assert isinstance(trigger, CronTrigger)
+    assert trigger.timezone == UTC
+    assert trigger.get_next_fire_time(None, now) == expected
+
+
+@pytest.mark.asyncio
+async def test_daily_schedule_runs_on_start_when_asked() -> None:
+    now = datetime(2026, 12, 3, 5, tzinfo=UTC)
+    job = BatchJob("daily", noop, daily_at(time(19, 0), run_on_start=True))
+
+    assert registered_job(job, now).next_run_time == now
+
+
+def test_daily_at_rejects_an_aware_time() -> None:
+    with pytest.raises(ValueError, match="naive UTC"):
+        daily_at(time(19, 0, tzinfo=UTC))
+
+
+def test_a_schedule_without_interval_or_time_is_rejected() -> None:
+    with pytest.raises(ValueError, match="neither"):
+        build_scheduler([BatchJob("empty", noop, Schedule())], set(), now=utc_now())
 
 
 @pytest.mark.parametrize("interval", [timedelta(0), timedelta(seconds=-1)])

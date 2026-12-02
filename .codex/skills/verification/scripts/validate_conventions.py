@@ -50,6 +50,11 @@ BROAD_EXCEPT_ALLOWED = {
         "src/mosemo/entrypoints/consumer/activity_batches.py",
         "activity_batch_handler.process",
     ): 1,
+    # 계정 하나의 삭제 예외는 그 계정을 다음 실행으로 넘기고 나머지 계정을 계속함(#400)
+    (
+        "src/mosemo/retention/application/purge.py",
+        "PurgeDeletedAccounts.execute",
+    ): 1,
 }
 RUFF_CONFIG = tomllib.loads("""
 line-length = 88
