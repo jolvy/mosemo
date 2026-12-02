@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T13:16:11.317Z
+    at: 2026-12-02T14:31:35.566Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -17,6 +17,8 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-375e44f7a4a0439d8ae64119
     resource: repo://src/mosemo/AGENTS.md
+  - id: openwiki-source-bb13b9e59ba576c7f5d03355
+    resource: repo://src/mosemo/analytics/application/purge.py
   - id: openwiki-source-e650be5fbac67192522ee23b
     resource: repo://src/mosemo/analytics/bootstrap.py
   - id: openwiki-source-952434c716093a656d999b64
@@ -25,9 +27,17 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/contexts.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
+  - id: openwiki-source-f91fc7b22033044b5d80a841
+    resource: repo://src/mosemo/identity/public.py
+  - id: openwiki-source-56a4fc793cd320cb0d3cbb20
+    resource: repo://src/mosemo/labeling/public.py
+  - id: openwiki-source-2691a9eb707c0808b4313343
+    resource: repo://src/mosemo/labels/public.py
+  - id: openwiki-source-835f357093b23e043b9345a3
+    resource: repo://src/mosemo/observation/public.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
+generated: { by: "claude-code", at: "2026-12-02T14:31:35.566Z" }
 ---
 
 # 현재 구조
@@ -62,9 +72,15 @@ graph LR
 - 다른 BC 코드는 그 BC의 `public.py`로만 쓴다. 다른 BC의 테이블은 조회·조인하지 않고, 여러 BC 데이터가 필요하면 애플리케이션에서 조립한다.
 - `pyproject.toml`의 `bounded contexts: analytics > labeling > observation > labels > identity` `layers` 계약이 이 방향을 강제한다.
 
-## 결정됐지만 아직 코드에 없는 retention BC
+## retention BC와 계정 삭제 협력자
 
-[ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)은 계정 데이터 삭제를 맡을 새 BC `retention`을 analytics 위에 두기로 했고, [ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)을 부분 대체한다. 이 페이지를 만든 시점에 `src/mosemo/`에는 `retention` 패키지와 import 계약이 아직 없다. 위 의존 방향과 import 계약은 구현이 들어오면 `retention → analytics → labeling → observation → labels → identity`로 바뀐다. 삭제 순서는 retention이 알고, 각 BC는 "이 계정의 내 표에서 한 묶음을 지운다"는 공개 협력자만 `public.py`로 내놓는다.
+[ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)은 계정 데이터 삭제를 맡을 새 BC `retention`을 analytics 위에 두기로 했고, [ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)을 부분 대체한다. 이 페이지를 갱신한 시점에도 `src/mosemo/`에는 `retention` 패키지와 import 계약이 아직 없다. 위 의존 방향과 import 계약은 구현이 들어오면 `retention → analytics → labeling → observation → labels → identity`로 바뀐다. 삭제 순서는 retention이 알고, 각 BC는 "이 계정의 내 표에서 한 묶음을 지운다"는 공개 협력자만 `public.py`로 내놓는다.
+
+그 협력자는 이미 각 BC의 `public.py`에 있다.
+
+- `analytics`: `AnalyticsPurger`. 일간 통계·다시 계산 표시를 `batch_size` 단위로 지우고 지운 행 수를 돌려준다. 호출자의 트랜잭션 안에서 동작하고, 0이 될 때까지 호출자가 반복한다.
+- `labeling`: `LabelingPurger`, `labels`: `LabelPurger`, `observation`: `ObservationPurger`
+- `identity`: 계정 삭제 요청 API와 삭제 표시(`deleted_at`), `AccountDirectory`의 삭제된 계정 목록 조회(`DeletedAccount`)
 
 ## analytics BC의 조립
 
@@ -79,7 +95,7 @@ graph LR
 | `Analytics(...)` | 조회 UseCase(`GetDailyStats`, `GetFocusSessionAnalysis`)와 `router()`, 배치용 `refresh_daily_stats()`를 만든다 |
 | `create_daily_stats_job`, `create_definition_mark_job` | batch 프로세스의 `analytics-daily-stats`·`analytics-definition-mark` job |
 
-analytics `bootstrap.py`는 다른 BC의 `bootstrap.py`를 import할 수 없으므로 `ObservationTimeline`·`AccountDirectory`·`FocusSessionLog`·`LabelConfirmationDirectory` 같은 협력자를 조립 루트가 만들어 넘긴다. `public.py`는 오류 코드 `AnalyticsErrorCode`만 공개한다.
+analytics `bootstrap.py`는 다른 BC의 `bootstrap.py`를 import할 수 없으므로 `ObservationTimeline`·`AccountDirectory`·`FocusSessionLog`·`LabelConfirmationDirectory` 같은 협력자를 조립 루트가 만들어 넘긴다. `public.py`는 오류 코드 `AnalyticsErrorCode`와 삭제 협력자 `AnalyticsPurger`를 공개한다.
 
 세 조립 루트(API `contexts.py`, consumer `activity_batches.py`, batch `registry.py`)는 모두 `analytics_bootstrap.map_tables()`를 부르고, 각자 `register_analytics_handlers(...)` 함수로 협력자를 만들어 `analytics_bootstrap.register_handlers(...)`를 호출한다. `tests/unit/harness/test_assembly_roots.py`는 세 루트가 이 등록 함수를 정의만 하지 않고 실제로 부르는지 검사한다. 한 프로세스라도 빠지면 그 프로세스의 원천 변경이 다시 계산 표시를 조용히 잃기 때문이다.
 

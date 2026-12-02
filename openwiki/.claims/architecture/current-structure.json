@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:23549710e1de30adcc41022da22bfe3e0855de79b6dde8643f1b20456ad196bc",
+  "pageVersion": "sha256:10e760c52faff26d70c1efbdcbb454b53656d0ae43dfadc5ea4d8274411b5300",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -109,7 +109,7 @@
       "statement": "analytics bootstrap은 다른 BC의 bootstrap을 import하지 않으므로 register_handlers와 Analytics는 ObservationTimeline·AccountDirectory·FocusSessionLog 등 협력자를 조립 루트에서 받아 TimelineChanged·LabelConfirmed·FocusSessionCompleted·AccountTimezoneChanged에 다시 계산 표시 handler를 구독한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/analytics/bootstrap.py#L98-L129",
+          "resource": "repo://src/mosemo/analytics/bootstrap.py#L106-L137",
           "version": "repo-lines-v1:sha256:72814153900b3b3eddc68eefe5dbd9bdb55c7acf55770355ffeaec951ac16c86:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzM5NjVmZmRkNDUzNzFmNTA3MzBlMTllZTZmOTMzNDYyMWRhNjIwYzJmMWUzZjdkZWE4ZjkyYjM1OWYwNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZGYyYWNmMDZlOGMzZjAzYzcxMzVjNmU4YWM1YTljYTU0MzJhYmUwNmE3NGFjYTBmZGQ5YTUzYTAwOGY5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZWI2OTEyMTIyODRjNjk4YjlhNDhlYjgxNWNkYjIxYTk1ZGMxZjM4M2EzMDZkNGFiNWJiNzk5NzM2MmQ4MzcifQ"
         },
         {
@@ -120,11 +120,11 @@
     },
     {
       "id": "claim_046b06143a544405b30c33c776e4676e",
-      "statement": "analytics의 public.py는 AnalyticsErrorCode만 공개한다.",
+      "statement": "analytics의 public.py는 오류 코드 AnalyticsErrorCode와 계정 데이터 삭제 협력자 AnalyticsPurger를 공개한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/analytics/public.py#L1-L5",
-          "version": "repo-lines-v1:sha256:58b64bbb2f134038a77a7c517f6ee4cb1df1a8b2169ad30b17a65207eba37529:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjM4MDQ2ZDM4MzkzYWJmNmI4MDk2ZjMxMmU2MGNjYjk3Njk4ZTQ2MzI1N2NlN2RiNTEyMjUxZGQyY2ZiMWQ0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODdjYjk0M2U0NTAzMjU2M2QyMDRhNDJjODlmOWRlMDIxODE2NmM3ZTdlN2EzN2JmNjA1ZDQ4NmExZGY0MzEzYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://src/mosemo/analytics/public.py#L1-L6",
+          "version": "repo-lines-v1:sha256:422057707b219cdea068accc09dcebf8dcb4821c86b3dc6ae8e625630097df88:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjM4MDQ2ZDM4MzkzYWJmNmI4MDk2ZjMxMmU2MGNjYjk3Njk4ZTQ2MzI1N2NlN2RiNTEyMjUxZGQyY2ZiMWQ0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWUxOWVjZWQ3ZmI2MjA2YWM1MDJkYjg5ZGIyOGY2YmUxOTg4YmVkYzcyZTFmN2JiMjQxNjQ4YTkwOWYzMTk0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -147,10 +147,48 @@
           "version": "repo-lines-v1:sha256:4f1a0bb56950107c804a69e375a979c8f181275820867d7ebdd1c996bf36d7bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwM2NiMDllOWRmMjhhZWJiMjQyNTA4ZTFhZjExODNmZDk1OTUxZWFhYTFmZmM2ZDM5NDQ4YzM2OTlhOTllNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5YTk3YWVhODE5MDU2YmRhN2Q5OGJjM2M4NDkzMTFlZTliZmJiNWE2NGVlOWJkMTNlYTdkMGFlYjJiMGRiMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmNDQ5ZTBmYThkYTU0YjhjMDc0MDhhZTA1MjBhODZhOWEzNDJmYmVmYWU5ZjIxZDE3ZTZjOTdkZmFhMzkyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkYzQyYjRkMDI4YjU3YjBmZDhkNmM5YzJlZTQ2MzU0Y2RhNzIyNDBiNWE5OTZiN2MyYjhhOWEwODUyZGE5NWMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_9d1b92e5b6144fe8ba1978dac741a0b7",
+      "statement": "AnalyticsPurger는 호출자의 트랜잭션 안에서 일간 통계와 다시 계산 표시를 batch_size 단위로 지우고 지운 행 수를 돌려주며, 0이 될 때까지 반복하는 일은 호출자의 몫이다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/analytics/application/purge.py",
+          "version": "repo-file-v1:sha256:7ae2c00a5b1e46ae7b54addd5b14a198801e9a17918276ce33e05042740a27ea"
+        }
+      ]
+    },
+    {
+      "id": "claim_39e600a48d7b46d7a76f454345f1f18c",
+      "statement": "labeling·labels·observation의 public.py는 각각 LabelingPurger·LabelPurger·ObservationPurger를 공개한다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/labeling/public.py",
+          "version": "repo-file-v1:sha256:b0e5c965faf8fb712689108a197698c9a9c9b25006709854fe41d411b354fa4b"
+        },
+        {
+          "resource": "repo://src/mosemo/labels/public.py",
+          "version": "repo-file-v1:sha256:ca76a6e6c24d6f0c73278d487246f4177be529a564e2ca780db2e2e0addf99d0"
+        },
+        {
+          "resource": "repo://src/mosemo/observation/public.py",
+          "version": "repo-file-v1:sha256:465f3392a6cb5c91e2d6ca46639fe5ed05d1e17f384736316f860fee35d486a6"
+        }
+      ]
+    },
+    {
+      "id": "claim_6d72077c02554a16b3b59cc95c410b97",
+      "statement": "identity의 public.py는 AccountDirectory와 삭제된 계정을 나타내는 DeletedAccount를 공개한다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/identity/public.py#L1-L20",
+          "version": "repo-lines-v1:sha256:bed0fd4ad05e9869b88cfcf19c2e4f55b219961c2d481fa7f01b73a2f4919392:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiYzI2NmFmMWIxZDMzNjU5MGU1NTc4NTc4NzZlZjJkNzAzYmZhZWYyZDdkNTQ0N2ZiZmNmNGQ3OGZjNzUwODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T13:16:11.317Z"
+    "at": "2026-12-02T14:31:35.566Z"
   }
 }
