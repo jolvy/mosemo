@@ -13,6 +13,7 @@ from mosemo.observation import bootstrap as observation_bootstrap
 from mosemo.platform.clock import utc_now
 from mosemo.platform.providers import get_event_dispatcher
 from mosemo.platform.scheduling import BatchJob
+from mosemo.retention import bootstrap as retention_bootstrap
 from mosemo.shared.application.events import EventDispatcher
 
 
@@ -46,6 +47,7 @@ def build_jobs(
     observation_bootstrap.map_tables()
     labeling_bootstrap.map_tables()
     analytics_bootstrap.map_tables()
+    retention_bootstrap.map_tables()
     register_analytics_handlers(get_event_dispatcher())
     jobs = [
         labeling_bootstrap.create_label_proposal_job(
@@ -76,6 +78,19 @@ def build_jobs(
             session_factory,
             timeline=observation_bootstrap.create_observation_timeline(),
             accounts=identity_bootstrap.create_account_directory(),
+            dispatcher=get_event_dispatcher(),
+            clock=utc_now,
+        ),
+        retention_bootstrap.create_account_purge_job(
+            session_factory,
+            accounts=identity_bootstrap.create_account_directory(),
+            eraser=retention_bootstrap.create_account_data_eraser(
+                devices=identity_bootstrap.create_device_directory(),
+                observation=observation_bootstrap.create_observation_purger(),
+                labeling=labeling_bootstrap.create_labeling_purger(),
+                analytics=analytics_bootstrap.create_analytics_purger(),
+                labels=labels_bootstrap.create_label_purger(),
+            ),
             dispatcher=get_event_dispatcher(),
             clock=utc_now,
         ),

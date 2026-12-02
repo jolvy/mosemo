@@ -6,7 +6,7 @@
 
 ## 패키지 배치
 
-- BC 사이 의존: `analytics` → `labeling` → `observation` → `labels` → `identity`. 왼쪽 BC만 오른쪽 BC를 import한다(건너뛴 import 허용)
+- BC 사이 의존: `retention` → `analytics` → `labeling` → `observation` → `labels` → `identity`. 왼쪽 BC만 오른쪽 BC를 import한다(건너뛴 import 허용)
   ([ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)).
   상류 BC가 하류의 변경을 알아야 하면 import하지 않고 도메인 이벤트로 알린다
   ([ADR 0012](../../docs/adr/0012-notify-cross-context-changes-with-in-process-domain-events.md)).

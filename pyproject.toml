@@ -97,6 +97,7 @@ forbidden_modules = [
     "mosemo.observation",
     "mosemo.labeling",
     "mosemo.analytics",
+    "mosemo.retention",
     "mosemo.entrypoints",
 ]
 
@@ -154,6 +155,7 @@ source_modules = [
     "mosemo.observation",
     "mosemo.labeling",
     "mosemo.analytics",
+    "mosemo.retention",
 ]
 forbidden_modules = ["mosemo.entrypoints"]
 
@@ -168,6 +170,7 @@ source_modules = [
     "mosemo.observation",
     "mosemo.labeling",
     "mosemo.analytics",
+    "mosemo.retention",
 ]
 forbidden_modules = [
     "mosemo.platform.database.config",
@@ -177,9 +180,10 @@ allow_indirect_imports = true
 
 # Direction between bounded contexts (ADR 0011 「Context Map」).
 [[tool.importlinter.contracts]]
-name = "bounded contexts: analytics > labeling > observation > labels > identity"
+name = "bounded contexts: retention > analytics > labeling > observation > labels > identity"
 type = "layers"
 layers = [
+    "mosemo.retention",
     "mosemo.analytics",
     "mosemo.labeling",
     "mosemo.observation",
@@ -745,6 +749,96 @@ type = "forbidden"
 source_modules = [
     "mosemo.analytics.application",
     "mosemo.analytics.infrastructure",
+]
+forbidden_modules = ["mosemo.shared.presentation"]
+allow_indirect_imports = true
+
+# retention bounded context (ADR 0011 「강제 방법」). It has no presentation layer.
+[[tool.importlinter.contracts]]
+name = "retention layers: application > infrastructure > domain"
+type = "layers"
+containers = ["mosemo.retention"]
+layers = ["application", "infrastructure", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "retention layers are imported only by retention"
+type = "protected"
+protected_modules = [
+    "mosemo.retention.application",
+    "mosemo.retention.domain",
+    "mosemo.retention.infrastructure",
+]
+allowed_importers = ["mosemo.retention"]
+
+[[tool.importlinter.contracts]]
+name = "retention bootstrap is imported only by entrypoints"
+type = "protected"
+protected_modules = ["mosemo.retention.bootstrap"]
+allowed_importers = ["mosemo.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "retention application imports only platform.database.transactions from platform"
+type = "forbidden"
+source_modules = ["mosemo.retention.application"]
+forbidden_modules = [
+    "mosemo.platform.clock",
+    "mosemo.platform.database.engine",
+    "mosemo.platform.database.persistence",
+    "mosemo.platform.logging",
+    "mosemo.platform.messaging",
+    "mosemo.platform.providers",
+    "mosemo.platform.scheduling",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "retention infrastructure imports only platform.database.persistence from platform"
+type = "forbidden"
+source_modules = ["mosemo.retention.infrastructure"]
+forbidden_modules = [
+    "mosemo.platform.clock",
+    "mosemo.platform.database.engine",
+    "mosemo.platform.database.transactions",
+    "mosemo.platform.logging",
+    "mosemo.platform.messaging",
+    "mosemo.platform.providers",
+    "mosemo.platform.scheduling",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "retention domain does not import platform"
+type = "forbidden"
+source_modules = ["mosemo.retention.domain"]
+forbidden_modules = ["mosemo.platform"]
+
+[[tool.importlinter.contracts]]
+name = "retention domain does not import sqlalchemy, fastapi or pydantic"
+type = "forbidden"
+source_modules = ["mosemo.retention.domain"]
+forbidden_modules = ["sqlalchemy", "fastapi", "pydantic"]
+
+[[tool.importlinter.contracts]]
+name = "retention application does not import fastapi directly"
+type = "forbidden"
+source_modules = ["mosemo.retention.application"]
+forbidden_modules = ["fastapi"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "retention domain imports only shared.domain from shared"
+type = "forbidden"
+source_modules = ["mosemo.retention.domain"]
+forbidden_modules = ["mosemo.shared.application", "mosemo.shared.presentation"]
+
+# Direct imports only: the public modules of the other contexts re-export
+# presentation modules that reach shared.presentation.
+[[tool.importlinter.contracts]]
+name = "retention application and infrastructure do not import shared.presentation"
+type = "forbidden"
+source_modules = [
+    "mosemo.retention.application",
+    "mosemo.retention.infrastructure",
 ]
 forbidden_modules = ["mosemo.shared.presentation"]
 allow_indirect_imports = true

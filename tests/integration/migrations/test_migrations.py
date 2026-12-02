@@ -26,6 +26,7 @@ ANALYTICS_REVISION = "c5d6e7f8a9b0"
 FK_INDEX_REVISION = "d6e7f8a9b0c1"
 FK_INDEX_DOWN_REVISION = ANALYTICS_REVISION
 ACCOUNT_DELETION_REVISION = "e7f8a9b0c1d2"
+ACCOUNT_PURGE_REVISION = "f8a9b0c1d2e3"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -256,9 +257,7 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [
-        ACCOUNT_DELETION_REVISION
-    ]
+    assert ScriptDirectory.from_config(config).get_heads() == [ACCOUNT_PURGE_REVISION]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -1150,3 +1149,72 @@ def test_account_deletion_migration_adds_column_and_partial_index(
     )
     assert upgraded["unique"] == downgraded["unique"]
     assert upgraded["unique"] == "UNIQUE (provider, provider_subject)"
+
+
+async def account_purge_columns(database_url: str) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            columns = (
+                await connection.execute(
+                    text(
+                        "SELECT column_name, data_type, is_nullable "
+                        "FROM information_schema.columns "
+                        "WHERE table_name = 'account_purges' "
+                        "ORDER BY ordinal_position"
+                    )
+                )
+            ).all()
+            constraints = (
+                await connection.execute(
+                    text(
+                        "SELECT conname, contype::text FROM pg_constraint "
+                        "WHERE conrelid = 'account_purges'::regclass "
+                        "AND contype <> 'n'"
+                    )
+                )
+            ).all()
+    finally:
+        await engine.dispose()
+    return {
+        "columns": [tuple(column) for column in columns],
+        "constraints": [tuple(constraint) for constraint in constraints],
+    }
+
+
+def test_account_purge_migration_creates_the_purge_record_without_foreign_key(
+    integration_database_url: str,
+) -> None:
+    config = alembic_config(integration_database_url)
+    try:
+        command.downgrade(config, ACCOUNT_DELETION_REVISION)
+        downgraded = asyncio.run(
+            table_exists(integration_database_url, "account_purges")
+        )
+        command.upgrade(config, ACCOUNT_PURGE_REVISION)
+        upgraded = asyncio.run(account_purge_columns(integration_database_url))
+    finally:
+        command.upgrade(config, "head")
+
+    assert downgraded is False
+    assert upgraded["columns"] == [
+        ("account_id", "uuid", "NO"),
+        ("requested_at", "timestamp with time zone", "NO"),
+        ("started_at", "timestamp with time zone", "NO"),
+        ("finished_at", "timestamp with time zone", "YES"),
+    ]
+    # Only the primary key: the row outlives the account row.
+    assert upgraded["constraints"] == [("account_purges_pkey", "p")]
+
+
+async def table_exists(database_url: str, table: str) -> bool:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            return bool(
+                await connection.scalar(
+                    text("SELECT to_regclass(:table) IS NOT NULL"), {"table": table}
+                )
+            )
+    finally:
+        await engine.dispose()

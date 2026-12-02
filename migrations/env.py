@@ -15,12 +15,14 @@ from mosemo.labels import bootstrap as labels_bootstrap
 from mosemo.observation import bootstrap as observation_bootstrap
 from mosemo.platform.database.config import get_database_settings
 from mosemo.platform.database.persistence import ORM_METADATA
+from mosemo.retention import bootstrap as retention_bootstrap
 
 identity_bootstrap.map_tables()
 labels_bootstrap.map_tables()
 observation_bootstrap.map_tables()
 labeling_bootstrap.map_tables()
 analytics_bootstrap.map_tables()
+retention_bootstrap.map_tables()
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

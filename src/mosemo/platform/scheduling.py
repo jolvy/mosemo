@@ -8,11 +8,12 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from time import perf_counter
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.base import BaseTrigger
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from apscheduler.util import undefined
 
@@ -23,10 +24,12 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Schedule:
-    """When a job runs, without APScheduler types; build it with `every`."""
+    """When a job runs, without APScheduler types; build it with `every` or
+    `daily_at`. Exactly one of `interval` and `time_of_day` is set."""
 
-    interval: timedelta
+    interval: timedelta | None = None
     run_on_start: bool = False
+    time_of_day: time | None = None
 
 
 def every(interval: timedelta, *, run_on_start: bool = False) -> Schedule:
@@ -37,9 +40,24 @@ def every(interval: timedelta, *, run_on_start: bool = False) -> Schedule:
     return Schedule(interval, run_on_start=run_on_start)
 
 
+def daily_at(time_of_day: time, *, run_on_start: bool = False) -> Schedule:
+    """Run once a day at `time_of_day` in UTC (a naive time)."""
+
+    if time_of_day.tzinfo is not None:
+        raise ValueError("daily schedule time must be a naive UTC time")
+    return Schedule(run_on_start=run_on_start, time_of_day=time_of_day)
+
+
 def _trigger(schedule: Schedule) -> BaseTrigger:
     # ADR 0010: create triggers with timezone=UTC. APScheduler 3 triggers
     # default to the host's local timezone, not the scheduler's.
+    if schedule.time_of_day is not None:
+        at = schedule.time_of_day
+        return CronTrigger(
+            hour=at.hour, minute=at.minute, second=at.second, timezone=UTC
+        )
+    if schedule.interval is None:
+        raise ValueError("schedule has neither an interval nor a time of day")
     return IntervalTrigger(seconds=schedule.interval.total_seconds(), timezone=UTC)
 
 

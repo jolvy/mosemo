@@ -41,6 +41,7 @@ COMPOSITE_PK_TABLES = {
 NATURAL_PRIMARY_KEYS = {
     ("activity_records", "event_id"),  # 클라이언트가 만든 식별자
     ("native_auth_codes", "code_digest"),  # 인가 코드 해시인 자연 키
+    ("account_purges", "account_id"),  # 계정당 한 줄, 계정 줄이 사라진 뒤에도 남는다
 }
 ROLE_FOREIGN_KEYS = {"first_event_id"}  # 역할이 붙은 참조
 # 기존 컬럼 이름을 유지하는 FK(Plan #142 FK 유지 원칙, 이슈 #148 사후 정정).

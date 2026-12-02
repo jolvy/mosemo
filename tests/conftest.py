@@ -8,6 +8,7 @@ from mosemo.identity import bootstrap as identity_bootstrap
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.labels import bootstrap as labels_bootstrap
 from mosemo.observation import bootstrap as observation_bootstrap
+from mosemo.retention import bootstrap as retention_bootstrap
 from mosemo.shared.application.events import EventDispatcher
 from tests.support.identity import sign_up_dispatcher
 
@@ -22,6 +23,7 @@ settings.load_profile("mosemo")
 identity_bootstrap.map_tables()
 labels_bootstrap.map_tables()
 observation_bootstrap.map_tables()
+retention_bootstrap.map_tables()
 
 # Container fixtures in tests/integration/conftest.py and tests/e2e/conftest.py
 # and the markers they imply.
