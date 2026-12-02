@@ -2896,6 +2896,172 @@
   "openapi": "3.1.0",
   "paths": {
     "/api/v1/accounts/me": {
+      "delete": {
+        "description": "Bearer 액세스 토큰으로 인증된 Mosemo 계정을 삭제됨으로 표시하고 요청 시각을 기록합니다. 이미 삭제됨인 계정은 401을 반환합니다. 계정 잠금을 3초 안에 얻지 못하면 503과 Retry-After: 1을 반환합니다.",
+        "operationId": "accountsDeleteMe",
+        "responses": {
+          "204": {
+            "description": "삭제 요청을 기록했습니다. 본문은 없습니다."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_INVALID_ACCESS_TOKEN": {
+                    "description": "Bearer 액세스 토큰이 유효하지 않거나 누락되었습니다.",
+                    "summary": "Invalid access token",
+                    "value": {
+                      "error": {
+                        "code": 401,
+                        "details": [],
+                        "message": "Invalid or expired access token",
+                        "status": "AUTH_INVALID_ACCESS_TOKEN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "클라이언트가 사용해야 하는 인증 방식입니다.",
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "REQUEST_ROUTE_NOT_FOUND": {
+                    "description": "요청한 API route를 찾을 수 없습니다.",
+                    "summary": "Route not found",
+                    "value": {
+                      "error": {
+                        "code": 404,
+                        "details": [],
+                        "message": "API route not found",
+                        "status": "REQUEST_ROUTE_NOT_FOUND"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {}
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "REQUEST_METHOD_NOT_ALLOWED": {
+                    "description": "요청 method가 해당 API route에서 허용되지 않습니다.",
+                    "summary": "Method not allowed",
+                    "value": {
+                      "error": {
+                        "code": 405,
+                        "details": [],
+                        "message": "Method not allowed",
+                        "status": "REQUEST_METHOD_NOT_ALLOWED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Method Not Allowed",
+            "headers": {
+              "Allow": {
+                "description": "해당 route에서 허용되는 HTTP method 목록입니다.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_SERVER_ERROR": {
+                    "description": "예상하지 못한 서버 오류가 발생했습니다.",
+                    "summary": "Internal server error",
+                    "value": {
+                      "error": {
+                        "code": 500,
+                        "details": [],
+                        "message": "Internal server error",
+                        "status": "INTERNAL_SERVER_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {}
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_ACCOUNT_BUSY": {
+                    "description": "계정 잠금을 3초 안에 얻지 못했습니다. Retry-After 초 뒤 같은 요청을 재시도합니다.",
+                    "summary": "Account busy",
+                    "value": {
+                      "error": {
+                        "code": 503,
+                        "details": [],
+                        "message": "Account is busy",
+                        "status": "AUTH_ACCOUNT_BUSY"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "같은 요청을 재시도하기 전 대기할 초입니다.",
+                "schema": {
+                  "const": "1",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "현재 계정 삭제 요청",
+        "tags": [
+          "accounts"
+        ]
+      },
       "get": {
         "description": "Bearer 액세스 토큰으로 인증된 Mosemo 계정 정보를 조회합니다.",
         "operationId": "accountsGetMe",

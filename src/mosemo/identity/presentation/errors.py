@@ -10,3 +10,7 @@ class IdentityErrorCode(ApiErrorCode):
         code=400,
         message="Invalid or expired OAuth login context",
     )
+    AUTH_ACCOUNT_BUSY = ErrorSpec(
+        code=503,
+        message="Account is busy",
+    )

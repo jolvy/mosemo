@@ -5,11 +5,13 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     String,
     Table,
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapper
 
@@ -61,7 +63,13 @@ accounts = Table(
         nullable=False,
         server_default=func.now(),
     ),
+    Column("deleted_at", DateTime(timezone=True), nullable=True),
     UniqueConstraint("provider", "provider_subject"),
+    Index(
+        "accounts_deleted_at_idx",
+        "deleted_at",
+        postgresql_where=text("deleted_at IS NOT NULL"),
+    ),
 )
 
 devices = Table(

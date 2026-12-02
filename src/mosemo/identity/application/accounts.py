@@ -6,6 +6,7 @@ from mosemo.identity.domain.accounts import Account
 from mosemo.identity.infrastructure.accounts import AccountRepository
 from mosemo.identity.infrastructure.queries import AccountQuery
 from mosemo.platform.database.transactions import read_snapshot, unit_of_work
+from mosemo.shared.application.clock import Clock
 from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.application.use_case import UseCase
 from mosemo.shared.domain.timezones import Timezone
@@ -47,6 +48,26 @@ class ChangeAccountTimezone(UseCase):
             if account is None:
                 raise AccountNotFoundError
             account.change_timezone(timezone)
+
+
+class RequestAccountDeletion(UseCase):
+    """Mark the account deleted in one transaction under the account lock, so
+    no source write of the account runs at the same time."""
+
+    def __init__(
+        self, *, accounts: AccountRepository, dispatcher: EventDispatcher, clock: Clock
+    ) -> None:
+        self._accounts = accounts
+        self._dispatcher = dispatcher
+        self._clock = clock
+
+    async def execute(self, db_session: AsyncSession, account_id: UUID) -> None:
+        async with unit_of_work(db_session, self._dispatcher):
+            await self._accounts.lock_account(db_session, account_id)
+            account = await self._accounts.find(db_session, account_id)
+            if account is None:
+                raise AccountNotFoundError
+            account.request_deletion(self._clock())
 
 
 class AccountDirectory:
