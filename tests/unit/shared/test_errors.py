@@ -31,6 +31,11 @@ def test_identity_error_codes_keep_their_public_specs() -> None:
             "Invalid or expired OAuth login context",
         ),
         ("AUTH_ACCOUNT_BUSY", 503, "Account is busy"),
+        (
+            "AUTH_ACCOUNT_DELETION_PENDING",
+            403,
+            "Account deletion is in progress",
+        ),
     ]
 
 

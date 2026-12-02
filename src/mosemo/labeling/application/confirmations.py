@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mosemo.identity.public import AccountDirectory
 from mosemo.labeling.application.states import (
     SegmentLabelState,
     find_labelable_segment,
@@ -183,13 +184,16 @@ class ConfirmSegmentLabel(UseCase):
     def __init__(
         self,
         *,
-        confirmations: SegmentConfirmations,
+        accounts: AccountDirectory,
         labels: LabelCatalog,
         timeline: ObservationTimeline,
         dispatcher: EventDispatcher,
         clock: Clock,
     ) -> None:
-        self._confirmations = confirmations
+        self._accounts = accounts
+        self._confirmations = SegmentConfirmations(
+            confirmations=ConfirmationRepository(), proposals=ProposalRepository()
+        )
         self._labels = labels
         self._timeline = timeline
         self._dispatcher = dispatcher
@@ -200,13 +204,15 @@ class ConfirmSegmentLabel(UseCase):
     ) -> SegmentLabelState:
         """Confirm or correct the segment's choice under the account timeline lock.
 
-        Raises `ActivityLabelSegmentNotFoundError`,
+        Raises identity's `AccountNotFoundError` for a missing or deleted account,
+        `ActivityLabelSegmentNotFoundError`,
         `ActivityLabelSegmentNotLabelableError`, `ActivityLabelSegmentChangedError`,
         `ActivityLabelUnavailableError` and observation's `ActivityTimelineBusyError`.
         """
         now = self._clock()
         async with unit_of_work(db_session, self._dispatcher):
             await self._timeline.lock(db_session, account_id)
+            await self._accounts.ensure_active(db_session, account_id)
             segment = await find_labelable_segment(
                 self._timeline,
                 db_session,
@@ -237,13 +243,16 @@ class ConfirmSegmentLabels(UseCase):
     def __init__(
         self,
         *,
-        confirmations: SegmentConfirmations,
+        accounts: AccountDirectory,
         labels: LabelCatalog,
         timeline: ObservationTimeline,
         dispatcher: EventDispatcher,
         clock: Clock,
     ) -> None:
-        self._confirmations = confirmations
+        self._accounts = accounts
+        self._confirmations = SegmentConfirmations(
+            confirmations=ConfirmationRepository(), proposals=ProposalRepository()
+        )
         self._labels = labels
         self._timeline = timeline
         self._dispatcher = dispatcher
@@ -258,13 +267,15 @@ class ConfirmSegmentLabels(UseCase):
     ) -> list[SegmentLabelState]:
         """Apply every selection or none, returning states in request order.
 
-        Raises `BatchLabelConfirmationError` for the first invalid item and
+        Raises identity's `AccountNotFoundError` for a missing or deleted
+        account, `BatchLabelConfirmationError` for the first invalid item and
         observation's `ActivityTimelineBusyError`.
         """
         _reject_duplicate_segments(selections)
         now = self._clock()
         async with unit_of_work(db_session, self._dispatcher):
             await self._timeline.lock(db_session, account_id)
+            await self._accounts.ensure_active(db_session, account_id)
             targets = [
                 await self._validate(
                     db_session,

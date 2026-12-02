@@ -16,6 +16,7 @@ from mosemo.identity.infrastructure.accounts import AccountRepository
 from mosemo.identity.infrastructure.authorization_codes import (
     NativeAuthCodeRepository,
 )
+from mosemo.identity.infrastructure.queries import AccountQuery
 from mosemo.platform.database.transactions import unit_of_work
 from mosemo.shared.application.clock import Clock
 from mosemo.shared.application.events import EventDispatcher
@@ -28,6 +29,10 @@ class OAuthAuthenticationError(Exception):
 
 class InvalidAuthorizationCodeError(Exception):
     pass
+
+
+class AccountDeletionPendingError(Exception):
+    """The authorization code belongs to a deleted account."""
 
 
 type OAuthClientResolver = Callable[[AccountProvider], OAuthClient]
@@ -97,10 +102,12 @@ class ExchangeAuthorizationCode(UseCase):
     def __init__(
         self,
         *,
+        accounts: AccountQuery,
         auth_codes: NativeAuthCodeRepository,
         dispatcher: EventDispatcher,
         clock: Clock,
     ) -> None:
+        self._accounts = accounts
         self._auth_codes = auth_codes
         self._dispatcher = dispatcher
         self._clock = clock
@@ -113,6 +120,9 @@ class ExchangeAuthorizationCode(UseCase):
         code_verifier: str,
         token_service: TokenService,
     ) -> str:
+        """Raises `InvalidAuthorizationCodeError` and, for a deleted account's
+        code, `AccountDeletionPendingError`; the rollback keeps that code.
+        """
         try:
             code_challenge = create_code_challenge(code_verifier)
         except ValueError as exc:
@@ -130,6 +140,10 @@ class ExchangeAuthorizationCode(UseCase):
             if not expired:
                 if not stored.matches(code_challenge):
                     raise InvalidAuthorizationCodeError
+                # The code row cascades with its account, so a missing active
+                # account means a deleted one.
+                if not await self._accounts.exists(db_session, stored.account_id):
+                    raise AccountDeletionPendingError
                 # Issue before deleting: a failure keeps the code for a retry.
                 access_token = token_service.issue_access_token(
                     stored.account_id, now=now

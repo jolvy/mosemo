@@ -5957,7 +5957,7 @@
     },
     "/api/v1/auth/token": {
       "post": {
-        "description": "Kakao 로그인 callback에서 발급한 일회용 인증 코드와 PKCE code verifier를 검증한 뒤 Mosemo 액세스 토큰을 발급합니다.",
+        "description": "Kakao 로그인 callback에서 발급한 일회용 인증 코드와 PKCE code verifier를 검증한 뒤 Mosemo 액세스 토큰을 발급합니다. 인증 코드의 계정이 삭제됨이면 토큰을 발급하지 않고 403을 반환합니다.",
         "operationId": "authExchangeToken",
         "requestBody": {
           "content": {
@@ -6019,6 +6019,31 @@
               }
             },
             "description": "Bad Request",
+            "headers": {}
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_ACCOUNT_DELETION_PENDING": {
+                    "description": "인증 코드의 계정이 삭제됨입니다. 액세스 토큰을 발급하지 않습니다.",
+                    "summary": "Account deletion pending",
+                    "value": {
+                      "error": {
+                        "code": 403,
+                        "details": [],
+                        "message": "Account deletion is in progress",
+                        "status": "AUTH_ACCOUNT_DELETION_PENDING"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
             "headers": {}
           },
           "404": {

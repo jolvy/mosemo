@@ -20,7 +20,7 @@ class ListLabels(UseCase):
         Raises identity's `AccountNotFoundError` when the account does not exist.
         """
         async with read_snapshot(db_session):
-            await self._accounts.ensure_exists(db_session, account_id)
+            await self._accounts.ensure_active(db_session, account_id)
             return await self._labels.list_owned(db_session, account_id)
 
 

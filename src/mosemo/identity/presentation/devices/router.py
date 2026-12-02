@@ -3,10 +3,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, status
 
+from mosemo.identity.application.accounts import AccountNotFoundError
 from mosemo.identity.application.devices import RegisterDevice
 from mosemo.identity.presentation.dependencies import SessionDep
 from mosemo.identity.presentation.devices.schemas import DeviceCreateResponse
-from mosemo.shared.errors import CommonErrorCode
+from mosemo.shared.errors import ApiException, CommonErrorCode
 from mosemo.shared.openapi import api_error_responses
 from mosemo.shared.presentation.current_account import CurrentAccountDep
 
@@ -47,11 +48,14 @@ def create_router(*, register_device: RegisterDevice) -> APIRouter:
         *,
         current_account: CurrentAccountDep,
     ) -> DeviceCreateResponse:
-        device_id = await register_device.execute(
-            db_session,
-            account_id=current_account.account_id,
-            idempotency_key=idempotency_key,
-        )
+        try:
+            device_id = await register_device.execute(
+                db_session,
+                account_id=current_account.account_id,
+                idempotency_key=idempotency_key,
+            )
+        except AccountNotFoundError as exc:
+            raise ApiException(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN) from exc
         return DeviceCreateResponse(id=device_id)
 
     return router

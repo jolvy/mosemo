@@ -14,7 +14,11 @@ from mosemo.analytics.infrastructure.tables import analytics_daily_markers
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.routes import v1_api_router
 from mosemo.entrypoints.consumer.activity_batches import register_analytics_handlers
-from mosemo.identity.bootstrap import IdentityConfig, create_device_directory
+from mosemo.identity.bootstrap import (
+    IdentityConfig,
+    create_account_directory,
+    create_device_directory,
+)
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
 from mosemo.labels.bootstrap import create_label_catalog
@@ -180,6 +184,7 @@ async def test_consumer_batch_and_completion_take_the_account_lock_first(
         devices=create_device_directory(), dispatcher=dispatcher, clock=utc_now
     )
     complete = CompleteFocusSession(
+        accounts=create_account_directory(),
         focus_sessions=FocusSessionRepository(),
         activity_records=ActivityRecordRepository(),
         labels=create_label_catalog(),

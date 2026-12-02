@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from mosemo.identity.application.devices import RegisterDevice
+from mosemo.identity.bootstrap import create_account_directory
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.infrastructure.devices import DeviceRepository
 from mosemo.identity.infrastructure.tables import devices
@@ -35,7 +36,11 @@ async def test_device_create_is_idempotent_within_account(
     first_account_id = first_account.id
     second_account_id = second_account.id
     await integration_session.commit()
-    service = RegisterDevice(devices=DeviceRepository(), dispatcher=EventDispatcher())
+    service = RegisterDevice(
+        accounts=create_account_directory(),
+        devices=DeviceRepository(),
+        dispatcher=EventDispatcher(),
+    )
     shared_key = uuid4()
 
     first = await service.execute(
@@ -93,7 +98,9 @@ async def test_concurrent_device_create_retries_return_one_id(
         async def register():
             async with session_factory() as session:
                 return await RegisterDevice(
-                    devices=DeviceRepository(), dispatcher=EventDispatcher()
+                    accounts=create_account_directory(),
+                    devices=DeviceRepository(),
+                    dispatcher=EventDispatcher(),
                 ).execute(
                     session,
                     account_id=account_id,

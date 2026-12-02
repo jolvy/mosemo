@@ -25,6 +25,7 @@ from mosemo.identity.infrastructure.authorization_codes import (
     NativeAuthCodeRepository,
 )
 from mosemo.identity.infrastructure.kakao_client import KakaoClient
+from mosemo.identity.infrastructure.queries import AccountQuery
 from mosemo.identity.infrastructure.tables import accounts as account_table
 from mosemo.labels.domain.labels import Label, default_labels
 from mosemo.labels.infrastructure.tables import labels as label_table
@@ -64,7 +65,10 @@ class SignIn:
             ),
         )
         self._exchange = ExchangeAuthorizationCode(
-            auth_codes=auth_codes, dispatcher=dispatcher, clock=clock
+            accounts=AccountQuery(),
+            auth_codes=auth_codes,
+            dispatcher=dispatcher,
+            clock=clock,
         )
 
     async def login(

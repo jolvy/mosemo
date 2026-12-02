@@ -73,6 +73,17 @@ def acceptance_window_errors() -> Iterator[None]:
         ) from exc
 
 
+@contextmanager
+def batch_errors() -> Iterator[None]:
+    """Reject a missing or deleted account's batch as an invalid token, and
+    report records outside the acceptance window."""
+    try:
+        with acceptance_window_errors():
+            yield
+    except AccountNotFoundError as exc:
+        raise ApiException(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN) from exc
+
+
 def create_router(
     *,
     accept_activity_batch: AcceptActivityBatch,
@@ -119,7 +130,7 @@ def create_router(
         db_session: SessionDep,
     ) -> ActivityBatchResponse:
         try:
-            with acceptance_window_errors():
+            with batch_errors():
                 await accept_activity_batch.execute(
                     db_session,
                     account_id=current_account.account_id,
@@ -174,7 +185,7 @@ def create_router(
         db_session: SessionDep,
     ) -> ActivityBatchProcessedResponse:
         try:
-            with acceptance_window_errors():
+            with batch_errors():
                 results = await process_legacy_activity_batch.execute(
                     db_session,
                     account_id=current_account.account_id,

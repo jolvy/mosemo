@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mosemo.identity.public import DeviceDirectory
+from mosemo.identity.public import AccountDirectory, DeviceDirectory
 from mosemo.observation.application.focus_sessions import FocusSessionLinks
 from mosemo.observation.application.ports import (
     ActivityBatchPublisher,
@@ -446,12 +446,14 @@ class ProcessLegacyActivityBatch(UseCase):
     def __init__(
         self,
         *,
+        accounts: AccountDirectory,
         devices: DeviceDirectory,
         dispatcher: EventDispatcher,
         clock: Clock,
         acceptance_clock: Clock,
     ) -> None:
         self._processor = ActivityBatchProcessor(clock=clock, devices=devices)
+        self._accounts = accounts
         self._devices = devices
         self._dispatcher = dispatcher
         self._acceptance_clock = acceptance_clock
@@ -462,12 +464,14 @@ class ProcessLegacyActivityBatch(UseCase):
     ) -> list[dict[str, str]]:
         """Process the batch under the account timeline lock.
 
-        Raises `ActivityRecordOutsideAcceptanceWindowError` before taking the
-        lock, `ActivityTimelineBusyError` and `TerminalBatchError`.
+        Raises identity's `AccountNotFoundError` for a missing or deleted
+        account and `ActivityRecordOutsideAcceptanceWindowError` before taking
+        the lock, `ActivityTimelineBusyError` and `TerminalBatchError`.
         """
         accepted_at = self._acceptance_clock()
         async with unit_of_work(db_session, self._dispatcher):
             # A rejected batch must not wait for the timeline lock.
+            await self._accounts.ensure_active(db_session, account_id)
             owned = await self._devices.find_owned(
                 db_session, account_id=account_id, device_id=batch.device_id
             )
@@ -486,7 +490,14 @@ class ProcessLegacyActivityBatch(UseCase):
 class AcceptActivityBatch(UseCase):
     """Hands a batch of an owned device to delivery without processing it."""
 
-    def __init__(self, *, devices: DeviceDirectory, acceptance_clock: Clock) -> None:
+    def __init__(
+        self,
+        *,
+        accounts: AccountDirectory,
+        devices: DeviceDirectory,
+        acceptance_clock: Clock,
+    ) -> None:
+        self._accounts = accounts
         self._devices = devices
         self._acceptance_clock = acceptance_clock
 
@@ -499,13 +510,15 @@ class AcceptActivityBatch(UseCase):
         batch: B,
         publisher: ActivityBatchPublisher[B] | None,
     ) -> None:
-        """Raise `ActivityDeviceNotFoundError` for a device the account does not
+        """Raise identity's `AccountNotFoundError` for a missing or deleted
+        account, `ActivityDeviceNotFoundError` for a device the account does not
         own, `ActivityRecordOutsideAcceptanceWindowError` when any record of
         `summary` was observed outside the acceptance window, and
         `ActivityDeliveryUnavailableError` when delivery is not confirmed.
         """
         accepted_at = self._acceptance_clock()
         async with read_snapshot(db_session):
+            await self._accounts.ensure_active(db_session, account_id)
             owned = await self._devices.find_owned(
                 db_session, account_id=account_id, device_id=summary.device_id
             )

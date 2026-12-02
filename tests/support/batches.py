@@ -113,13 +113,15 @@ def make_app(api_config: ApiConfig, *, acceptance_clock: Clock | None = None):
     acceptance_clock = acceptance_clock or FakeClock(FIXED_ACCEPTED_AT)
     identity_config = api_config.identity()
     api = FastAPI()
+    accounts = AsyncMock()
     devices = AsyncMock()
     api.include_router(
         create_router(
             accept_activity_batch=AcceptActivityBatch(
-                devices=devices, acceptance_clock=acceptance_clock
+                accounts=accounts, devices=devices, acceptance_clock=acceptance_clock
             ),
             process_legacy_activity_batch=ProcessLegacyActivityBatch(
+                accounts=accounts,
                 devices=devices,
                 dispatcher=EventDispatcher(),
                 clock=utc_now,

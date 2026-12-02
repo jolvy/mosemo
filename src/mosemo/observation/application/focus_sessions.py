@@ -67,10 +67,12 @@ class StartFocusSession(UseCase):
     def __init__(
         self,
         *,
+        accounts: AccountDirectory,
         focus_sessions: FocusSessionRepository,
         devices: DeviceDirectory,
         dispatcher: EventDispatcher,
     ) -> None:
+        self._accounts = accounts
         self._focus_sessions = focus_sessions
         self._devices = devices
         self._dispatcher = dispatcher
@@ -80,10 +82,12 @@ class StartFocusSession(UseCase):
     ) -> FocusSession:
         """Start the session once; a retry with the same start returns it.
 
-        Raises `ActivityDeviceNotFoundError` for a device the account does not
+        Raises identity's `AccountNotFoundError` for a missing or deleted
+        account, `ActivityDeviceNotFoundError` for a device the account does not
         own and `FocusSessionConflictError` for the same ID with another start.
         """
         async with unit_of_work(db_session, self._dispatcher):
+            await self._accounts.ensure_active(db_session, focus_session.account_id)
             owned = await self._devices.find_owned(
                 db_session,
                 account_id=focus_session.account_id,
@@ -106,11 +110,13 @@ class CompleteFocusSession(UseCase):
     def __init__(
         self,
         *,
+        accounts: AccountDirectory,
         focus_sessions: FocusSessionRepository,
         activity_records: ActivityRecordRepository,
         labels: LabelCatalog,
         dispatcher: EventDispatcher,
     ) -> None:
+        self._accounts = accounts
         self._focus_sessions = focus_sessions
         self._activity_records = activity_records
         self._segments = TimelineSegmentRepository()
@@ -127,7 +133,8 @@ class CompleteFocusSession(UseCase):
     ) -> FocusSession:
         """Record the completion once; an identical retry returns the session.
 
-        Raises `FocusSessionNotFoundError`, `FocusSessionLabelNotAvailableError`,
+        Raises identity's `AccountNotFoundError` for a missing or deleted
+        account, `FocusSessionNotFoundError`, `FocusSessionLabelNotAvailableError`,
         and the session's `FocusSessionConflictError`/`FocusSessionInvalidTimeError`.
         The first completion logs the work gap and the dropped zero-length pauses.
         Raises `ActivityTimelineBusyError` when the account timeline lock is not
@@ -140,6 +147,7 @@ class CompleteFocusSession(UseCase):
             # recording path (single, legacy and Consumer) uses, so none can
             # deadlock.
             await self._segments.lock_timeline(db_session, account_id)
+            await self._accounts.ensure_active(db_session, account_id)
             stored = await self._focus_sessions.find_owned(
                 db_session, account_id=account_id, focus_session_id=focus_session_id
             )

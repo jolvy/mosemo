@@ -55,6 +55,7 @@ def make_app(
     app.include_router(
         create_router(
             accept_activity_batch=AcceptActivityBatch(
+                accounts=AsyncMock(),
                 devices=app.state.devices,
                 acceptance_clock=acceptance_clock or FakeClock(ACCEPTED_AT),
             ),

@@ -140,6 +140,7 @@ async def test_api6_source_requests_succeed_while_the_batch_fails(
     assert (await world.run(failing)).failures["compute"] == 1
     world.clock.advance(MINUTE)
     record = RecordActivity(
+        accounts=create_account_directory(),
         devices=create_device_directory(),
         dispatcher=world.dispatcher,
         clock=world.clock,

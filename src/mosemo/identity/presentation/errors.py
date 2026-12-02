@@ -14,3 +14,7 @@ class IdentityErrorCode(ApiErrorCode):
         code=503,
         message="Account is busy",
     )
+    AUTH_ACCOUNT_DELETION_PENDING = ErrorSpec(
+        code=403,
+        message="Account deletion is in progress",
+    )

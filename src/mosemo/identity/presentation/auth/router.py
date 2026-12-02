@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from mosemo.identity.application.ports import OAuthClient
 from mosemo.identity.application.sign_in import (
+    AccountDeletionPendingError,
     ExchangeAuthorizationCode,
     InvalidAuthorizationCodeError,
     LogIn,
@@ -197,6 +198,7 @@ TOKEN_RESPONSES = {
     },
     **api_error_responses(
         IdentityErrorCode.AUTH_INVALID_AUTHORIZATION_CODE,
+        IdentityErrorCode.AUTH_ACCOUNT_DELETION_PENDING,
         CommonErrorCode.INVALID_ARGUMENT,
     ),
 }
@@ -412,7 +414,8 @@ def create_token_router(
         summary="액세스 토큰 발급",
         description=(
             "Kakao 로그인 callback에서 발급한 일회용 인증 코드와 "
-            "PKCE code verifier를 검증한 뒤 Mosemo 액세스 토큰을 발급합니다."
+            "PKCE code verifier를 검증한 뒤 Mosemo 액세스 토큰을 발급합니다. "
+            "인증 코드의 계정이 삭제됨이면 토큰을 발급하지 않고 403을 반환합니다."
         ),
         response_description="Mosemo Bearer 액세스 토큰입니다.",
         responses=TOKEN_RESPONSES,
@@ -434,6 +437,8 @@ def create_token_router(
             raise ApiException(
                 IdentityErrorCode.AUTH_INVALID_AUTHORIZATION_CODE
             ) from exc
+        except AccountDeletionPendingError as exc:
+            raise ApiException(IdentityErrorCode.AUTH_ACCOUNT_DELETION_PENDING) from exc
 
         _prevent_caching(response)
         return TokenResponse(
