@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d2abfcfdd1c349aa64325ce053f45c66d638814c3796ae2218a5da64f5c4fd76",
+  "pageVersion": "sha256:a1e497c34f8ccfbc2cb91de66e2e36f379c05426f15f67eab821ace89dd6e79a",
   "claims": [
     {
       "id": "claim_a8566894407046f1b480ac28882ee551",
@@ -345,10 +345,20 @@
           "version": "repo-lines-v1:sha256:8596fd8689f2275ed5f7318a464c8500e9781436cf02778c966eac731187d966:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWVmMWNkZDBmNTc0MzNjZTUwNzc5MDcyMmUyZjUxZDk3MzU2Y2JmZmE3YjI0ZGQ3Y2ExMzQ0ODMyZDRlNTI0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJhYjA5MGJjZDE2MjBmYTYyZWFlZTE1N2E3NGZjYTYzNWFhMjllMTJjYmZmZDYxOGI1NzkyZDg3YmMwM2EzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU1NDU3ZmNmMzZiZGQ1NGU0NTc3N2FmMzZjMjg0ODI1NjAzOTI2ZGE4MmIyZmE2ZjI5MjY5ZDRjNGEyODE4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_239df406f31244448a7b01916a19bfa0",
+      "statement": "ADR 0017은 계정 삭제 job을 retention BC에 두고 삭제는 여러 트랜잭션에 걸쳐 진행하며 중단 시 다음 실행이 처음 단계부터 다시 하기로 결정했다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L58-L76",
+          "version": "repo-lines-v1:sha256:0744d3e1dd329ac95a47f971f093de45f33f39d74a0a70e97e424d884eb58eed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZTQzNmQyYmFiZDYzOGFkZTg2NzkxZTE2MmU3ZGU1YTZiMWIzMTI4YzZhZTllZDkzNTA0ZmJmM2M1M2RjOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiM2YwNjI4MGM2NzhmMTI1YzRhZTdmNjhjMmYwODliMmQyYjhiNDEzNDUzZDViYjEwMzAyMTdjNjUxNWYwMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMzRmZDIwN2JhMDFkNmUxM2M0NzEzNjdlZTAxM2E2ZmFkNWRhN2NkOTExZmIyZTI2NTNjOWY0NDk2N2RjYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwOTU4ZWZlZjIyMDM4YWFkNTQ5ZmE1YjY2NWFlOGU1M2FlNjVhMWViMGY2NWUxZWQ3MTRhNWVjYmY1ODk0ZTIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T09:13:50.401Z"
+    "at": "2026-12-02T13:16:11.317Z"
   }
 }

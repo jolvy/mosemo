@@ -5,7 +5,7 @@ description: 처음 보는 사람을 위한 Mosemo 서버 온보딩과 위키 �
 tags: [onboarding, quickstart, setup, wiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T08:56:05.513Z
+    at: 2026-12-02T13:16:11.317Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
@@ -17,7 +17,7 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-11-28T08:56:05.513Z" }
+generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
 ---
 
 # Mosemo 서버 빠른 시작
@@ -94,7 +94,7 @@ git diff --cached --check
 | --- | --- |
 | BC·계층·진입점과 import 경계 | [현재 구조](architecture/current-structure.md) |
 | 저장·트랜잭션·이벤트·Kafka·배치 job | [영속성·메시징·배치 실행](architecture/persistence-and-messaging.md) |
-| 지금 유효한 ADR과 대체 관계 | [유효한 결정](decisions/active-decisions.md) |
+| 지금 유효한 ADR과 대체 관계(계정 삭제의 retention BC 결정 ADR 0017 포함) | [유효한 결정](decisions/active-decisions.md) |
 | 지금 유효한 PRD(기획)와 status 규칙 | [유효한 기획](decisions/active-prds.md) |
 | 기능 범위·API·도메인 용어 | [제품 기능과 도메인 용어](domain/product-overview.md) |
 | 테스트 분류·마커·검증·CI | [테스트와 검증](development/testing-and-verification.md) |

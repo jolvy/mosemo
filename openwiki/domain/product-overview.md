@@ -5,7 +5,7 @@ description: PRD·요구사항·용어집으로 본 Mosemo 서버의 기능 범�
 tags: [domain, prd, glossary, api]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T12:16:52.428Z
+    at: 2026-12-02T13:16:11.317Z
 sources:
   - id: openwiki-source-8e9d01622c02cac4ba03a4c8
     resource: repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/mosemo/identity/application/accounts.py
   - id: openwiki-source-4cd5f40751206be23fa2ad3f
     resource: repo://src/mosemo/observation/presentation/focus_sessions/schemas.py
-generated: { by: "claude-code", at: "2026-11-17T16:42:07.914Z" }
+generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
 ---
 
 # 제품 기능과 도메인 용어
@@ -51,6 +51,7 @@ BC 사이 의존과 패키지 구조는 [현재 구조](../architecture/current-
 
 - **Device**: 한 계정에 귀속되어 서버에 등록된 하나의 앱 설치. 재설치로 등록 상태를 잃으면 새 Device로 취급하며 서버 식별자는 `deviceId`다. "Device Registration"이라고 부르지 않는다([ADR 0003](../../docs/adr/0003-devices-own-device-identity.md)).
 - **계정 시간대**: 날짜별 관찰 타임라인의 하루 경계를 정하는 계정의 IANA 시간대.
+- **삭제됨 계정**: 사용자가 삭제를 요청해 로그인·조회·쓰기가 모두 거절되는 계정. 데이터는 삭제 job의 다음 실행이 지우며 삭제 요청은 취소할 수 없다. "탈퇴 대기 계정"·"비활성 계정"·"휴면 계정"이라고 부르지 않는다([용어집](../../docs/ubiquitous-language.md), [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)).
 
 ### 활동 관찰(사실)
 

@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T09:13:50.401Z
+    at: 2026-12-02T13:16:11.317Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -45,7 +45,9 @@ sources:
     resource: repo://tests/unit/harness/test_tests_layout.py
   - id: openwiki-source-3a7152c9aed17d92a34fc06a
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
-generated: { by: "claude-code", at: "2026-11-30T09:13:50.401Z" }
+  - id: openwiki-source-67f0623956fc50d4eb33a7e8
+    resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
+generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
 ---
 
 # 테스트와 검증
@@ -65,7 +67,7 @@ generated: { by: "claude-code", at: "2026-11-30T09:13:50.401Z" }
 - 고정된 과거 시각의 원본을 보내는 테스트는 `tests/support/acceptance.py`의 `acceptance_clock` fixture를 요청해 수락 시각만 바꾼다(`now` 설정). 요청하지 않은 테스트는 실제 시계를 쓰며, legacy 투영 시계는 바뀌지 않는다.
 - 공유 테스트 코드는 `tests/support/`에 둔다.
 - 구조 규칙은 `tests/unit/harness/test_tests_layout.py`가 강제한다.
-- 활동 분석의 독립 참조 구현은 `tests/support/analytics_reference/`에 있고 `tests/unit/support/analytics_reference/`가 검증한다. `tools/analytics_protocol_models/`는 `tests/unit/tools/`가 검증한다. 자세한 내용은 [활동 분석](../domain/activity-analytics.md)을 본다.
+- 활동 분석의 독립 참조 구현은 `tests/support/analytics_reference/`에 있고 `tests/unit/support/analytics_reference/`가 검증한다. `tools/analytics_protocol_models/`는 `tests/unit/tools/`가 검증한다. `tests/unit/support/analytics_reference/test_acceptance.py`의 `OUT_OF_SCOPE` 집합은 참조 구현 범위 밖의 인수 조건 ID를 담으며, 계정 삭제 API 인수 조건 AC-8037~AC-8040이 AC-8034~AC-8036과 함께 들어 있다. 자세한 내용은 [활동 분석](../domain/activity-analytics.md)을 본다.
 
 ## Docker가 필요한 테스트 마커
 

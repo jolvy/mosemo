@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:60cda31f2371467fe37909e503312bf8849aa3fce7e2b115d4a94e33f554b148",
+  "pageVersion": "sha256:19fd6cfdba773ec8ab649ac51f5bd8dd734872d94429aee517dde5fb96259db9",
   "claims": [
     {
       "id": "claim_93af9bd871914769b8fa49b637ad6f5f",
@@ -75,7 +75,7 @@
       "statement": "ADR 0011은 ADR 0010의 batch_jobs 패키지와 실행 모듈 경로를 부분 대체하고, job 정의와 실행 방식 분리·단일 프로세스·misfire 정책은 ADR 0010을 따른다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L266-L273",
+          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L269-L276",
           "version": "repo-lines-v1:sha256:087df8264c1d43d5fa88c177b1f2c2bef807a67d66f326c7d70f883608f70275:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc5ODI2NzQzMjcxMjg5MDA1MzkxMGUzMTMyZTZkZDRmNjAwMzM1YWI0NmFjYmUxYWVjODVmZjIzMDViMWNjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ1NzRiMjZkNjVhOGVhNDY0OGRiZmUwYThjN2UzN2RmYTdhNzlkMzE5NDZhYzhhYzM4YjYzOGZkMGI2NzZlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODIxZGM3YjVkYjMwYWE5MDM0OTRkNDg1MjAxNTk4N2JlZTZmN2UzNjVkZGY0OTUwMjc3ZWU4OTYzZWI2NGIwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmU5NGE0MmRhZjZlNmVjNzJiZjViODA2NDYwMWUwZTk3NjA5ODc1NjAwNDEyZjkxOTQyNGRmZjcyZmQ5N2Y2NiJ9"
         }
       ]
@@ -113,7 +113,7 @@
           "version": "repo-lines-v1:sha256:67d18f6e1dfe6a46e7e728f1eeddd5d2f53021eece60da52a9d3b176e5afc618:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmQ0NDkyZGU4ZTkyYTg4YzIwYTkzMjM4ZTUwYTkzNTNiYTJjMTQ4ZjIyNGQ5MTM5YzMyMTQ4OWU2MDIzZTg0MyJ9"
         },
         {
-          "resource": "repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md#L196-L199",
+          "resource": "repo://docs/adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md#L200-L203",
           "version": "repo-lines-v1:sha256:3f8eaf4f64a450d5933916b11d84d48c92657263f389f8598f92d7bfa9acfd3b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFkNTQ0ODE5MzcwNmE3YzFjYmZkOTMyNTQyNWQzN2FiOGJkMDYxMzRmMDFiZTllMjU4NTRmZDZkMGNiODlkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZlZjBlODg3NDA2NmY4OWNjNDE2MjJiODY2MmJjNzBhZmE5YmZhY2ExNDAyZTYyMzg4OWVhNjJlZWU3ZDNkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODFlZjU5YWU0MzMwZDhiOGZmMDNlYTgzODM4MmRkMmViMjBiMzg0NDhmNjFlYzc2NzhkNjA3NmZkY2Y2NDUxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzFiYmZlZWFjOWQzMGVkOWE5N2YyNGRjZDU3YmJhMmEwNzE2MGNhMzE0NDZlMjFiOTk2Njg1MTk0NzFiZDE5ZCJ9"
         }
       ]
@@ -175,10 +175,24 @@
           "version": "repo-lines-v1:sha256:53de6ec84b7c1485720205a9c50a16480832c274cfe99b6af42428c82e39b313:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTEyZTdkYWM1ZWM3OTE2NjczNDZlYzZlZDZmYWI5NWY5MjBkNWFkMzM2NTIxOThhM2FhYmUxYTM2MWY2YmY2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJmYjA3Y2E1ZmE3YWFlYjRjNjBlMGVhYmYwODQ5YzM4ZWQ5M2IxZGM5ZDU1NDY0N2NhZWI0YzA4ZjZmYjUwYiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_042388618da3474ab142f5102598e0d7",
+      "statement": "ADR 0017은 status accepted이며 ADR 0011과 ADR 0016을 부분 대체한다. 0011에는 retention BC를 더하고, 0016에는 계정 삭제 배치 위치와 삭제됨 계정 표시 삭제 예외를 더한다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L1-L5",
+          "version": "repo-lines-v1:sha256:a674afcd7e45cc803e36a80f9d77633c95714dfc5631811a4daa2a3ce5f5d78e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhlYWY3MjVmZjM3ZjU1NTAzYjU4YTdlZGJmZWVhMDJmN2ExOTM2ZjM5M2UzNWIwMjFjYzJmYmIwODcyZjJkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJmYjA3Y2E1ZmE3YWFlYjRjNjBlMGVhYmYwODQ5YzM4ZWQ5M2IxZGM5ZDU1NDY0N2NhZWI0YzA4ZjZmYjUwYiJ9"
+        },
+        {
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L72-L86",
+          "version": "repo-lines-v1:sha256:a67f0ae877e6b8b1001008caee6ad8ffc23df2f5b9e69f24736f5de00947cd96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMTllZGVhMmUzNDhkYzMxYzRhYmRkZDI3YjRjODc4MGRlNDc4MTc0ZTViMDEyMWUyZGYxYjEwYmNkODcxM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1Mjc0Mzg2YmJlZDFmODIwMjQ3ZDZiNjUwMTk2NzQzMzdlMTI0MzlmNDRiMDFiN2IxNDRkYTliYjhhNWZjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNzIxZDBhYmNkZjVlNDQ2M2Y1MTkxMGQyZjRkZGUyZGRiYmU3OWNmMjk3NDIzNzQ3MzE3N2IwY2ZmNTk0YmMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T09:13:50.401Z"
+    "at": "2026-12-02T13:16:11.317Z"
   }
 }

@@ -5,12 +5,14 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T08:56:05.513Z
+    at: 2026-12-02T13:16:11.317Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
   - id: openwiki-source-92b226f1fc2791fa3f0e90f2
     resource: repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md
+  - id: openwiki-source-25b125fb2afb2eea7aaaf3a1
+    resource: repo://docs/adr/0017-delete-account-data-in-a-retention-context.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
   - id: openwiki-source-375e44f7a4a0439d8ae64119
@@ -25,7 +27,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/routes.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-11-28T08:56:05.513Z" }
+generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
 ---
 
 # 현재 구조
@@ -59,6 +61,10 @@ graph LR
 - 왼쪽 BC만 오른쪽 BC를 import한다(건너뛴 import 허용). 상류 BC가 하류의 변경을 알아야 하면 import하지 않고 도메인 이벤트로 알린다([ADR 0012](../../docs/adr/0012-notify-cross-context-changes-with-in-process-domain-events.md)).
 - 다른 BC 코드는 그 BC의 `public.py`로만 쓴다. 다른 BC의 테이블은 조회·조인하지 않고, 여러 BC 데이터가 필요하면 애플리케이션에서 조립한다.
 - `pyproject.toml`의 `bounded contexts: analytics > labeling > observation > labels > identity` `layers` 계약이 이 방향을 강제한다.
+
+## 결정됐지만 아직 코드에 없는 retention BC
+
+[ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)은 계정 데이터 삭제를 맡을 새 BC `retention`을 analytics 위에 두기로 했고, [ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)을 부분 대체한다. 이 페이지를 만든 시점에 `src/mosemo/`에는 `retention` 패키지와 import 계약이 아직 없다. 위 의존 방향과 import 계약은 구현이 들어오면 `retention → analytics → labeling → observation → labels → identity`로 바뀐다. 삭제 순서는 retention이 알고, 각 BC는 "이 계정의 내 표에서 한 묶음을 지운다"는 공개 협력자만 `public.py`로 내놓는다.
 
 ## analytics BC의 조립
 
