@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mosemo.identity.public import AccountDirectory
 from mosemo.labeling.domain.confirmations import (
     ActivityLabelConfirmation,
     ActivityLabelSegmentNotFoundError,
@@ -100,11 +101,13 @@ class GetSegmentLabelState(UseCase):
     def __init__(
         self,
         *,
+        accounts: AccountDirectory,
         confirmations: ConfirmationRepository,
         proposals: ProposalRepository,
         timeline: ObservationTimeline,
         clock: Clock,
     ) -> None:
+        self._accounts = accounts
         self._confirmations = confirmations
         self._proposals = proposals
         self._timeline = timeline
@@ -113,10 +116,12 @@ class GetSegmentLabelState(UseCase):
     async def execute(
         self, db_session: AsyncSession, *, account_id: UUID, segment_id: UUID
     ) -> SegmentLabelState:
-        """Raises `ActivityLabelSegmentNotFoundError` or
+        """Raises identity's `AccountNotFoundError` for a missing or deleted
+        account, `ActivityLabelSegmentNotFoundError` or
         `ActivityLabelSegmentNotLabelableError`."""
         now = self._clock()
         async with read_snapshot(db_session):
+            await self._accounts.ensure_active(db_session, account_id)
             segment = await find_labelable_segment(
                 self._timeline,
                 db_session,

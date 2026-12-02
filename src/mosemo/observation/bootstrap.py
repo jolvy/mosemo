@@ -106,27 +106,32 @@ class Observation:
         focus_sessions = FocusSessionRepository()
         self.observation_timeline = create_observation_timeline()
         self.record_activity = RecordActivity(
-            devices=devices, dispatcher=dispatcher, clock=clock
+            accounts=accounts, devices=devices, dispatcher=dispatcher, clock=clock
         )
         self.get_observation_timeline = GetObservationTimeline(
             timeline=self.observation_timeline, accounts=accounts, clock=clock
         )
         self.accept_activity_batch = AcceptActivityBatch(
-            devices=devices, acceptance_clock=clock
+            accounts=accounts, devices=devices, acceptance_clock=clock
         )
         self.process_activity_batch = create_process_activity_batch(
             devices=devices, dispatcher=dispatcher, clock=clock
         )
         self.process_legacy_activity_batch = ProcessLegacyActivityBatch(
+            accounts=accounts,
             devices=devices,
             dispatcher=dispatcher,
             clock=clock,
             acceptance_clock=clock,
         )
         self.start_focus_session = StartFocusSession(
-            focus_sessions=focus_sessions, devices=devices, dispatcher=dispatcher
+            accounts=accounts,
+            focus_sessions=focus_sessions,
+            devices=devices,
+            dispatcher=dispatcher,
         )
         self.complete_focus_session = CompleteFocusSession(
+            accounts=accounts,
             focus_sessions=focus_sessions,
             activity_records=ActivityRecordRepository(),
             labels=labels,

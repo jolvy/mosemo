@@ -45,7 +45,10 @@ class ActivityService:
     ) -> None:
         self._session = session
         self._record_activity = RecordActivity(
-            devices=devices, dispatcher=EventDispatcher(), clock=clock
+            accounts=accounts,
+            devices=devices,
+            dispatcher=EventDispatcher(),
+            clock=clock,
         )
         self._get_timeline = GetObservationTimeline(
             timeline=create_observation_timeline(), accounts=accounts, clock=clock

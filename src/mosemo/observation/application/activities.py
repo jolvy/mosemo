@@ -36,8 +36,14 @@ from mosemo.shared.domain.timezones import timeline_date_window
 
 class RecordActivity(UseCase):
     def __init__(
-        self, *, devices: DeviceDirectory, dispatcher: EventDispatcher, clock: Clock
+        self,
+        *,
+        accounts: AccountDirectory,
+        devices: DeviceDirectory,
+        dispatcher: EventDispatcher,
+        clock: Clock,
     ) -> None:
+        self._accounts = accounts
         self._records = ActivityRecordRepository()
         self._segments = TimelineSegmentRepository()
         self._focus_sessions = FocusSessionLinks(
@@ -52,7 +58,8 @@ class RecordActivity(UseCase):
     ) -> ActivityRecord:
         """Store one record and project it, or return the identical stored record.
 
-        Raises `ActivityDeviceNotFoundError`, the focus session errors,
+        Raises identity's `AccountNotFoundError` for a missing or deleted
+        account, `ActivityDeviceNotFoundError`, the focus session errors,
         `ActivityEventIdConflictError` for the same event ID with other content,
         and `ActivitySequenceConflictError` for a device sequence taken by
         another event.
@@ -60,6 +67,7 @@ class RecordActivity(UseCase):
         now = self._clock()
         async with unit_of_work(db_session, self._dispatcher):
             await self._segments.lock_timeline(db_session, account_id)
+            await self._accounts.ensure_active(db_session, account_id)
             owned = await self._devices.find_owned(
                 db_session, account_id=account_id, device_id=record.device_id
             )

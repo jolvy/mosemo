@@ -10,7 +10,6 @@ from mosemo.labeling.application.confirmations import (
     ConfirmSegmentLabel,
     ConfirmSegmentLabels,
     LabelConfirmationDirectory,
-    SegmentConfirmations,
 )
 from mosemo.labeling.application.ports import LabelSuggester
 from mosemo.labeling.application.proposals import (
@@ -75,18 +74,15 @@ class Labeling:
         clock: Clock,
     ) -> None:
         confirmations = ConfirmationRepository()
-        segment_confirmations = SegmentConfirmations(
-            confirmations=confirmations, proposals=ProposalRepository()
-        )
         self.confirm_segment_label = ConfirmSegmentLabel(
-            confirmations=segment_confirmations,
+            accounts=accounts,
             labels=labels,
             timeline=timeline,
             dispatcher=dispatcher,
             clock=clock,
         )
         self.confirm_segment_labels = ConfirmSegmentLabels(
-            confirmations=segment_confirmations,
+            accounts=accounts,
             labels=labels,
             timeline=timeline,
             dispatcher=dispatcher,
@@ -100,6 +96,7 @@ class Labeling:
             clock=clock,
         )
         self.get_segment_label_state = GetSegmentLabelState(
+            accounts=accounts,
             confirmations=confirmations,
             proposals=ProposalRepository(),
             timeline=timeline,

@@ -7,7 +7,7 @@ import pytest
 from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mosemo.identity.public import DeviceDirectory
+from mosemo.identity.public import AccountDirectory, DeviceDirectory
 from mosemo.observation.application.activities import RecordActivity
 from mosemo.observation.domain.activities import (
     ActivityDeviceNotFoundError,
@@ -79,6 +79,7 @@ def make_service(monkeypatch: pytest.MonkeyPatch):
         repository.list_account_records.return_value = []
         device_repository = create_autospec(DeviceDirectory, instance=True)
         use_case = RecordActivity(
+            accounts=create_autospec(AccountDirectory, instance=True),
             devices=device_repository,
             dispatcher=EventDispatcher(),
             clock=FakeClock(utc_now()),

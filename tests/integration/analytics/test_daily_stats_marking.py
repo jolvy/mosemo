@@ -172,7 +172,10 @@ async def test_session_start_date_is_marked_again_by_a_correction_in_its_window(
     dispatcher = dispatcher_of("api")
     clock = FakeClock(NOW)
     record = RecordActivity(
-        devices=create_device_directory(), dispatcher=dispatcher, clock=clock
+        accounts=create_account_directory(),
+        devices=create_device_directory(),
+        dispatcher=dispatcher,
+        clock=clock,
     )
     # A closed segment [00:10, 00:20] on 11-02 inside the session window.
     for sequence, observed_at, context in [
@@ -257,7 +260,10 @@ async def test_timeline_change_marks_the_end_date_of_the_activity_before_it(
     account_id, device_id, _ = await seoul_account(session)
     dispatcher = dispatcher_of("api")
     record = RecordActivity(
-        devices=create_device_directory(), dispatcher=dispatcher, clock=FakeClock(NOW)
+        accounts=create_account_directory(),
+        devices=create_device_directory(),
+        dispatcher=dispatcher,
+        clock=FakeClock(NOW),
     )
     # A closed activity ending 11-03 23:55 (Seoul).
     for sequence, observed_at, context in [

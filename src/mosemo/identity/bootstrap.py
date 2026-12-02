@@ -167,7 +167,9 @@ class Identity:
             accounts=accounts, dispatcher=dispatcher, clock=clock
         )
         self.register_device = RegisterDevice(
-            devices=DeviceRepository(), dispatcher=dispatcher
+            accounts=self.account_directory,
+            devices=DeviceRepository(),
+            dispatcher=dispatcher,
         )
         self.log_in = LogIn(
             accounts=accounts,
@@ -179,7 +181,10 @@ class Identity:
             ),
         )
         self.exchange_authorization_code = ExchangeAuthorizationCode(
-            auth_codes=auth_codes, dispatcher=dispatcher, clock=clock
+            accounts=AccountQuery(),
+            auth_codes=auth_codes,
+            dispatcher=dispatcher,
+            clock=clock,
         )
 
     def auth_router(self) -> APIRouter:

@@ -1,4 +1,5 @@
 import asyncio
+from datetime import UTC, datetime
 from unittest.mock import create_autospec, sentinel
 from uuid import uuid4
 
@@ -45,3 +46,14 @@ def test_get_account_rejects_missing_account(snapshots: TransactionRecorder) -> 
         asyncio.run(service.execute(sentinel.db_session, account_id))
 
     account_repository.find.assert_awaited_once_with(sentinel.db_session, account_id)
+
+
+def test_get_account_rejects_deleted_account(snapshots: TransactionRecorder) -> None:
+    account = Account(provider=AccountProvider.KAKAO, provider_subject="123456789")
+    account.request_deletion(datetime(2026, 12, 2, tzinfo=UTC))
+    account_repository = create_autospec(AccountRepository, instance=True)
+    account_repository.find.return_value = account
+    service = GetAccount(accounts=account_repository)
+
+    with pytest.raises(AccountNotFoundError):
+        asyncio.run(service.execute(sentinel.db_session, account.id))

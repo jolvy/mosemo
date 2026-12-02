@@ -6,7 +6,10 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mosemo.identity.bootstrap import create_device_directory
+from mosemo.identity.bootstrap import (
+    create_account_directory,
+    create_device_directory,
+)
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
 from mosemo.observation.application.activities import RecordActivity
@@ -110,6 +113,7 @@ async def test_record_activity_records_timeline_change_only_when_segments_change
     account_id, (device_id,) = await account_with_devices(integration_session)
     dispatcher, seen = collecting_dispatcher()
     use_case = RecordActivity(
+        accounts=create_account_directory(),
         devices=create_device_directory(),
         dispatcher=dispatcher,
         clock=FakeClock(T + timedelta(hours=1)),

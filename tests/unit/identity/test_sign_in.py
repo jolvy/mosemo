@@ -8,6 +8,7 @@ import pytest
 
 from mosemo.identity.application.ports import OAuthClient
 from mosemo.identity.application.sign_in import (
+    AccountDeletionPendingError,
     ExchangeAuthorizationCode,
     InvalidAuthorizationCodeError,
     LogIn,
@@ -24,6 +25,7 @@ from mosemo.identity.infrastructure.accounts import AccountRepository
 from mosemo.identity.infrastructure.authorization_codes import (
     NativeAuthCodeRepository,
 )
+from mosemo.identity.infrastructure.queries import AccountQuery
 from mosemo.shared.application.events import EventDispatcher
 from tests.support.clock import FakeClock
 from tests.support.use_cases import TransactionRecorder, record_transactions
@@ -72,8 +74,13 @@ def log_in(use_case: LogIn, get_oauth_client: Mock) -> str:
 def make_exchange(clock: FakeClock):
     auth_code_repository = create_autospec(NativeAuthCodeRepository, instance=True)
     token_service = create_autospec(TokenService, instance=True)
+    account_query = create_autospec(AccountQuery, instance=True)
+    account_query.exists.return_value = True
     use_case = ExchangeAuthorizationCode(
-        auth_codes=auth_code_repository, dispatcher=EventDispatcher(), clock=clock
+        accounts=account_query,
+        auth_codes=auth_code_repository,
+        dispatcher=EventDispatcher(),
+        clock=clock,
     )
     return use_case, auth_code_repository, token_service
 
@@ -249,6 +256,37 @@ def test_exchange_authorization_code_preserves_code_when_token_issuance_fails(
 
     assert (transactions.entered, transactions.committed) == (1, 0)
     auth_code_repository.delete.assert_not_awaited()
+
+
+def test_exchange_authorization_code_rejects_deleted_account_and_keeps_code(
+    transactions: TransactionRecorder,
+) -> None:
+    fake_clock = FakeClock(NOW)
+    auth_code_repository = create_autospec(NativeAuthCodeRepository, instance=True)
+    account_query = create_autospec(AccountQuery, instance=True)
+    account_query.exists.return_value = False
+    token_service = create_autospec(TokenService, instance=True)
+    use_case = ExchangeAuthorizationCode(
+        accounts=account_query,
+        auth_codes=auth_code_repository,
+        dispatcher=EventDispatcher(),
+        clock=fake_clock,
+    )
+    account_id = uuid4()
+    auth_code_repository.find_for_update.return_value = NativeAuthCode(
+        code_digest="digest",
+        account_id=account_id,
+        code_challenge=CODE_CHALLENGE,
+        expires_at=fake_clock.now + timedelta(minutes=1),
+    )
+
+    with pytest.raises(AccountDeletionPendingError):
+        exchange(use_case, token_service, code="one-time-code", verifier=CODE_VERIFIER)
+
+    account_query.exists.assert_awaited_once_with(sentinel.db_session, account_id)
+    token_service.issue_access_token.assert_not_called()
+    auth_code_repository.delete.assert_not_awaited()
+    assert (transactions.entered, transactions.committed) == (1, 0)
 
 
 def test_exchange_authorization_code_rejects_wrong_verifier(

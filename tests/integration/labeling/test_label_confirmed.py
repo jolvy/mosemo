@@ -6,18 +6,18 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mosemo.identity.bootstrap import create_device_directory
+from mosemo.identity.bootstrap import (
+    create_account_directory,
+    create_device_directory,
+)
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
 from mosemo.labeling.application.confirmations import (
     ConfirmSegmentLabel,
     ConfirmSegmentLabels,
     LabelSelection,
-    SegmentConfirmations,
 )
 from mosemo.labeling.bootstrap import create_label_confirmation_directory
-from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
-from mosemo.labeling.infrastructure.proposals import ProposalRepository
 from mosemo.labeling.public import LabelConfirmationView, LabelConfirmed
 from mosemo.labels.bootstrap import create_label_catalog
 from mosemo.labels.domain.labels import Label
@@ -76,7 +76,10 @@ async def test_label_confirmed_only_when_confirmation_is_created_or_changed(
 
     clock = FakeClock(T + timedelta(seconds=35))
     record = RecordActivity(
-        devices=create_device_directory(), dispatcher=EventDispatcher(), clock=clock
+        accounts=create_account_directory(),
+        devices=create_device_directory(),
+        dispatcher=EventDispatcher(),
+        clock=clock,
     )
     # A closed A segment [T, T+20] and an open B segment observed at T+30.
     for sequence, seconds, context in [
@@ -107,11 +110,8 @@ async def test_label_confirmed_only_when_confirmation_is_created_or_changed(
         seen.append(event)
 
     dispatcher.subscribe(LabelConfirmed, collect)
-    confirmations = SegmentConfirmations(
-        confirmations=ConfirmationRepository(), proposals=ProposalRepository()
-    )
     dependencies = {
-        "confirmations": confirmations,
+        "accounts": create_account_directory(),
         "labels": create_label_catalog(),
         "timeline": timeline,
         "dispatcher": dispatcher,

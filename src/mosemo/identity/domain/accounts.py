@@ -30,6 +30,10 @@ class Account(AggregateRoot):
     last_authenticated_at: datetime = field(init=False)
     deleted_at: datetime | None = field(default=None, init=False)
 
+    @property
+    def is_deleted(self) -> bool:
+        return self.deleted_at is not None
+
     def mark_created(self) -> None:
         """Record that this sign-in created the account; the state does not change."""
         self.events.append(AccountCreated(account_id=self.id))
