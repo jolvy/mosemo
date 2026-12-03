@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e0819fa48cca6f45dcafb18a52a18edf1ad99975e2e6d832c6a1aa1819d0503b",
+  "pageVersion": "sha256:f1b4eff48608fbd115a78b8fe5768f864ab9e58938674ee49f127db349ad269d",
   "claims": [
     {
       "id": "claim_8533ee2a4a564ff5a874060d83f95871",
@@ -173,10 +173,54 @@
           "version": "repo-lines-v1:sha256:ed415ce98b7085a218401f31c583e101ac723230172796c8e7ee6abe8ac61716:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyMzM1ZjA0YjAzMDc2ZTcxNWVmODU4ODAzNDQ1ZjJkMzQ4ZTAxYWU2M2UyOGEzNWY5NGJlNDY1MGRjMTg5MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNzM4NjZkOGY0NDJjZWEyZTVmZmI2ZTlhOTgzYWZmNDc1ZmJiMmUxNDI4ZTBkNTkzZmI0OWFhNjhlMTAzYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4MTEzYTQyMjBlMDI1OWZjYzFlZmFhNTI2YmQ1NmE5YTE3ODFkMjdjZDYyMGExODY1OWQzMzczMjc0MTI1YjgifQ"
         }
       ]
+    },
+    {
+      "id": "claim_e7b335dfe089475a84b7647158139e03",
+      "statement": "implementation Skill requires bug fixes to start with a test reproducing the defect, confirmed failing on the pre-fix code, and does not enforce this for new features.",
+      "evidence": [
+        {
+          "resource": "repo://.codex/skills/implementation/SKILL.md#L19-L19",
+          "version": "repo-lines-v1:sha256:e3ae3f90a5fe2e10083c0c280ef03ac97b60e5b1bc4e838aa688b9686cabaa0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNhZTNmOTBhNWZlMmUxMDA4M2MwYzI4MGVmMDNhYzk3YjYwZTViMWJjNGU4MzhhYTY4OGI5Njg2Y2FiYWEwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNhZTNmOTBhNWZlMmUxMDA4M2MwYzI4MGVmMDNhYzk3YjYwZTViMWJjNGU4MzhhYTY4OGI5Njg2Y2FiYWEwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQzOGE1MTQ3N2ExNzgwNzA3ZWFiMGZmYzU5MmFlZWExODdlODgxZWIyMWYwNjE0ODVlYWUxYTZhYWI5ODkxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjAyZmI5ZTBkYWNmNjc0MTllMTRjMWE5ZDM0YjU4YmJmMjBlYzQ4NzEwNDBiYzY5ZGVhMGU3ZmZhMjlkZWY5MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ebdd7f4d3024533b87dfe411514249f",
+      "statement": "Plan review treats a change as high-risk if it touches auth/secrets, deletes or irreversibly changes stored data, breaks a public API contract, or adds a new external effect or cost; high-risk plans need a failure scenario (trigger → consequence → detection → recovery) per signal, otherwise it is reported as high.",
+      "evidence": [
+        {
+          "resource": "repo://.codex/agents/plan-reviewer.toml#L23-L23",
+          "version": "repo-lines-v1:sha256:f32af7e2dc81c9233f4a55e99811624c22a5ef2c9eddd10c1806034b3eab4d52:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjMyYWY3ZTJkYzgxYzkyMzNmNGE1NWU5OTgxMTYyNGMyMmE1ZWYyYzllZGRkMTBjMTgwNjAzNGIzZWFiNGQ1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjMyYWY3ZTJkYzgxYzkyMzNmNGE1NWU5OTgxMTYyNGMyMmE1ZWYyYzllZGRkMTBjMTgwNjAzNGIzZWFiNGQ1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2YwMmM0YzU5ZGM1Y2ZkMTNiNTlmYWFlMjk3N2QxYmY1YTk4YTY2ZWRkNGNhMDUzM2ZiNzVkMmFiNjIzMjQ1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQyOTdiZDRjZTE5NTc1ODE2ZDE1ZGI1YmU0NzVkMWMyODFiZTYxMDk4NWFhYzg4ZDE5NDhhODc4OTM5NmVkYSJ9"
+        },
+        {
+          "resource": "repo://.codex/skills/engineering-planning/references/plan-review.md#L22-L22",
+          "version": "repo-lines-v1:sha256:6abc43ba2f2baa5ad4a06dcfc2ea7c77719f2c26c41635cb09a3939dc6386ace:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmFiYzQzYmEyZjJiYWE1YWQ0YTA2ZGNmYzJlYTdjNzc3MTlmMmMyNmM0MTYzNWNiMDlhMzkzOWRjNjM4NmFjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmFiYzQzYmEyZjJiYWE1YWQ0YTA2ZGNmYzJlYTdjNzc3MTlmMmMyNmM0MTYzNWNiMDlhMzkzOWRjNjM4NmFjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWEwZmRhOTA2MWQwMDI1NGMwNWY2OGI4MWRiMDRkY2UzOTgyOTNmZTExZjQxNDVkN2FjZjZkNDM2NWQ4MTA1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGVkYmY3NGI4YWYzOWY4YzFhZWM1YWRlYWM3ZGE5YTZmYjI0NDI2NWY4YzA0MGM4ZjhiM2IyNGE3NzY0YjNiYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_81e46f75fd0b445c8de3ac4a67845fa3",
+      "statement": "Standalone child issues without a parent Plan record high-risk failure scenarios under the contracts section, while child tickets with a parent Plan are not required to.",
+      "evidence": [
+        {
+          "resource": "repo://.codex/skills/engineering-planning/references/plan-issue.md#L133-L136",
+          "version": "repo-lines-v1:sha256:9b88273e0724a00e241f76e7e4f75cfadfd8e082f4e45ec4dd7aa91330cf3750:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjE4YzJmMGMwNjdkNDZlNjk5M2I2MTU3OTFmZDEwNDgwMWVmZWFkNDFjY2YxN2FkNTI5ZTI0M2MxODlhOWYyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQ5YzViOWVhYWU3ODBkMmQ5Y2JiMjYwYWJmYzJiYTUyZTgwYTgyMjRkNDVkMmRjMDcyOGMyOWFmNTVjNDMwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JlZDY0NWYyYjAxNGNiNzExNDgxNjMwNTU0ZGNlMTQ1OGI1YjE5MGM5NDc0YzE5NjY3YTUxNTQ2OTcwNWU5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODVlOWNiZWYxYmU2NmFkNzQ2OTIzM2M3NjQ4MDMxMTc2M2E0YzlmNzc0NmM5NzMyZmRiMWQ2NmU3YjMwMTQxMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c6fd108b35744ff6bacd5fa9ea0c2f98",
+      "statement": "code-reviewer additionally checks for test expected values copied from the implementation instead of derived from the requirement.",
+      "evidence": [
+        {
+          "resource": "repo://.codex/agents/code-reviewer.toml#L21-L21",
+          "version": "repo-lines-v1:sha256:7a7864a70e2a82a6d6698c8fd0337a52bdbf815b2d2d9855d4d1f677f9294ad7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E3ODY0YTcwZTJhODJhNmQ2Njk4YzhmZDAzMzdhNTJiZGJmODE1YjJkMmQ5ODU1ZDRkMWY2NzdmOTI5NGFkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E3ODY0YTcwZTJhODJhNmQ2Njk4YzhmZDAzMzdhNTJiZGJmODE1YjJkMmQ5ODU1ZDRkMWY2NzdmOTI5NGFkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNjMDIyMjIxMTI5YTBiM2JhNWM2MTQ2YTJkZjk1ZWJhOTc4MTIwMjNjMjM4ODg0ZGFiNWFmYmIwNmM0MGQ1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJmZWFjOTRlOTM1ZDRhYWI2YzRlZTgxOTEwNjJhOTY4ZmY3ZGM4MzNiNjA4ODkzMTllYzM2MzQ0ODVmNDFhZSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T08:13:06.223Z"
+    "at": "2026-12-03T08:36:56.177Z"
   }
 }
