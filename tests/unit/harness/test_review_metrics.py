@@ -416,6 +416,42 @@ def test_implementation_skill_passes_requested_scope_to_code_reviewer(
     )
 
 
+def test_plan_reviewer_requires_failure_scenarios_for_high_risk_signals(
+    repository: Path,
+) -> None:
+    text = instructions(repository, "plan-reviewer")
+    references = repository / ".codex/skills/engineering-planning/references"
+    review = (references / "plan-review.md").read_text(encoding="utf-8")
+    plan_issue = (references / "plan-issue.md").read_text(encoding="utf-8")
+
+    assert "high-risk signals" in text
+    for signal in (
+        "changes to authentication, authorization, or secrets",
+        "deleting stored data or changing it irreversibly",
+        "breaking a public API contract",
+        "a new external effect or cost",
+    ):
+        assert signal in text
+    assert "for a standalone child ticket, expect them under its contracts section" in (
+        text
+    )
+    assert "고위험 신호" in review
+    assert (
+        "상위 Plan이 없는 단독 하위 Issue는 고위험 신호의 실패 시나리오를 여기에 적는다"
+        in plan_issue
+    )
+    assert "발생 조건 → 결과 → 알아차리는 방법 → 복구 방법" in plan_issue
+
+
+def test_bug_fixes_start_with_reproducing_test(repository: Path) -> None:
+    skill = repository / ".codex/skills/implementation/SKILL.md"
+
+    assert "결함을 재현하는 테스트를 먼저" in skill.read_text(encoding="utf-8")
+    assert "test expected values copied from the implementation" in instructions(
+        repository, "code-reviewer"
+    )
+
+
 def test_claude_settings_register_review_metrics_on_subagent_stop(
     repository: Path,
 ) -> None:

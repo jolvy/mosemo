@@ -18,6 +18,7 @@ Focus on:
 - domain rule ownership, invariants, state transitions, and collaboration between objects
 - persistence, transaction, concurrency, and idempotency boundaries affected by the change
 - missing tests for changed observable behavior and contracts
+- test expected values copied from the implementation instead of derived from the requirement
 - interfaces, dependencies, and unnecessary complexity with concrete maintenance consequences
 
 Quality checks:
