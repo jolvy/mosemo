@@ -372,6 +372,7 @@ def test_reviewers_are_review_only(repository: Path, name: str) -> None:
 def test_reviewers_share_first_line_rule(repository: Path) -> None:
     texts = {name: instructions(repository, name) for name in REVIEWERS}
 
+    assert all("Report format:" in text.splitlines() for text in texts.values())
     for prefix in FIRST_LINE_RULES:
         rules = {sentence(text, prefix) for text in texts.values()}
         assert len(rules) == 1, rules
@@ -394,7 +395,6 @@ def test_code_reviewers_share_severity_definitions(repository: Path) -> None:
 def test_plan_reviewer_report_format(repository: Path) -> None:
     lines = instructions(repository, "plan-reviewer").splitlines()
 
-    assert "Report format:" in lines
     assert all(definition in lines for definition in PLAN_SEVERITIES)
 
 
