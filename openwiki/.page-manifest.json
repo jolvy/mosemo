@@ -30,11 +30,11 @@
       "completedRunId": "0123c178-169c-4034-9f6e-6fd8cfc8afe6"
     },
     "/openwiki/development/engineering-harness.md": {
-      "pageVersion": "sha256:fd785bd31bccff33858eb56ec3a63214d872a6e7cd14280e699a416749bac3d6",
+      "pageVersion": "sha256:e0819fa48cca6f45dcafb18a52a18edf1ad99975e2e6d832c6a1aa1819d0503b",
       "completedBy": "claude-code",
-      "completedRunId": "ae3e8156-7436-45a2-87ad-bb1db4e0fba9",
-      "gitHead": "963d5c4f088de034dedc0095f961f82a901ad77d",
-      "sourceFingerprint": "sha256:4c6b7a97cafe37a859688f0048e3aa4391866b01654c1cd365f8b2536fdb3cab"
+      "completedRunId": "b97c0c72-3940-4279-a029-cb13a8119806",
+      "gitHead": "f1fc96730ba48d7c32cb01d39f65f4350487fe3b",
+      "sourceFingerprint": "sha256:01d3358dc396d8943515556278f13a64e303223e47181a3d55dbdc93d61a6c9b"
     },
     "/openwiki/development/testing-and-verification.md": {
       "gitHead": "f628e3dddde84d6ca7df1a55a75158ceb53d757a",

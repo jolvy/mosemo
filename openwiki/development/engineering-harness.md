@@ -5,7 +5,7 @@ description: 요구사항 탐색부터 검증까지의 저장소 Skill 흐름, A
 tags: [harness, skills, review, agents, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T07:40:03.900Z
+    at: 2026-12-03T08:13:06.223Z
 sources:
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
@@ -33,7 +33,7 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-8a9d63bf55880a1423bc3a48
     resource: repo://tests/unit/harness/test_claude_shims.py
-generated: { by: "claude-code", at: "2026-12-03T07:40:03.900Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:13:06.223Z" }
 ---
 
 # Engineering Harness 작업 흐름
@@ -87,11 +87,11 @@ graph LR
 | 리뷰어 | 호출 조건(요약) |
 | --- | --- |
 | `code-reviewer` | Python 파일(`*.py`)이나 `migrations/` 아래 파일을 바꿀 때 |
-| `security-auditor` | `src/` 아래 `.md`가 아닌 파일(BC `domain/`만 바꾼 경우 제외, identity domain은 포함), 또는 `pyproject.toml`·`uv.lock`·`docker-compose.yml`·`.github/workflows/`·`scripts/` 등 설정·운영 파일을 바꿀 때 |
+| `security-auditor` | `src/` 아래 `.md`가 아닌 파일(BC `domain/`만 바꾼 경우 제외, identity domain은 포함), 또는 `pyproject.toml`·`uv.lock`·`docker-compose.yml`·`.github/workflows/`·`scripts/` 등 설정·운영 파일, `.codex/hooks/` 아래 `.md`가 아닌 파일, `.claude/settings.json`, `.codex/hooks.json`을 바꿀 때 |
 | `domain-reviewer` | `src/mosemo/*/domain/`·`application/`을 바꾸거나 PRD가 정한 동작을 추가·수정할 때 |
 | `plan-reviewer` | Plan Issue 초안을 등록 전에 검토할 때 |
 
-어느 조건에도 해당하지 않으면 리뷰어를 부르지 않고, 보고에 그 이유와 변경 파일 목록을 적는다. 해당 여부가 애매하면 부른다.
+어느 조건에도 해당하지 않으면 리뷰어를 부르지 않는다. 호출하지 않은 리뷰어는 보고에 이름, 사유 `해당 조건 없음`, 판단 근거가 된 변경 파일 목록을 적는다. 해당 여부가 애매하면 부른다.
 
 ## 에이전트 지침 파일
 
