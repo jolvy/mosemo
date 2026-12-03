@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:50:58.371Z
+    at: 2026-12-03T01:27:04.891Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -27,6 +27,8 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/contexts.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
+  - id: openwiki-source-b6bd642164e0d8070a6cc270
+    resource: repo://src/mosemo/entrypoints/batch/registry.py
   - id: openwiki-source-49edb45749484c6263cb7a12
     resource: repo://src/mosemo/identity/application/accounts.py
   - id: openwiki-source-edb6e6a365c40ef37f1d86c7
@@ -41,9 +43,13 @@ sources:
     resource: repo://src/mosemo/labels/public.py
   - id: openwiki-source-835f357093b23e043b9345a3
     resource: repo://src/mosemo/observation/public.py
+  - id: openwiki-source-59f6be83b429c22ed972c5eb
+    resource: repo://src/mosemo/retention/bootstrap.py
+  - id: openwiki-source-4fdb3a97131f1d805ca73807
+    resource: repo://src/mosemo/retention/public.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-02T14:50:58.371Z" }
+generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
 ---
 
 # 현재 구조
@@ -52,7 +58,7 @@ generated: { by: "claude-code", at: "2026-12-02T14:50:58.371Z" }
 
 ## 한눈에 보기
 
-애플리케이션 코드는 `src/mosemo/` 아래 여덟 개 최상위 패키지로 나뉜다.
+애플리케이션 코드는 `src/mosemo/` 아래 아홉 개 최상위 패키지로 나뉜다.
 
 | 패키지 | 종류 | 책임 |
 | --- | --- | --- |
@@ -61,6 +67,7 @@ generated: { by: "claude-code", at: "2026-12-02T14:50:58.371Z" }
 | `observation` | BC | 활동 레코드, 관찰 타임라인 투영과 조회, 집중 세션 |
 | `labeling` | BC | 라벨 확정·정정, AI 라벨 제안과 제안 job, 라벨 타임라인 |
 | `analytics` | BC | 활동 분석 조회(일간 통계·세션 분석), 다시 계산 표시, 일간 통계 저장과 배치 job |
+| `retention` | BC | 삭제된 계정의 데이터 삭제 job과 삭제 기록(`presentation` 없음). 동작은 [계정 데이터 삭제](../domain/account-data-retention.md) |
 | `shared` | 공용 커널 | 둘 이상의 BC가 쓰고 업무 의미가 없는 것(domain·application·presentation) |
 | `platform` | 실행 기반 | 로깅·시계·provider·스케줄링, `database/`(설정·엔진·매핑·트랜잭션), `messaging/`(Kafka 어댑터) |
 | `entrypoints` | 조립 루트 | 프로세스마다 하나: `api/`(FastAPI), `consumer/`(활동 배치 Consumer), `batch/`(배치 job) |
@@ -71,18 +78,18 @@ generated: { by: "claude-code", at: "2026-12-02T14:50:58.371Z" }
 
 ```mermaid
 graph LR
-  analytics --> labeling --> observation --> labels --> identity
+  retention --> analytics --> labeling --> observation --> labels --> identity
 ```
 
 - 왼쪽 BC만 오른쪽 BC를 import한다(건너뛴 import 허용). 상류 BC가 하류의 변경을 알아야 하면 import하지 않고 도메인 이벤트로 알린다([ADR 0012](../../docs/adr/0012-notify-cross-context-changes-with-in-process-domain-events.md)).
 - 다른 BC 코드는 그 BC의 `public.py`로만 쓴다. 다른 BC의 테이블은 조회·조인하지 않고, 여러 BC 데이터가 필요하면 애플리케이션에서 조립한다.
-- `pyproject.toml`의 `bounded contexts: analytics > labeling > observation > labels > identity` `layers` 계약이 이 방향을 강제한다.
+- `pyproject.toml`의 `bounded contexts: retention > analytics > labeling > observation > labels > identity` `layers` 계약이 이 방향을 강제한다.
 
 ## retention BC와 계정 삭제 협력자
 
-[ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)은 계정 데이터 삭제를 맡을 새 BC `retention`을 analytics 위에 두기로 했고, [ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)을 부분 대체한다. 이 페이지를 갱신한 시점에도(삭제된 계정 차단은 구현됨) `src/mosemo/`에는 `retention` 패키지와 import 계약이 아직 없다. 위 의존 방향과 import 계약은 구현이 들어오면 `retention → analytics → labeling → observation → labels → identity`로 바뀐다. 삭제 순서는 retention이 알고, 각 BC는 "이 계정의 내 표에서 한 묶음을 지운다"는 공개 협력자만 `public.py`로 내놓는다.
+[ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)은 계정 데이터 삭제를 맡을 새 BC `retention`에 따라 계정 데이터 삭제를 맡는 BC `retention`이 analytics 위에 구현돼 있고, [ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)을 부분 대체한다. 의존 방향은 `retention → analytics → labeling → observation → labels → identity`이며 import 계약도 이에 맞춰 있다. 삭제 순서는 retention이 알고, 각 BC는 "이 계정의 내 표에서 한 묶음을 지운다"는 공개 협력자만 `public.py`로 내놓는다. retention의 `public.py`는 다른 BC에 공개하는 것이 없고, `bootstrap.py`가 `map_tables()`, `create_account_data_eraser`, `create_account_purge_job`(job `retention-account-purge`)을 조립 루트에 준다. 삭제 흐름은 [계정 데이터 삭제](../domain/account-data-retention.md)를 본다.
 
-그 협력자는 이미 각 BC의 `public.py`에 있다.
+협력자는 각 BC의 `public.py`에 있다.
 
 - `analytics`: `AnalyticsPurger`. 일간 통계·다시 계산 표시를 `batch_size` 단위로 지우고 지운 행 수를 돌려준다. 호출자의 트랜잭션 안에서 동작하고, 0이 될 때까지 호출자가 반복한다.
 - `labeling`: `LabelingPurger`, `labels`: `LabelPurger`, `observation`: `ObservationPurger`
@@ -134,7 +141,7 @@ BC 루트에는 세 파일만 둔다.
 
 ## 조립 루트와 설정
 
-`entrypoints/{api,consumer,batch}`는 BC의 `bootstrap.py`·`public.py`만 import해서 객체 그래프를 만든다. 예를 들어 API 프로세스는 [src/mosemo/entrypoints/api/contexts.py](../../src/mosemo/entrypoints/api/contexts.py)에서 다섯 BC의 테이블을 매핑하고 labels·analytics의 이벤트 handler를 등록한 뒤, `Identity` → `Labels` → `Observation` → `Labeling` → `Analytics` 순서로 하류 BC의 공개 객체(`account_directory`, `label_catalog`, `observation_timeline` 등)를 상류 BC 생성자에 넘긴다. 라우터는 [src/mosemo/entrypoints/api/routes.py](../../src/mosemo/entrypoints/api/routes.py)에서 `/api/v1` 아래에 묶이며, analytics 라우터는 `/api/v1/analytics` 아래에 붙는다.
+`entrypoints/{api,consumer,batch}`는 BC의 `bootstrap.py`·`public.py`만 import해서 객체 그래프를 만든다. retention은 batch 프로세스([registry.py](../../src/mosemo/entrypoints/batch/registry.py))만 조립한다. 예를 들어 API 프로세스는 [src/mosemo/entrypoints/api/contexts.py](../../src/mosemo/entrypoints/api/contexts.py)에서 다섯 BC의 테이블을 매핑하고 labels·analytics의 이벤트 handler를 등록한 뒤, `Identity` → `Labels` → `Observation` → `Labeling` → `Analytics` 순서로 하류 BC의 공개 객체(`account_directory`, `label_catalog`, `observation_timeline` 등)를 상류 BC 생성자에 넘긴다. 라우터는 [src/mosemo/entrypoints/api/routes.py](../../src/mosemo/entrypoints/api/routes.py)에서 `/api/v1` 아래에 묶이며, analytics 라우터는 `/api/v1/analytics` 아래에 붙는다.
 
 설정은 ADR 0015 「설정 소유 규칙」을 따른다. 각 진입점의 `config.py`가 자기 프로세스의 환경 변수만 읽고, BC는 설정 모듈(`platform.database.config`, `platform.messaging.config`)을 import하지 않는다. 필요한 값은 BC `bootstrap.py`가 정의한 순수 타입(예: identity의 `IdentityConfig`)으로 조립 루트가 넘긴다.
 
@@ -142,7 +149,7 @@ BC 루트에는 세 파일만 둔다.
 
 규칙은 문서만이 아니라 도구로 강제된다.
 
-- `poe lint-imports`: `pyproject.toml`의 `[tool.importlinter]` 계약. BC 사이 `layers` 계약, BC마다 계층·외부 import 제한 계약(analytics 포함), `shared`·`platform`이 BC와 진입점을 import하지 않는 계약, 다섯 BC 모두에 대한 `bounded contexts do not import entrypoints`·`bounded contexts do not import settings modules` 계약, `apscheduler`는 `platform.scheduling`만·`faststream`·`aiokafka`는 `platform`만 import하는 계약이 있다.
+- `poe lint-imports`: `pyproject.toml`의 `[tool.importlinter]` 계약. BC 사이 `layers` 계약, BC마다 계층·외부 import 제한 계약(analytics·retention 포함), `shared`·`platform`이 BC와 진입점을 import하지 않는 계약, 여섯 BC 모두에 대한 `bounded contexts do not import entrypoints`·`bounded contexts do not import settings modules` 계약, `apscheduler`는 `platform.scheduling`만·`faststream`·`aiokafka`는 `platform`만 import하는 계약이 있다.
 - `.codex/skills/verification/scripts/validate_architecture.py`, `validate_conventions.py`와 `tests/unit/harness/`가 나머지 구조 규칙을 검사한다.
 - Ruff `TID251`이 `DeclarativeBase`·`mapped_column` 재도입을 막는다.
 

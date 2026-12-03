@@ -5,7 +5,7 @@ description: 요구사항 탐색부터 검증까지의 저장소 Skill 흐름, A
 tags: [harness, skills, review, agents, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T13:16:11.317Z
+    at: 2026-12-03T01:27:04.891Z
 sources:
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
@@ -29,7 +29,7 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-8a9d63bf55880a1423bc3a48
     resource: repo://tests/unit/harness/test_claude_shims.py
-generated: { by: "claude-code", at: "2026-11-19T07:46:46.571Z" }
+generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
 ---
 
 # Engineering Harness 작업 흐름
@@ -91,7 +91,7 @@ graph LR
 
 - `openwiki/` 아래 페이지는 생성물이다. 범위와 언어·필수 페이지는 사람이 쓰는 지시서 [openwiki/INSTRUCTIONS.md](../INSTRUCTIONS.md)로만 바꾼다.
 - 생성물은 main 병합 후 [OpenWiki update 워크플로](../../.github/workflows/openwiki-update.yml)가 Claude Code로 갱신해 같은 저장소의 `openwiki/update` 브랜치 문서 PR로 올리고 auto-merge한다. 위키 PR 병합은 워크플로를 다시 실행하지 않으며, 지시서만 바뀐 병합은 `paths` 필터로 다시 넣어 갱신한다.
-- 워크플로는 생성 job과 게시 job을 다른 러너로 나눈다. 생성 job은 `main`에서만 돌고, Claude Code에 `openwiki/**` 쓰기와 읽기 전용 git 명령만 허용한 채 위키를 만들어 artifact로 올린다. 모델이 쓴 결과가 PR 토큰과 섞이지 않게 하려는 분리다.
+- 워크플로는 생성 job과 게시 job을 다른 러너로 나눈다. 생성 job은 `main`에서만 돌고, Claude Code에 `Edit(/openwiki/**)` 쓰기와 읽기 전용 git 명령만 허용한 채 위키를 만들어 artifact로 올린다. 규칙 앞의 `/`는 저장소 루트 기준이라는 뜻이다. 없으면 현재 디렉터리 기준이 되어 모델이 `cd openwiki`를 한 뒤에는 위키 쓰기가 모두 거부된다. 모델이 쓴 결과가 PR 토큰과 섞이지 않게 하려는 분리다.
 - 게시 job은 최신 main을 checkout하고 [sync_openwiki_update.py](../../.codex/skills/verification/scripts/sync_openwiki_update.py)로 artifact를 검증한 뒤 반영한다. 검증은 일반 파일만 허용(symlink 금지), 확장자 `.md`·`.json`, `.last-update.json`의 `status`가 `complete`, 토큰 형태 문자열(`sk-ant-`·`github_pat_`·`gh?_` 접두어 뒤 본문) 없음이다. 지시서 `INSTRUCTIONS.md`는 생성 결과에 있어도 반영하지 않고, 기존 생성물을 지우고 채우므로 삭제된 페이지도 반영된다. `.last-update.json`만 바뀐 갱신은 PR을 만들지 않는다.
 - [.github/workflows/openwiki-paths.yml](../../.github/workflows/openwiki-paths.yml)의 `OpenWiki paths` job이 일반 PR의 생성물 변경을 막는다. `pull_request_target`으로 base 브랜치의 워크플로·스크립트를 실행하므로 PR이 검사를 끄거나 약하게 만들 수 없고, PR head는 checkout하지 않고 commit 데이터로만 받는다.
 - 검사 스크립트 [check_openwiki_paths.py](../../.codex/skills/verification/scripts/check_openwiki_paths.py)는 `git diff --name-only --no-renames -z`로 변경 경로를 구한다. 같은 저장소의 `openwiki/update` 브랜치 PR은 `openwiki/` 아래 생성물(`INSTRUCTIONS.md` 제외, `.md`·`.json`)이 아닌 경로가 하나라도 있으면 실패하고, 그 밖의 PR은 대소문자를 무시해 `openwiki/`로 시작하면서 `openwiki/INSTRUCTIONS.md`가 아닌 경로가 있으면 실패한다. `--no-renames`는 `openwiki/` 밖으로 옮긴 파일이 빠져나가지 않게 한다.

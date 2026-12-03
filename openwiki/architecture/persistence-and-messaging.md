@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:50:58.371Z
+    at: 2026-12-03T01:27:04.891Z
 sources:
   - id: openwiki-source-d1449bb9b8fd8b54431d973d
     resource: repo://docs/adr/0004-project-observation-timeline-on-write.md
@@ -63,11 +63,15 @@ sources:
     resource: repo://src/mosemo/platform/messaging/transfer.py
   - id: openwiki-source-59034fdec52925e5ec21fdd5
     resource: repo://src/mosemo/platform/scheduling.py
+  - id: openwiki-source-59f6be83b429c22ed972c5eb
+    resource: repo://src/mosemo/retention/bootstrap.py
+  - id: openwiki-source-d69d9b9555cea40bff9f05d3
+    resource: repo://src/mosemo/retention/infrastructure/tables.py
   - id: openwiki-source-974f1266b8a564e95f09538b
     resource: repo://src/mosemo/shared/application/events.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-02T14:50:58.371Z" }
+generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -119,10 +123,11 @@ generated: { by: "claude-code", at: "2026-12-02T14:50:58.371Z" }
 
 ## 마이그레이션
 
-- Alembic 환경 [migrations/env.py](../../migrations/env.py)는 다섯 BC(identity·labels·observation·labeling·analytics)의 `map_tables()`만 호출해 `ORM_METADATA`를 채운다. 테이블 정의를 따로 import하지 않는다.
+- Alembic 환경 [migrations/env.py](../../migrations/env.py)는 여섯 BC(identity·labels·observation·labeling·analytics·retention)의 `map_tables()`만 호출해 `ORM_METADATA`를 채운다. 테이블 정의를 따로 import하지 않는다.
 - 리비전은 `migrations/versions/`에 날짜 접두어 파일로 쌓인다. 이미 적용된 마이그레이션은 다시 쓰지 않고, 스키마 변경에는 새 마이그레이션을 추가한다([AGENTS.md](../../AGENTS.md) 「변경 원칙」).
 - 최근 리비전은 집중 세션 일시중지(`focus_session_pauses` 테이블과 `focus_sessions.pauses_reported`)와 analytics 테이블(`analytics_definitions` 정의 행 version 1, `analytics_daily_markers`, `analytics_daily_stats`, 표시 version 시퀀스)이다. analytics 테이블의 `account_id`는 `accounts.id`를 `ON DELETE CASCADE`로 참조한다.
-- 가장 최근 리비전 `d6e7f8a9b0c1`(#343)은 앞에 인덱스가 없던 외래 키 열 9개(`activity_timeline_segments`의 `first_event_id`·`last_event_id`, `activity_label_confirmations`·`activity_label_proposals`의 `first_event_id`·라벨 참조 열, `focus_sessions`의 `device_id`·`label_id`, `activity_batch_receipts.device_id`)에 단일 열 B-tree 인덱스를 만든다. 부모 행을 지울 때 PostgreSQL이 자식 테이블을 외래 키 열로 조회하므로 순차 스캔을 피하려는 것이다. 운영 서버가 아직 없어 `CONCURRENTLY` 없이 만들며, 같은 인덱스가 observation·labeling `tables.py`에도 선언돼 있다.
+- 계정 삭제 관련 최근 리비전 두 개가 있다. `e7f8a9b0c1d2`는 계정에 삭제 표시 `deleted_at`을 추가하고, 가장 최근 `f8a9b0c1d2e3`(#400)은 retention의 `account_purges` 테이블(`account_id` 기본키, `requested_at`, `started_at`, nullable `finished_at`)을 만든다. `account_id`에 외래 키가 없어 계정 행을 지운 뒤에도 삭제 기록이 남는다. 동작은 [계정 데이터 삭제](../domain/account-data-retention.md)를 본다.
+- 인덱스 리비전 `d6e7f8a9b0c1`(#343)은 앞에 인덱스가 없던 외래 키 열 9개(`activity_timeline_segments`의 `first_event_id`·`last_event_id`, `activity_label_confirmations`·`activity_label_proposals`의 `first_event_id`·라벨 참조 열, `focus_sessions`의 `device_id`·`label_id`, `activity_batch_receipts.device_id`)에 단일 열 B-tree 인덱스를 만든다. 부모 행을 지울 때 PostgreSQL이 자식 테이블을 외래 키 열로 조회하므로 순차 스캔을 피하려는 것이다. 운영 서버가 아직 없어 `CONCURRENTLY` 없이 만들며, 같은 인덱스가 observation·labeling `tables.py`에도 선언돼 있다.
 - 로컬 적용은 `poe migration-dev`(`alembic upgrade head`)다.
 
 ## 활동 배치 전달(Kafka)
@@ -195,15 +200,16 @@ sequenceDiagram
 근거: [ADR 0010](../../docs/adr/0010-run-batch-jobs-in-apscheduler-process.md)(실행 경로는 [ADR 0011](../../docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md)이 부분 대체), [src/mosemo/platform/scheduling.py](../../src/mosemo/platform/scheduling.py), [src/mosemo/entrypoints/batch/registry.py](../../src/mosemo/entrypoints/batch/registry.py)
 
 - 활동 배치(Kafka)와 구분하려고 이 구조는 "batch job"으로 부른다.
-- 모든 job은 `entrypoints/batch/registry.py`의 `build_jobs`에 등록하고 이름이 유일해야 한다. `build_jobs`는 job을 만들기 전에 다섯 BC의 테이블을 매핑하고 analytics handler를 등록한다. 현재 등록된 job은 세 개다.
+- 모든 job은 `entrypoints/batch/registry.py`의 `build_jobs`에 등록하고 이름이 유일해야 한다. `build_jobs`는 job을 만들기 전에 여섯 BC의 테이블을 매핑하고 analytics handler를 등록한다. 현재 등록된 job은 네 개다.
 
 | job | 스케줄 | 하는 일 |
 | --- | --- | --- |
 | 라벨 제안 job(labeling) | 있음 | AI 라벨 제안 |
 | `analytics-daily-stats` | 5분마다, 시작 즉시 1회 | 끝난 날짜의 다시 계산 표시를 선점해 일간 통계를 저장 |
 | `analytics-definition-mark` | 없음(`run`으로 손으로 실행) | 정의 version이 바뀐 뒤 옛 정의로 저장된 날짜에 정의 재처리 표시를 씀 |
+| `retention-account-purge` | 매일 04:00 KST(`daily_at`, UTC 19:00), 시작 즉시 1회 | 삭제된 계정의 데이터를 지움 |
 
-- [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)은 계정 삭제 job을 analytics가 아니라 새 `retention` BC에 두고 `entrypoints/batch`에서 등록하기로 했다. 삭제는 여러 트랜잭션에 걸쳐 진행하며 중간에 멈추면 다음 실행이 처음 단계부터 다시 한다. 이 시점에 코드에는 아직 없어 위 표에 없다. 같은 ADR에 따라 일간 통계 배치는 삭제됨 계정의 다시 계산 표시를 저장 없이 지운다.
+- [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)에 따라 계정 삭제 job은 analytics가 아니라 `retention` BC가 만들고 `entrypoints/batch/registry.py`에서 등록한다. 삭제는 여러 트랜잭션에 걸쳐 진행하며 중간에 멈추면 다음 실행이 처음 단계부터 다시 한다([계정 데이터 삭제](../domain/account-data-retention.md)). 같은 ADR에 따라 일간 통계 배치는 삭제됨 계정의 다시 계산 표시를 저장 없이 지운다.
 - 실행 방식은 두 가지다: `poe batch-jobs serve`(스케줄 있는 job을 주기 실행하는 상시 프로세스)와 `poe batch-jobs run JOB_NAME`(한 번 실행하고 결과를 exit 코드로 알림).
 - batch 설정([src/mosemo/entrypoints/batch/config.py](../../src/mosemo/entrypoints/batch/config.py))은 `LABEL_MODEL`과 `ANALYTICS_REPROCESS_PER_RUN`(기본 600, 0이면 정의 재처리 중지, 음수 거절)을 읽는다. `ANALYTICS_TEST_WAIT_*`는 테스트 전용이다.
 - job은 `JobReport`(로그에 붙일 카운터 `fields`, 예외 없이 실패한 실행을 알리는 `failed`)를 돌려줄 수 있다. 카운터는 결과 로그 한 줄(`batch job completed`/`batch job failed`)에 더해지고, `failed=True`면 실패 로그를 남기고 실패로 판정한다.
