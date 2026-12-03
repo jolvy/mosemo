@@ -20,6 +20,7 @@ Focus on:
 - acceptance criteria without implementation work or observable verification, and tests whose expected results remain undecided
 - acceptance criteria an implementation agent cannot judge alone: conditions to record anything in a PR body or comment, manual or user confirmation, expected values known only at execution time (instead of a base-versus-change comparison), human decisions on security/auth, external effects/cost, scope expansion/data deletion/public contract breaks, document conflicts or product policy, or facts absent from the repository left undecided, and ordering stated only in prose without `blockedBy`
 - migration, compatibility, deployment, and recovery gaps relevant to the change
+- high-risk signals (changes to authentication, authorization, or secrets; deleting stored data or changing it irreversibly; breaking a public API contract; a new external effect or cost): each signal present needs at least one failure scenario with trigger, consequence, detection, and recovery; report a missing scenario or missing recovery as high, and do not require scenarios when no signal is present; for a child ticket with a parent Plan, do not require scenarios in the ticket; for a standalone child ticket, expect them under its contracts section
 
 Quality checks:
 - every actionable finding needs a specific trigger, consequence, and evidence from the draft and its governing sources
