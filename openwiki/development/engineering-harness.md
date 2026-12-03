@@ -5,10 +5,14 @@ description: 요구사항 탐색부터 검증까지의 저장소 Skill 흐름, A
 tags: [harness, skills, review, agents, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T01:27:04.891Z
+    at: 2026-12-03T07:40:03.900Z
 sources:
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
+  - id: openwiki-source-db64e722859a286f16150166
+    resource: repo://.codex/hooks/stop_metrics.py
+  - id: openwiki-source-2e4130c2d7f1fb3ec92895da
+    resource: repo://.codex/reports/aggregate.py
   - id: openwiki-source-a01602e6c78f10583af45ce4
     resource: repo://.codex/skills/implementation/SKILL.md
   - id: openwiki-source-2fa4aa380ad46b14f938979f
@@ -29,7 +33,7 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-8a9d63bf55880a1423bc3a48
     resource: repo://tests/unit/harness/test_claude_shims.py
-generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
+generated: { by: "claude-code", at: "2026-12-03T07:40:03.900Z" }
 ---
 
 # Engineering Harness 작업 흐름
@@ -65,6 +69,16 @@ graph LR
 
 - PRD 앞부분 `status`는 초안이면 `draft`, 사용자 승인 뒤 `accepted`다. 다른 PRD가 기획을 통째로 대신하면 옛 PRD를 `status: superseded`와 `superseded_by`로 바꾸고 본문은 지우지 않는다.
 - [AGENTS.md](../../AGENTS.md) 「기획·결정 확인」은 `docs/prd/`·`docs/adr/`를 열거하거나 검색하기 전에 먼저 [유효한 기획](../decisions/active-prds.md)·[유효한 결정](../decisions/active-decisions.md)에서 현재 유효한 문서를 확인하고 링크된 원본으로 확정하라고 한다. `superseded` 문서는 현재 기획·결정으로 인용하지 않고 `superseded_by`를 따라가며, 위키와 다르면 원본이 기준이다.
+
+## 에이전트 지표 수집과 집계
+
+[agent-metrics-analysis Skill](../../.codex/skills/agent-metrics-analysis/SKILL.md)은 소유자가 요청할 때 지표 로그를 구간별로 집계해 보고서를 쓴다. 수집과 집계 코드는 `.codex/` 아래에 있다.
+
+- **Skill 사용 판정**: [stop_metrics.py](../../.codex/hooks/stop_metrics.py)의 `tool_skills`는 세션 기록의 `Skill` 도구 호출, `Read`로 연 `SKILL.md`, `Bash` 명령 문자열 안의 `.codex/skills/이름/SKILL.md`·`.claude/skills/이름/SKILL.md` 경로(`SKILL_PATH`)를 모두 Skill 사용으로 센다. Bash 경로는 Codex와 같은 기준이라 읽지 않고 언급만 해도(검색 대상 등) 센다. Skill 호출 평가(`.codex/evals/README.md`)도 같은 함수를 쓴다.
+- **집계가 같은 판정을 재사용**: [aggregate.py](../../.codex/reports/aggregate.py)는 `stop_metrics`를 import해 같은 Skill 판정을 쓴다.
+- **기대 행동의 명령 규칙**: `pr_create`·`plan_issue_create` 같은 명령 규칙은 heredoc 본문을 지우고 따옴표 밖 구분자로 나눈 명령 조각의 시작 자리에서만 맞춘다. 조각 앞의 `NAME=value` 대입과 `env`(옵션 포함)는 건너뛴다(`COMMAND_LEAD`). 따옴표 안 명령(`bash -c "…"`)이나 `sudo`·`$(…)`로 시작하는 명령은 세지 않을 수 있어, `missing_sessions`는 세션 기록으로 확인한 뒤 근거로 쓴다.
+- **패널 리뷰 경로**: `panel_path`가 worktree 루트의 마지막 경로 이름으로 `.herdr/worktrees/<이름>/…-review/….md` 정규식을 만든다. 저장소 폴더 이름이 `mosemo-server`로 고정되어 있지 않다.
+- 이 도구의 테스트는 `tests/unit/harness/`(`test_stop_metrics.py`, `test_report_aggregate.py`, `test_metrics_analysis_skill.py`)에 있다.
 
 ## 리뷰어 에이전트
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:384382e5ea6c48cce354d5cfd338b2bc12ad2f2f04ebd0079a43ed62aecd8c60",
+  "pageVersion": "sha256:fd785bd31bccff33858eb56ec3a63214d872a6e7cd14280e699a416749bac3d6",
   "claims": [
     {
       "id": "claim_8533ee2a4a564ff5a874060d83f95871",
@@ -133,10 +133,50 @@
           "version": "repo-lines-v1:sha256:943439c770da9364941319ee375cb714544a64576469ae8dcf4a0e9eb9dc8456:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2ODdiYzFlNzUxYjNhNTAyNjAyYjQ4YjMzMDlmN2E5OTc3ZjA4YzYwZTljNzI5YjZhZjFkYzMxYzhkZGYwZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiZjBlYjhkOTBiMDJmZTIxYzRlOTY3YTNlYWFkMTVkYWZmZDA2OTU3ZjI4ZmExYmUwYWVkMTUwMGUzNjQ2MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4MGRmNDY1MWZhMWQ4YzlmNjFlOWJhODhmNzU4NDcxMTZlM2M3MTU3MGIxMTNhOWJmYTE5OGY4MDA3NGI1ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZDg4ZGVhMjI3NTMxNDBjYzMxNTFmYTgzNTJmNTdiYzYxNDkwMmMwY2NmOGRiNDE0MzUwMmQxZWYyNGNjZDYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_f0362752356c4639abb9c03db3cc1bd7",
+      "statement": "stop_metrics.tool_skills는 Skill 도구 호출, Read로 연 SKILL.md, Bash 명령 문자열 안의 SKILL.md 경로를 모두 Skill 사용으로 센다.",
+      "evidence": [
+        {
+          "resource": "repo://.codex/hooks/stop_metrics.py#L81-L95",
+          "version": "repo-lines-v1:sha256:77984901fcc3dc60172e2b30d7b2f9a27c9173aef5f9cd356f864b448502f0c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiN2EyODUyN2RmOTY4NDA4MWYwZmZjMDgwM2IyNjQ3YTMxOWM1NTc0NTViNmM3NzgyNzQwNDRlZWQ2YmMzOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4YjlhOTIzMDFkODQzY2U5ZTQxNDM5NTBmOWMyMWU5ZDM2ODMyOGYwY2IzMzE1Mzc5YzU5YjRhZTVlYmViNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjMjAzNGJiMjk5MTMxYjIwMWMxZTBkNTcxMWEzYTU4N2Q3YmYyNjM3Mjc3MGI2MzIwNjE5ZDBjMWZmZGRiMjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1ced6807b8649559819368fe193cfc7",
+      "statement": "aggregate.py는 stop_metrics를 import해 Skill 판정을 재사용한다.",
+      "evidence": [
+        {
+          "resource": "repo://.codex/reports/aggregate.py#L20-L23",
+          "version": "repo-lines-v1:sha256:e08cdeb2d6b90eb757cc1399b122fa8e693aed7bc361c09de33b565e74309fca:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTNmYTY0NGViZTIyYWYzNDg1Yzg3ZmNmNmFlZmJhYjhlNzJjMzJlNjk4M2E1ZWUxNjFhMDQ4NWY2NTU4ZWRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmU2MDRkY2VmNjMzYjllYjc4ZTk4MWI2MTM2NmZjN2IwMmZjM2MyYzBmYzE0ZTc3MjJiMDAzZTQwN2Q5MjFiOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZjZDQ5ZjgyODZjYTY0MTUzNzFhYTJhM2NjZmVlYzRmZWQ1NTQ5NDhjNDRiMzkyYzhjMjhjYTY4MmE5OWE1ZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f00e4cb07a848a2a2159be51245765f",
+      "statement": "기대 행동의 명령 규칙은 명령 조각 앞의 NAME=value 대입과 env를 건너뛴 자리(COMMAND_LEAD)에서 맞춘다.",
+      "evidence": [
+        {
+          "resource": "repo://.codex/reports/aggregate.py#L38-L44",
+          "version": "repo-lines-v1:sha256:b7c77e7d750e174ead05efe1969d4c868f921852f1afc970369b61fdbea1b12c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTJlYWQzMjFiYzFiYzc5ZmM0YjMyYjAyZGE2MTcwMTU5YmZmNWY5MjIxY2E3ZDM4NDE0MGNjYzA1MmM1NTc5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdmYjkzY2QwNDE4NDI0NmNhYzEyYjQzMjIzNzY4OTViMjE2ZDcxY2FlMzU5MTAyY2MxZWJlYTQxZWY4YzU2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDIwNzQ5N2QwYzZiYjAwNmNiNGRjODQ0NDJjZTg1ZTg2OWIwYWM5NDIzMjExYzg0MDk3NWRkMGVjNjlhNzFmMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_857b5be17378497ea0f33141e69a4f62",
+      "statement": "panel_path는 worktree 루트의 마지막 경로 이름으로 패널 리뷰 경로 정규식을 만든다.",
+      "evidence": [
+        {
+          "resource": "repo://.codex/reports/aggregate.py#L457-L466",
+          "version": "repo-lines-v1:sha256:ed415ce98b7085a218401f31c583e101ac723230172796c8e7ee6abe8ac61716:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyMzM1ZjA0YjAzMDc2ZTcxNWVmODU4ODAzNDQ1ZjJkMzQ4ZTAxYWU2M2UyOGEzNWY5NGJlNDY1MGRjMTg5MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNzM4NjZkOGY0NDJjZWEyZTVmZmI2ZTlhOTgzYWZmNDc1ZmJiMmUxNDI4ZTBkNTkzZmI0OWFhNjhlMTAzYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4MTEzYTQyMjBlMDI1OWZjYzFlZmFhNTI2YmQ1NmE5YTE3ODFkMjdjZDYyMGExODY1OWQzMzczMjc0MTI1YjgifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T01:27:04.891Z"
+    "at": "2026-12-03T07:40:03.900Z"
   }
 }
