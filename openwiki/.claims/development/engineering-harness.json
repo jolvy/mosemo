@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fd785bd31bccff33858eb56ec3a63214d872a6e7cd14280e699a416749bac3d6",
+  "pageVersion": "sha256:e0819fa48cca6f45dcafb18a52a18edf1ad99975e2e6d832c6a1aa1819d0503b",
   "claims": [
     {
       "id": "claim_8533ee2a4a564ff5a874060d83f95871",
@@ -28,11 +28,11 @@
     },
     {
       "id": "claim_109af64b245e4eb79c28d28a3af859b2",
-      "statement": "implementation Skill은 변경 파일 경로로 code-reviewer·security-auditor·domain-reviewer 호출 여부를 정하고, 어느 조건에도 해당하지 않으면 리뷰어를 부르지 않는다.",
+      "statement": "implementation Skill은 변경 파일 경로로 code-reviewer·security-auditor·domain-reviewer 호출 여부를 정하고, 어느 조건에도 해당하지 않으면 리뷰어를 부르지 않으며 보고에 이름·사유·변경 파일 목록을 적는다. security-auditor 조건에는 `.codex/hooks/`의 비-md 파일, `.claude/settings.json`, `.codex/hooks.json`도 포함된다.",
       "evidence": [
         {
           "resource": "repo://.codex/skills/implementation/SKILL.md#L27-L40",
-          "version": "repo-lines-v1:sha256:bdd6780c2464b190bcf3efbf0e1b2ffba3eecbb5ce486b0f43274bf20cbded3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkNGViOWQzY2IwODJlNjlhOWZlMDU0Y2IyYzJiY2E4MGU2OTUzMzZjZWEyNTIxZDNmNTExOGFjZDEyNzBlNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NGY2ZWY2YjAwNDIxMzk0MGE5ZGQ0ZDkwZGQ5ZDEwZTY3N2RjMWYxZDYxMDZjZTAwNzhjZmFkNDQwZGY2MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmY2Q5NGIyM2JlMzg4MzEwZjczODgxYzQ2ZjM3N2ZmM2UyOGMwODhkZWRlNWYyODRiNzg5YTA5ZmVhN2FjZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3MThmOWJjYWE1ZWM1OTUzYTE1OTViNDVmMmMzNWM1NzY3NTU0NjIyMTVhZDI3MDRkY2E0Y2Y2OGRjYjY1N2IifQ"
+          "version": "repo-lines-v1:sha256:93540057618a30f93783102dd5b5dde2afde6dbb420f9d97aab289c3cbc1a707:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkNGViOWQzY2IwODJlNjlhOWZlMDU0Y2IyYzJiY2E4MGU2OTUzMzZjZWEyNTIxZDNmNTExOGFjZDEyNzBlNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NGY2ZWY2YjAwNDIxMzk0MGE5ZGQ0ZDkwZGQ5ZDEwZTY3N2RjMWYxZDYxMDZjZTAwNzhjZmFkNDQwZGY2MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmY2Q5NGIyM2JlMzg4MzEwZjczODgxYzQ2ZjM3N2ZmM2UyOGMwODhkZWRlNWYyODRiNzg5YTA5ZmVhN2FjZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3MThmOWJjYWE1ZWM1OTUzYTE1OTViNDVmMmMzNWM1NzY3NTU0NjIyMTVhZDI3MDRkY2E0Y2Y2OGRjYjY1N2IifQ"
         }
       ]
     },
@@ -159,7 +159,7 @@
       "statement": "기대 행동의 명령 규칙은 명령 조각 앞의 NAME=value 대입과 env를 건너뛴 자리(COMMAND_LEAD)에서 맞춘다.",
       "evidence": [
         {
-          "resource": "repo://.codex/reports/aggregate.py#L38-L44",
+          "resource": "repo://.codex/reports/aggregate.py#L40-L46",
           "version": "repo-lines-v1:sha256:b7c77e7d750e174ead05efe1969d4c868f921852f1afc970369b61fdbea1b12c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTJlYWQzMjFiYzFiYzc5ZmM0YjMyYjAyZGE2MTcwMTU5YmZmNWY5MjIxY2E3ZDM4NDE0MGNjYzA1MmM1NTc5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdmYjkzY2QwNDE4NDI0NmNhYzEyYjQzMjIzNzY4OTViMjE2ZDcxY2FlMzU5MTAyY2MxZWJlYTQxZWY4YzU2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDIwNzQ5N2QwYzZiYjAwNmNiNGRjODQ0NDJjZTg1ZTg2OWIwYWM5NDIzMjExYzg0MDk3NWRkMGVjNjlhNzFmMiJ9"
         }
       ]
@@ -169,7 +169,7 @@
       "statement": "panel_path는 worktree 루트의 마지막 경로 이름으로 패널 리뷰 경로 정규식을 만든다.",
       "evidence": [
         {
-          "resource": "repo://.codex/reports/aggregate.py#L457-L466",
+          "resource": "repo://.codex/reports/aggregate.py#L459-L468",
           "version": "repo-lines-v1:sha256:ed415ce98b7085a218401f31c583e101ac723230172796c8e7ee6abe8ac61716:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyMzM1ZjA0YjAzMDc2ZTcxNWVmODU4ODAzNDQ1ZjJkMzQ4ZTAxYWU2M2UyOGEzNWY5NGJlNDY1MGRjMTg5MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNzM4NjZkOGY0NDJjZWEyZTVmZmI2ZTlhOTgzYWZmNDc1ZmJiMmUxNDI4ZTBkNTkzZmI0OWFhNjhlMTAzYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4MTEzYTQyMjBlMDI1OWZjYzFlZmFhNTI2YmQ1NmE5YTE3ODFkMjdjZDYyMGExODY1OWQzMzczMjc0MTI1YjgifQ"
         }
       ]
@@ -177,6 +177,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T07:40:03.900Z"
+    "at": "2026-12-03T08:13:06.223Z"
   }
 }
