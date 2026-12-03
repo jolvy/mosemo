@@ -5,14 +5,22 @@ description: 요구사항 탐색부터 검증까지의 저장소 Skill 흐름, A
 tags: [harness, skills, review, agents, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T08:13:06.223Z
+    at: 2026-12-03T08:36:56.177Z
 sources:
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
+  - id: openwiki-source-16870ec9f4341067ba631a54
+    resource: repo://.codex/agents/code-reviewer.toml
+  - id: openwiki-source-667fd553e977f85dbc64768d
+    resource: repo://.codex/agents/plan-reviewer.toml
   - id: openwiki-source-db64e722859a286f16150166
     resource: repo://.codex/hooks/stop_metrics.py
   - id: openwiki-source-2e4130c2d7f1fb3ec92895da
     resource: repo://.codex/reports/aggregate.py
+  - id: openwiki-source-d083d5782a0391da447c4b33
+    resource: repo://.codex/skills/engineering-planning/references/plan-issue.md
+  - id: openwiki-source-e2d867c90d6760ef7a0aa625
+    resource: repo://.codex/skills/engineering-planning/references/plan-review.md
   - id: openwiki-source-a01602e6c78f10583af45ce4
     resource: repo://.codex/skills/implementation/SKILL.md
   - id: openwiki-source-2fa4aa380ad46b14f938979f
@@ -33,7 +41,7 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-8a9d63bf55880a1423bc3a48
     resource: repo://tests/unit/harness/test_claude_shims.py
-generated: { by: "claude-code", at: "2026-12-03T08:13:06.223Z" }
+generated: { by: "claude-code", at: "2026-12-03T08:36:56.177Z" }
 ---
 
 # Engineering Harness 작업 흐름
@@ -65,6 +73,13 @@ graph LR
 - 독립 Skill: [architecture-decision](../../.codex/skills/architecture-decision/SKILL.md)(ADR 작성·대체), [ubiquitous-language](../../.codex/skills/ubiquitous-language/SKILL.md)(용어집 [docs/ubiquitous-language.md](../../docs/ubiquitous-language.md) 갱신), [pull-request](../../.codex/skills/pull-request/SKILL.md)(PR 본문 템플릿), [agent-metrics-analysis](../../.codex/skills/agent-metrics-analysis/SKILL.md)(에이전트 지표 보고서).
 - Plan Issue가 있으면 구현은 그 본문을 계획의 유일한 원본으로 삼는다.
 
+## 버그 수정과 Plan 위험 규칙
+
+- **버그 수정은 재현 테스트 먼저**: [implementation Skill](../../.codex/skills/implementation/SKILL.md) 「구현」은 버그 수정에서 결함을 재현하는 테스트를 먼저 쓰고, 수정 전 코드에서 예상한 이유로 실패하는 것을 확인한 뒤 고치라고 한다. 재현하지 못하면 그 범위와 이유를 보고한다. 신규 기능에는 강제하지 않는다.
+- **Plan의 고위험 신호**: [plan-review.md](../../.codex/skills/engineering-planning/references/plan-review.md)는 네 신호 중 하나라도 있으면 고위험으로 본다. 인증·권한·비밀값 변경, 저장된 데이터 삭제나 되돌릴 수 없는 변경(테이블·컬럼만 더하는 마이그레이션 제외), 공개 API 계약 파괴, 새 외부 효과·비용이다.
+- **실패 시나리오**: 고위험이면 Plan Issue 「위험·미결정 사항」에 신호마다 `발생 조건 → 결과 → 알아차리는 방법 → 복구 방법` 시나리오가 하나 이상 있어야 하고, 없거나 복구 방법이 빠지면 high로 지적한다. 상위 Plan이 있는 하위 Issue에는 요구하지 않으며, 단독 하위 Issue는 「지켜야 할 계약」에 적는다([plan-issue.md](../../.codex/skills/engineering-planning/references/plan-issue.md)). 신호가 없으면 요구하지 않는다.
+- 이 규칙은 `tests/unit/harness/test_review_metrics.py`의 `test_plan_reviewer_requires_failure_scenarios_for_high_risk_signals`, `test_bug_fixes_start_with_reproducing_test`가 문구로 고정한다.
+
 ## PRD·ADR 유효 여부 확인
 
 - PRD 앞부분 `status`는 초안이면 `draft`, 사용자 승인 뒤 `accepted`다. 다른 PRD가 기획을 통째로 대신하면 옛 PRD를 `status: superseded`와 `superseded_by`로 바꾸고 본문은 지우지 않는다.
@@ -90,6 +105,8 @@ graph LR
 | `security-auditor` | `src/` 아래 `.md`가 아닌 파일(BC `domain/`만 바꾼 경우 제외, identity domain은 포함), 또는 `pyproject.toml`·`uv.lock`·`docker-compose.yml`·`.github/workflows/`·`scripts/` 등 설정·운영 파일, `.codex/hooks/` 아래 `.md`가 아닌 파일, `.claude/settings.json`, `.codex/hooks.json`을 바꿀 때 |
 | `domain-reviewer` | `src/mosemo/*/domain/`·`application/`을 바꾸거나 PRD가 정한 동작을 추가·수정할 때 |
 | `plan-reviewer` | Plan Issue 초안을 등록 전에 검토할 때 |
+
+`code-reviewer`는 구현에서 복사한 기대값을 쓴 테스트(요구사항에서 도출하지 않은 기대값)도 점검한다. `plan-reviewer`는 위 고위험 신호별 실패 시나리오 누락을 high로 보고한다.
 
 어느 조건에도 해당하지 않으면 리뷰어를 부르지 않는다. 호출하지 않은 리뷰어는 보고에 이름, 사유 `해당 조건 없음`, 판단 근거가 된 변경 파일 목록을 적는다. 해당 여부가 애매하면 부른다.
 
