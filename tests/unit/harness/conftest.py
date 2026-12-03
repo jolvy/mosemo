@@ -1,6 +1,7 @@
 """검증 Skill과 hook의 스크립트를 배포 패키지 없이 불러온다. sys.path 변경은 되돌린다."""
 
 import sys
+from collections.abc import Iterator
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from types import ModuleType
@@ -68,8 +69,13 @@ def stop_metrics() -> ModuleType:
 
 
 @pytest.fixture(scope="session")
-def report_aggregate() -> ModuleType:
-    return load_script(REPOSITORY / ".codex/reports/aggregate.py")
+def report_aggregate(stop_metrics: ModuleType) -> Iterator[ModuleType]:
+    # aggregate.py는 `.codex/hooks`를 sys.path에 넣고 `import stop_metrics`를 하므로
+    # sys.modules에 넣고 sys.path는 테스트 뒤 되돌린다(session scope라 context 사용).
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(sys.modules, "stop_metrics", stop_metrics)
+        patch.setattr(sys, "path", list(sys.path))
+        yield load_script(REPOSITORY / ".codex/reports/aggregate.py")
 
 
 @pytest.fixture

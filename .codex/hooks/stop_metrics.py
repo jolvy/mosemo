@@ -78,17 +78,20 @@ def walk(value: Any) -> Iterator[dict[str, Any]]:
             yield from walk(child)
 
 
-def tool_skill(node: dict[str, Any]) -> str | None:
+def tool_skills(node: dict[str, Any]) -> list[str]:
+    """`Skill` 도구의 이름, `Read`로 연 SKILL.md, `Bash` 명령 문자열 안의 SKILL.md 경로(모두)."""
     if node.get("type") != "tool_use" or not isinstance(node.get("input"), dict):
-        return None
+        return []
     tool_input = node["input"]
     if node.get("name") == "Skill":
         skill = tool_input.get("skill")
-        return skill if isinstance(skill, str) and skill else None
+        return [skill] if isinstance(skill, str) and skill else []
     if node.get("name") == "Read":
         match = SKILL_FILE.search(str(tool_input.get("file_path", "")))
-        return match.group(1) if match else None
-    return None
+        return [match.group(1)] if match else []
+    if node.get("name") == "Bash":
+        return SKILL_PATH.findall(str(tool_input.get("command", "")))
+    return []
 
 
 def user_commands(entry: Any) -> list[str]:
@@ -109,7 +112,11 @@ def user_commands(entry: Any) -> list[str]:
 
 
 def transcript_facts(lines: Iterable[str]) -> tuple[list[str], str | None]:
-    """세션 기록 줄에서 Skill 이름(중복 제거, 나온 순서)과 마지막 Claude 모델을 찾는다."""
+    """세션 기록 줄에서 Skill 이름(중복 제거, 나온 순서)과 마지막 Claude 모델을 찾는다.
+
+    Skill은 `Skill` 도구, `Read`로 연 SKILL.md, 사용자 `<command-name>`, 그리고
+    Codex와 같은 기준으로 `Bash` 명령 문자열 안의 SKILL.md 경로(`SKILL_PATH`)에서 찾는다.
+    """
     skills: dict[str, None] = {}
     model = None
     for line in lines:
@@ -119,7 +126,7 @@ def transcript_facts(lines: Iterable[str]) -> tuple[list[str], str | None]:
             continue
         found = user_commands(entry)
         for node in walk(entry):
-            found += [skill] if (skill := tool_skill(node)) else []
+            found += tool_skills(node)
             value = node.get("model")
             if isinstance(value, str) and value.startswith("claude-"):
                 model = value

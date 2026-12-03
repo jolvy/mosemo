@@ -458,6 +458,13 @@ class Home:
 
 
 TILDE_REVIEW = "~/.herdr/worktrees/mosemo-server/issue-9-review"
+
+
+def server_panel(report_aggregate: ModuleType) -> Any:
+    """`mosemo-server` worktree 루트로 만든 패널 리뷰 경로 정규식."""
+    return report_aggregate.panel_path(Path("/home/.herdr/worktrees/mosemo-server"))
+
+
 REVIEWER_LINE = metric(
     "07T03:00:00",
     "review",
@@ -807,7 +814,11 @@ def test_main_prints_same_output_twice_with_entrypoints(
 def test_write_forms_find_writes_to_path(
     report_aggregate: ModuleType, command: str
 ) -> None:
-    assert list(report_aggregate.write_forms(command)) == [("issue-9-review", "a")]
+    pattern = server_panel(report_aggregate)
+
+    assert list(report_aggregate.write_forms(command, pattern)) == [
+        ("issue-9-review", "a")
+    ]
 
 
 @pytest.mark.parametrize(
@@ -821,7 +832,10 @@ def test_write_forms_find_writes_to_path(
 def test_write_forms_ignore_reads_and_mentions(
     report_aggregate: ModuleType, command: str
 ) -> None:
-    assert list(report_aggregate.write_forms(command)) == []
+    assert (
+        list(report_aggregate.write_forms(command, server_panel(report_aggregate)))
+        == []
+    )
 
 
 def test_panel_reviews_use_last_write_even_if_unreadable(
@@ -844,7 +858,7 @@ def test_panel_reviews_use_last_write_even_if_unreadable(
     transcript = report_aggregate.Transcript("cx.jsonl", "codex", lines)
 
     reports, unreadable = report_aggregate.panel_reviews(
-        [transcript], start=None, end=END
+        [transcript], report_aggregate.Roots(MAIN, WORKTREES), start=None, end=END
     )
 
     assert reports == []
@@ -893,9 +907,9 @@ def test_heredoc_writes_find_panel_path_after_other_redirects(
         "REVIEW high=0 medium=0 low=1\nEOF"
     )
 
-    assert list(report_aggregate.heredoc_writes(command)) == [
-        (("issue-9-review", "a"), "REVIEW high=0 medium=0 low=1")
-    ]
+    assert list(
+        report_aggregate.heredoc_writes(command, server_panel(report_aggregate))
+    ) == [(("issue-9-review", "a"), "REVIEW high=0 medium=0 low=1")]
 
 
 def test_claude_writes_skip_content_blocks_that_are_not_objects(
@@ -909,7 +923,9 @@ def test_claude_writes_skip_content_blocks_that_are_not_objects(
     entry["message"]["content"] = ["text", None, *entry["message"]["content"]]
     at = datetime(2026, 11, 7, 1, 10, tzinfo=UTC)
 
-    assert list(report_aggregate.claude_writes(entry, at)) == [
+    pattern = server_panel(report_aggregate)
+
+    assert list(report_aggregate.claude_writes(entry, at, pattern=pattern)) == [
         report_aggregate.PanelWrite(
             at, ("issue-9-review", "a"), "REVIEW high=0 medium=0 low=0"
         )
@@ -928,7 +944,9 @@ def test_shell_writes_keep_heredoc_body_with_its_own_command(
 ) -> None:
     command = f"{first_line}\nREVIEW high=9 medium=9 low=9\nEOF"
 
-    writes = list(report_aggregate.shell_writes(command, END))
+    pattern = server_panel(report_aggregate)
+
+    writes = list(report_aggregate.shell_writes(command, END, pattern=pattern))
 
     assert writes == [report_aggregate.PanelWrite(END, ("issue-9-review", "a"), None)]
 
@@ -1298,6 +1316,211 @@ def test_command_rules_match_pr_and_plan_issue_creation(
     assert result["codex"]["plan_issue_create"] == counts(
         "plan_issue_create", 1, ["cx"]
     )
+
+
+def claude_command_rules(report_aggregate: ModuleType, command: str) -> list[str]:
+    """Claude `Bash` 명령 하나로 사건이 생긴 규칙 ID."""
+    transcript = claude_session(report_aggregate, "s", [bash_tool(60, command)])
+    claude = expected(report_aggregate, [skills_stop("s", [])], [transcript])["claude"]
+    return [rule_id for rule_id, value in claude.items() if value["sessions"]]
+
+
+@pytest.mark.parametrize(
+    ("command", "rules"),
+    [
+        (
+            "env -u GH_TOKEN -u GITHUB_TOKEN gh pr create --base main",
+            ["pr_create"],
+        ),
+        ("cd x && gh pr create", ["pr_create"]),
+        ('gh issue create \\\n--title "[Plan] x"', ["plan_issue_create"]),
+        (
+            'gh issue create --body "첫 줄\n둘째 줄; 셋째" --title "[Plan] x"',
+            ["plan_issue_create"],
+        ),
+        (
+            (
+                "cat > /tmp/body.md <<'EOF'\nIt's done\nEOF\n"
+                "gh pr create --body-file /tmp/body.md"
+            ),
+            ["pr_create"],
+        ),
+        ('GH_PAGER="less -R" gh pr create --fill', ["pr_create"]),
+        ("echo it's\ngh pr create --fill", ["pr_create"]),
+    ],
+    ids=[
+        "env",
+        "after-and",
+        "continued",
+        "quoted-newline",
+        "heredoc",
+        "assign",
+        "open",
+    ],
+)
+def test_command_events_count_commands_at_segment_start(
+    report_aggregate: ModuleType, command: str, rules: list[str]
+) -> None:
+    assert claude_command_rules(report_aggregate, command) == rules
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'rg "gh pr create" .',
+        'rg -n "a|gh pr create" .',
+        'echo "x; gh pr create"',
+        "echo 'gh pr create'",
+        "cat > f <<'EOF'\ngh pr create --base main\nEOF",
+        'gh issue create --title "fix"; echo "[Plan]"',
+        'gh issue create --title "fix"\necho "[Plan]"',
+    ],
+)
+def test_command_events_ignore_quoted_and_heredoc_text(
+    report_aggregate: ModuleType, command: str
+) -> None:
+    assert claude_command_rules(report_aggregate, command) == []
+
+
+SKILL_CAT = "cat .codex/skills/implementation/SKILL.md"
+
+
+def test_skill_read_with_shell_satisfies_rules(report_aggregate: ModuleType) -> None:
+    transcripts = [
+        claude_session(
+            report_aggregate,
+            "edit",
+            [edit_tool(60, f"{MAIN}/src/a.py"), bash_tool(61, SKILL_CAT)],
+        ),
+        claude_session(
+            report_aggregate,
+            "pr",
+            [
+                bash_tool(60, "gh pr create --fill"),
+                bash_tool(61, "sed -n 1,80p .claude/skills/pull-request/SKILL.md"),
+            ],
+        ),
+    ]
+    log = [skills_stop("edit", []), skills_stop("pr", [])]
+
+    claude = expected(report_aggregate, log, transcripts)["claude"]
+
+    assert claude["src_tests_edit"] == counts("src_tests_edit", 1)
+    assert claude["pr_create"] == counts("pr_create", 1)
+
+
+def test_transcript_skills_do_not_add_sessions_without_stop(
+    report_aggregate: ModuleType,
+) -> None:
+    transcript = claude_session(
+        report_aggregate,
+        "s1",
+        [edit_tool(60, f"{MAIN}/src/a.py"), bash_tool(61, SKILL_CAT)],
+    )
+
+    claude = expected(report_aggregate, [], [transcript])["claude"]
+
+    assert claude["src_tests_edit"] == counts("src_tests_edit", no_stop=1)
+
+
+def test_transcript_skills_skip_lines_after_end(report_aggregate: ModuleType) -> None:
+    late = {**bash_tool(0, SKILL_CAT), "timestamp": "2026-11-07T15:00:00Z"}
+    no_time = bash_tool(0, SKILL_CAT)
+    del no_time["timestamp"]
+    transcript = claude_session(
+        report_aggregate, "s1", [edit_tool(60, f"{MAIN}/src/a.py"), late, no_time]
+    )
+
+    claude = expected(report_aggregate, [skills_stop("s1", [])], [transcript])["claude"]
+
+    assert claude["src_tests_edit"] == counts("src_tests_edit", 1, ["s1"])
+
+
+def test_transcript_skills_skip_review_subagents(report_aggregate: ModuleType) -> None:
+    reviewer = {"subagent": {"agent_role": "code-reviewer"}}
+    transcripts = [
+        claude_session(report_aggregate, "s1", [edit_tool(60, f"{MAIN}/src/a.py")]),
+        codex_session(
+            report_aggregate,
+            "s1",
+            [
+                codex_meta(59, "s1", str(MAIN), source=reviewer),
+                codex_command(61, SKILL_CAT),
+            ],
+        ),
+    ]
+
+    claude = expected(report_aggregate, [skills_stop("s1", [])], transcripts)["claude"]
+
+    assert claude["src_tests_edit"] == counts("src_tests_edit", 1, ["s1"])
+
+
+def test_codex_skill_tag_from_transcript_satisfies_rule(
+    report_aggregate: ModuleType,
+) -> None:
+    text = "<skill>\n<name>implementation</name>\n본문\n</skill>"
+    message = {
+        "type": "message",
+        "role": "user",
+        "content": [{"type": "input_text", "text": text}],
+    }
+    transcript = codex_session(
+        report_aggregate,
+        "cx",
+        [
+            codex_meta(59, "cx", str(MAIN)),
+            {"timestamp": stamp(59), "type": "response_item", "payload": message},
+            codex_patch(
+                60, "*** Begin Patch\n*** Update File: src/a.py\n*** End Patch"
+            ),
+        ],
+    )
+
+    codex = expected(report_aggregate, [skills_stop("cx", [], "codex")], [transcript])[
+        "codex"
+    ]
+
+    assert codex["src_tests_edit"] == counts("src_tests_edit", 1)
+
+
+@pytest.mark.parametrize(
+    ("verify_at", "missing"), [("07T13:05:51", []), ("07T13:05:50", ["s1"])]
+)
+def test_verify_in_same_second_as_edit_satisfies_rule(
+    report_aggregate: ModuleType, verify_at: str, missing: list[str]
+) -> None:
+    entry = {
+        **edit_tool(0, f"{MAIN}/tests/a.py"),
+        "timestamp": "2026-11-07T13:05:51.680Z",
+    }
+    log = [skills_stop("s1", ["implementation"]), verify_line(verify_at, "s1")]
+
+    claude = expected(
+        report_aggregate, log, [claude_session(report_aggregate, "s1", [entry])]
+    )["claude"]
+
+    assert claude["src_tests_edit_verify"] == counts(
+        "src_tests_edit_verify", 1, missing
+    )
+
+
+@pytest.mark.parametrize(("folder", "reports"), [("mosemo", 1), ("mosemo-server", 0)])
+def test_panel_path_uses_worktrees_root_name(
+    report_aggregate: ModuleType, folder: str, reports: int
+) -> None:
+    command = (
+        f"cat > ~/.herdr/worktrees/{folder}/w1-review/code.md <<'EOF'\n"
+        "REVIEW high=0 medium=0 low=0\nEOF"
+    )
+    transcript = claude_session(report_aggregate, "s1", [bash_tool(60, command)])
+    roots = report_aggregate.Roots(MAIN, Path("/home/.herdr/worktrees/mosemo"))
+
+    result = report_aggregate.aggregate(
+        [], [transcript], start=START, end=END, roots=roots
+    )
+
+    panel = [r for r in result["interval"]["reviews"] if r["source"] == "panel"]
+    assert sum(r["reports"] for r in panel) == reports
 
 
 def test_document_edits_match_their_rules(report_aggregate: ModuleType) -> None:

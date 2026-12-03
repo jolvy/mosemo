@@ -47,6 +47,28 @@ def test_transcript_facts_find_skills_in_order_from_three_sources(
     assert model == "claude-opus-5-5"
 
 
+def test_transcript_facts_find_every_skill_path_in_bash_command(
+    stop_metrics: ModuleType,
+) -> None:
+    command = (
+        "cat .codex/skills/pull-request/SKILL.md .codex/skills/implementation/SKILL.md"
+    )
+    line = json.dumps(
+        {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {"type": "tool_use", "name": "Bash", "input": {"command": command}}
+                ]
+            },
+        }
+    )
+
+    skills, _ = stop_metrics.transcript_facts([line])
+
+    assert skills == ["pull-request", "implementation"]
+
+
 def test_transcript_facts_keep_last_model(stop_metrics: ModuleType) -> None:
     _, model = stop_metrics.transcript_facts([SKILL_CALL, SKILL_READ])
 
