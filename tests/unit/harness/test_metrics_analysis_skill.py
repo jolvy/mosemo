@@ -232,3 +232,8 @@ def test_aggregate_command_is_accepted_by_parse_args(
 
     assert args.log == Path("/tmp/x")
     assert args.worktrees_root == Path("/tmp/x")
+
+
+def test_worktree_root_follows_repository_folder_name(skill: str) -> None:
+    assert "저장소 본체 폴더 이름" in section(skill, "절차")
+    assert ".herdr/worktrees/mosemo-server" not in skill

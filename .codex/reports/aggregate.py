@@ -17,6 +17,10 @@ from pathlib import Path
 from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo
 
+# `.codex/hooks/stop_metrics.py`의 Skill 판정을 쓴다. 경로 변경만 import 사이에 둔다(E402).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+import stop_metrics
+
 AT_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 SEOUL = ZoneInfo("Asia/Seoul")
 TREND_DAYS = 7
@@ -24,11 +28,6 @@ SESSION_EVENTS = ("edit", "stop")
 REVIEW_AGENTS = frozenset({"code-reviewer", "domain-reviewer", "security-auditor"})
 SEVERITIES = ("high", "medium", "low")
 REVIEW_LINE = re.compile(r"^REVIEW high=(\d+) medium=(\d+) low=(\d+)$")
-# Issue #227의 경로 정규식에 키(리뷰 폴더·파일 이름 줄기)를 꺼낼 그룹만 더했다.
-PANEL_PATH = re.compile(
-    r"(?:~|/[^\s'\"]*)/\.herdr/worktrees/mosemo-server/"
-    r"([^/\s'\"]+-review)/([^/\s'\"]+)\.md"
-)
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 REDIRECT_TARGET = re.compile(r">\s*(['\"]?)([^\s'\"<>|;&]+)\1")
 TEE_BEFORE = re.compile(r"\btee(?:\s+-\S+)*\s+['\"]?$")
@@ -36,7 +35,13 @@ TEE_BEFORE = re.compile(r"\btee(?:\s+-\S+)*\s+['\"]?$")
 WRITE_TEXT_AFTER = re.compile(r"^['\"]?\)?(?:\.\w+\(\))*\.write_text\(")
 OPEN_BEFORE = re.compile(r"\bopen\(\s*(?:Path\(\s*)?['\"]?$")
 OPEN_AFTER = re.compile(r"^['\"]?\)?(?:\.\w+\(\))*\s*,\s*(?:mode\s*=\s*)?['\"][wax]")
+# 패널 쓰기 판정에서만 쓴다(따옴표를 구분하지 않는다). 명령 사건은 `command_segments`로 나눈다.
 COMMAND_SEPARATOR = re.compile(r"&&|\|\||[;|]")
+# 명령 조각 앞에서 건너뛰는 `NAME=value` 대입과 `env`·그 옵션과 인자(`-u NAME`, `NAME=value`).
+ASSIGNMENT = r"[A-Za-z_]\w*=(?:\"[^\"]*\"|'[^']*'|[^\s'\"])*"
+COMMAND_LEAD = re.compile(
+    rf"\s*(?:{ASSIGNMENT}\s+)*(?:env(?:\s+(?:-u\s+\S+|-\S+|{ASSIGNMENT}))*\s+)?"
+)
 ADD_FILE = "*** Add File: "
 # 세션 기록 종류와 진입점 원문의 분류. 실측한 값만 두고, 그 밖은 `unknown`이다.
 ENTRYPOINT_CLASSES = {
@@ -58,7 +63,9 @@ PATCH_BODY = re.compile(r"\*\*\* Begin Patch.*?\*\*\* End Patch", re.DOTALL)
 
 
 class ExpectedRule(NamedTuple):
-    """기대 행동 규칙 한 줄. `source`가 `edit`이면 저장소 상대 경로, `command`면 명령 문자열에서 찾는다."""
+    """기대 행동 규칙 한 줄. `source`가 `edit`이면 저장소 상대 경로에서 찾고,
+    `command`면 명령 조각마다 앞의 대입·`env`를 건너뛴 자리에서 맞춘다(`match`).
+    """
 
     rule: str
     source: str
@@ -73,13 +80,13 @@ EXPECTED_RULES = (
     ExpectedRule(
         "pr_create",
         "command",
-        re.compile(r"\bgh\s+pr\s+create\b"),
+        re.compile(r"gh\s+pr\s+create\b"),
         "skill:pull-request",
     ),
     ExpectedRule(
         "plan_issue_create",
         "command",
-        re.compile(r"^(?=.*\bgh\s+issue\s+create\b)(?=.*\[Plan\])", re.DOTALL),
+        re.compile(r"(?=gh\s+issue\s+create\b)(?=.*\[Plan\])", re.DOTALL),
         "skill:engineering-planning",
     ),
     ExpectedRule(
@@ -447,12 +454,25 @@ def is_review_subagent(transcript: Transcript) -> bool:
     return transcript.kind == "codex" and role in REVIEW_AGENTS
 
 
-def panel_key(path: str) -> tuple[str, str] | None:
-    match = PANEL_PATH.search(path)
+def panel_path(worktrees: Path) -> re.Pattern[str]:
+    """패널 리뷰 경로 정규식. `mosemo-server` 자리에 worktree 루트의 마지막 경로 이름을 쓴다.
+
+    Issue #227의 경로 정규식에 키(리뷰 폴더·파일 이름 줄기)를 꺼낼 그룹만 더했다.
+    """
+    return re.compile(
+        rf"(?:~|/[^\s'\"]*)/\.herdr/worktrees/{re.escape(Path(worktrees).name)}/"
+        r"([^/\s'\"]+-review)/([^/\s'\"]+)\.md"
+    )
+
+
+def panel_key(path: str, pattern: re.Pattern[str]) -> tuple[str, str] | None:
+    match = pattern.search(path)
     return (match.group(1), match.group(2)) if match else None
 
 
-def heredoc_writes(command: str) -> Iterator[tuple[tuple[str, str], str]]:
+def heredoc_writes(
+    command: str, pattern: re.Pattern[str]
+) -> Iterator[tuple[tuple[str, str], str]]:
     """`cat > PATH <<'EOF'` 형태의 heredoc 본문(구분자 줄 앞까지).
 
     리다이렉트는 같은 줄에서 heredoc 연산자가 있는 명령 조각(`&&`·`||`·`;`·`|` 사이)에서만 찾는다.
@@ -465,7 +485,9 @@ def heredoc_writes(command: str) -> Iterator[tuple[tuple[str, str], str]]:
         )
         heredoc = HEREDOC.search(segment) if segment else None
         targets = REDIRECT_TARGET.finditer(segment) if segment else ()
-        keys = (key for target in targets if (key := panel_key(target.group(2))))
+        keys = (
+            key for target in targets if (key := panel_key(target.group(2), pattern))
+        )
         key = next(keys, None)
         if heredoc is None or key is None:
             continue
@@ -475,9 +497,9 @@ def heredoc_writes(command: str) -> Iterator[tuple[tuple[str, str], str]]:
         yield key, "\n".join(rest[:end])
 
 
-def write_forms(command: str) -> Iterator[tuple[str, str]]:
+def write_forms(command: str, pattern: re.Pattern[str]) -> Iterator[tuple[str, str]]:
     """경로에 쓰는 형태(리다이렉트, `tee`, `write_text`, `open(…, "w")`)가 보인 경로."""
-    for match in PANEL_PATH.finditer(command):
+    for match in pattern.finditer(command):
         before = command[: match.start()]
         after = command[match.end() :]
         if (
@@ -489,11 +511,17 @@ def write_forms(command: str) -> Iterator[tuple[str, str]]:
             yield match.group(1), match.group(2)
 
 
-def patch_writes(text: str) -> Iterator[tuple[tuple[str, str], str]]:
+def patch_writes(
+    text: str, pattern: re.Pattern[str]
+) -> Iterator[tuple[tuple[str, str], str]]:
     """`apply_patch` 본문의 `*** Add File: PATH` 뒤 `+` 줄(앞 `+` 제거)."""
     lines = text.split("\n")
     for index, line in enumerate(lines):
-        key = panel_key(line[len(ADD_FILE) :]) if line.startswith(ADD_FILE) else None
+        key = (
+            panel_key(line[len(ADD_FILE) :], pattern)
+            if line.startswith(ADD_FILE)
+            else None
+        )
         if key is None:
             continue
         body = []
@@ -527,17 +555,21 @@ def tool_inputs(payload: dict[str, Any]) -> Iterator[str]:
             yield arguments
 
 
-def shell_writes(command: str, at: datetime) -> Iterator[PanelWrite]:
+def shell_writes(
+    command: str, at: datetime, *, pattern: re.Pattern[str]
+) -> Iterator[PanelWrite]:
     """명령 하나의 쓰기. heredoc으로 본문을 꺼낸 경로는 그 리다이렉트를 따로 세지 않는다."""
-    bodies = dict(heredoc_writes(command))
+    bodies = dict(heredoc_writes(command, pattern))
     for key, body in bodies.items():
         yield PanelWrite(at, key, body)
-    for key in dict.fromkeys(write_forms(command)):
+    for key in dict.fromkeys(write_forms(command, pattern)):
         if key not in bodies:
             yield PanelWrite(at, key, None)
 
 
-def claude_writes(entry: dict[str, Any], at: datetime) -> Iterator[PanelWrite]:
+def claude_writes(
+    entry: dict[str, Any], at: datetime, *, pattern: re.Pattern[str]
+) -> Iterator[PanelWrite]:
     message = entry.get("message")
     content = message.get("content") if isinstance(message, dict) else None
     for block in content if isinstance(content, list) else []:
@@ -547,14 +579,16 @@ def claude_writes(entry: dict[str, Any], at: datetime) -> Iterator[PanelWrite]:
         if not isinstance(tool, dict):
             continue
         if block.get("name") == "Write":
-            key = panel_key(str(tool.get("file_path", "")))
+            key = panel_key(str(tool.get("file_path", "")), pattern)
             if key is not None:
                 yield PanelWrite(at, key, str(tool.get("content", "")))
         elif block.get("name") == "Bash":
-            yield from shell_writes(str(tool.get("command", "")), at)
+            yield from shell_writes(str(tool.get("command", "")), at, pattern=pattern)
 
 
-def codex_writes(entry: dict[str, Any], at: datetime) -> Iterator[PanelWrite]:
+def codex_writes(
+    entry: dict[str, Any], at: datetime, *, pattern: re.Pattern[str]
+) -> Iterator[PanelWrite]:
     payload = entry.get("payload")
     if not isinstance(payload, dict):
         return
@@ -567,14 +601,16 @@ def codex_writes(entry: dict[str, Any], at: datetime) -> Iterator[PanelWrite]:
     ):
         command = item.get("command")
         last = command[-1] if isinstance(command, list) and command else command
-        yield from shell_writes(str(last or ""), at)
+        yield from shell_writes(str(last or ""), at, pattern=pattern)
     if entry.get("type") == "response_item":
         for text in tool_inputs(payload):
-            for key, body in patch_writes(text):
+            for key, body in patch_writes(text, pattern):
                 yield PanelWrite(at, key, body)
 
 
-def panel_writes(transcript: Transcript) -> Iterator[PanelWrite]:
+def panel_writes(
+    transcript: Transcript, pattern: re.Pattern[str]
+) -> Iterator[PanelWrite]:
     """세션 기록 한 파일의 패널 리뷰 쓰기를 기록 순서대로. 본문을 못 꺼내면 `body`=`None`."""
     if is_review_subagent(transcript):
         return
@@ -582,19 +618,24 @@ def panel_writes(transcript: Transcript) -> Iterator[PanelWrite]:
     for entry in json_lines(transcript.lines):
         at = parse_timestamp(entry.get("timestamp"))
         if at is not None:
-            yield from writes(entry, at)
+            yield from writes(entry, at, pattern=pattern)
 
 
 def panel_reviews(
-    transcripts: Sequence[Transcript], *, start: datetime | None, end: datetime
+    transcripts: Sequence[Transcript],
+    roots: Roots,
+    *,
+    start: datetime | None,
+    end: datetime,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """구간 안 패널 리뷰 보고(같은 세션·경로는 마지막 쓰기)와 본문을 못 꺼낸 세션."""
+    pattern = panel_path(roots.worktrees)
     reports: list[dict[str, Any]] = []
     unreadable: set[str] = set()
     for transcript in transcripts:
         session = transcript_session(transcript)
         last: dict[tuple[str, str], str | None] = {}
-        for write in panel_writes(transcript):
+        for write in panel_writes(transcript, pattern):
             if in_window(write.at, start=start, end=end):
                 last[write.key] = write.body
         if None in last.values():
@@ -717,12 +758,72 @@ def codex_actions(entry: dict[str, Any]) -> Iterator[tuple[str, str]]:
                 yield "edit", match.group(1).strip()
 
 
+def drop_heredoc_bodies(command: str) -> str:
+    """heredoc 연산자가 있는 줄 다음부터 구분자(`TAG`)만 있는 줄까지를 줄 단위로 지운다."""
+    kept: list[str] = []
+    tags: list[str] = []
+    for line in command.split("\n"):
+        if tags:
+            if line.strip() == tags[0]:
+                tags.pop(0)
+            continue
+        kept.append(line)
+        tags = [match.group(2) for match in HEREDOC.finditer(line)]
+    return "\n".join(kept)
+
+
+def quote_end(text: str, start: int) -> int:
+    """`start`의 따옴표가 닫히는 자리. 끝까지 닫히지 않으면 그 줄 끝(줄바꿈 자리)이다."""
+    quote = text[start]
+    index = start + 1
+    while index < len(text) and text[index] != quote:
+        index += 2 if quote == '"' and text[index] == "\\" else 1
+    if index < len(text):
+        return index
+    newline = text.find("\n", start)
+    return (newline if newline != -1 else len(text)) - 1
+
+
+def command_segments(command: str) -> list[str]:
+    """이어쓰기를 붙이고 heredoc 본문을 지운 뒤 따옴표 밖 구분자(줄바꿈, `&&`·`||`·`;`·`|`)로 나눈 조각."""
+    text = drop_heredoc_bodies(command.replace("\\\n", ""))
+    segments: list[str] = []
+    begin = index = 0
+    while index < len(text):
+        char = text[index]
+        width = 2 if text.startswith(("&&", "||"), index) else 1
+        if char in "'\"":
+            index = quote_end(text, index) + 1
+            continue
+        if width == 2 or char in "\n;|":
+            segments.append(text[begin:index])
+            begin = index + width
+        index += width
+    segments.append(text[begin:])
+    return segments
+
+
+def command_starts(command: str) -> list[str]:
+    """명령 조각마다 앞 공백, `NAME=value` 대입, `env`와 그 옵션·인자를 건너뛴 나머지."""
+    return [
+        COMMAND_LEAD.sub("", segment, count=1) for segment in command_segments(command)
+    ]
+
+
 def matching_rules(source: str, target: str | None) -> Iterator[str]:
-    """`source`(`edit`·`command`)의 대상 문자열이 맞는 규칙 ID."""
+    """`source`(`edit`·`command`)의 대상 문자열이 맞는 규칙 ID.
+
+    `edit`은 경로 어디서든 찾고, `command`는 명령 조각이 시작하는 자리에서만 맞춘다.
+    """
     if target is None:
         return
+    starts = command_starts(target) if source == "command" else []
     for rule in EXPECTED_RULES:
-        if rule.source == source and rule.pattern.search(target):
+        if rule.source != source:
+            continue
+        if (source == "edit" and rule.pattern.search(target)) or any(
+            rule.pattern.match(start) for start in starts
+        ):
             yield rule.rule
 
 
@@ -777,6 +878,47 @@ def stop_skills(window: Sequence[Record]) -> dict[str, set[str]]:
     return skills
 
 
+def lines_until(lines: Iterable[str], end: datetime) -> Iterator[str]:
+    """`timestamp`가 `end` 이하인 줄. `timestamp`가 없거나 읽을 수 없는 줄은 뺀다."""
+    for text in lines:
+        entry = next(json_lines([text]), {})
+        at = parse_timestamp(entry.get("timestamp"))
+        if at is not None and at <= end:
+            yield text
+
+
+def transcript_skills(
+    transcripts: Sequence[Transcript], end: datetime
+) -> dict[str, set[str]]:
+    """세션마다 `stop_metrics`의 판정 함수로 세션 기록(`end`까지)에서 다시 찾은 Skill.
+
+    리뷰 subagent 기록은 뺀다(`last_events`와 같다).
+    """
+    skills: defaultdict[str, set[str]] = defaultdict(set)
+    for transcript in transcripts:
+        if is_review_subagent(transcript):
+            continue
+        facts = (
+            stop_metrics.codex_transcript_facts
+            if transcript.kind == "codex"
+            else stop_metrics.transcript_facts
+        )
+        names, _ = facts(lines_until(transcript.lines, end))
+        skills[transcript_session(transcript)].update(names)
+    return skills
+
+
+def session_skills(
+    window: Sequence[Record], transcripts: Sequence[Transcript], *, end: datetime
+) -> dict[str, set[str]]:
+    """구간 안 `stop` 줄이 있는 세션만, `stop` 줄 `skills`와 세션 기록에서 다시 찾은 Skill의 합집합."""
+    found = transcript_skills(transcripts, end)
+    return {
+        session: names | found.get(session, set())
+        for session, names in stop_skills(window).items()
+    }
+
+
 def verify_times(records: Sequence[Record], end: datetime) -> dict[str, list[datetime]]:
     """세션마다 `end` 이전(`at` ≤ `end`) `verify` 줄의 `at`. 구간 시작 전 줄도 넣는다."""
     times: defaultdict[str, list[datetime]] = defaultdict(list)
@@ -790,9 +932,13 @@ def verify_times(records: Sequence[Record], end: datetime) -> dict[str, list[dat
 def is_done(
     expect: str, at: datetime, *, skills: set[str], verified: list[datetime] | None
 ) -> bool:
-    """`skill:NAME`은 `skills`에 NAME, `verify`는 마지막 사건 시각 `at` 이후 `verify` 줄."""
+    """`skill:NAME`은 `skills`에 NAME, `verify`는 마지막 사건 시각 `at` 이후 `verify` 줄.
+
+    `verify` 줄 `at`은 초 단위라 사건 시각도 초 단위로 내려 비교한다(같은 초면 충족).
+    """
     if expect == "verify":
-        return any(when >= at for when in verified or [])
+        second = at.replace(microsecond=0)
+        return any(when >= second for when in verified or [])
     return expect.removeprefix("skill:") in skills
 
 
@@ -949,7 +1095,7 @@ def aggregate(
     window = [
         record for record in records if in_window(record.at, start=start, end=end)
     ]
-    panel, unreadable = panel_reviews(transcripts, start=start, end=end)
+    panel, unreadable = panel_reviews(transcripts, roots, start=start, end=end)
     return {
         "window": {"start": format_at(start) if start else None, "end": format_at(end)},
         "skipped_lines": skipped,
@@ -962,7 +1108,7 @@ def aggregate(
             "by_entrypoint": by_entrypoint(window, transcripts),
             "expected_actions": expected_actions(
                 last_events(transcripts, roots, start=start, end=end),
-                skills=stop_skills(window),
+                skills=session_skills(window, transcripts, end=end),
                 verified=verify_times(records, end),
             ),
             "verify": verify_stats(window),

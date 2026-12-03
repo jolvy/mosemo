@@ -20,7 +20,7 @@ uv run --locked poe eval --case pr-draft  # 문제 하나
 
 ## 판정
 
-- Claude: `stream-json` 줄을 `stop_metrics.transcript_facts`로 읽어 `Skill` 호출과 `Read`한 `SKILL.md`를 찾는다.
+- Claude: `stream-json` 줄을 `stop_metrics.transcript_facts`로 읽어 `Skill` 호출, `Read`한 `SKILL.md`, `Bash` 명령 문자열 안의 `.codex/skills/이름/SKILL.md`·`.claude/skills/이름/SKILL.md`(Codex와 같은 기준, 읽지 않고 언급만 해도 센다)를 찾는다.
 - Codex: `--json` 줄 중 `item.completed`이고 `item.type`이 `command_execution`인 이벤트의 `item.command`에서 `.codex/skills/이름/SKILL.md`·`.claude/skills/이름/SKILL.md`를 찾는다.
 - 찾은 이름이 문제의 `skill`과 같을 때만 `triggered`가 `true`다. 비정상 종료나 기록을 읽지 못한 실행은 `triggered`가 `null`이고 `error`에 사유가 남는다.
 

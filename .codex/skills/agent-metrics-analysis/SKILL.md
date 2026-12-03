@@ -20,7 +20,7 @@ description: 소유자가 요청할 때 mosemo 에이전트 지표 로그를 지
    - 지표 로그: `printenv MOSEMO_METRICS_LOG` 값이 있으면 그 값, 없으면 `git rev-parse --path-format=absolute --git-common-dir` 출력 아래 `mosemo-agent-metrics.jsonl`.
    - 저장소 본체: 공통 git 디렉터리의 부모.
    - 홈: `printenv HOME` 값.
-   - worktree 루트: 홈 아래 `.herdr/worktrees/mosemo-server`.
+   - worktree 루트: 홈 아래 `.herdr/worktrees/<저장소 본체 폴더 이름>`(저장소 본체 경로의 마지막 이름).
 3. 집계 실행: 저장소 루트에서 아래 명령의 대문자 자리(`LOG`, `START`, `END`, `HOME_DIR`, `MAIN`, `WORKTREES`)에 1·2단계에서 얻은 값을 직접 넣어 한 줄로 실행하고 표준 출력 JSON을 읽는다. 셸 변수는 호출 사이에 남지 않으므로 쓰지 않는다. 출력은 파일로 저장하지 않는다. 실제로 실행한 명령은 「실행 정보」에 적는다.
 
    ```sh
@@ -44,8 +44,8 @@ description: 소유자가 요청할 때 mosemo 에이전트 지표 로그를 지
 - 세션 구분: `interval.by_entrypoint`의 `non_interactive`는 실험 세션과 비대화형 개발 세션(Aico 등)을 모두 담는다. 활동 세션 수에서 빼지 않고, 비대화형이라는 이유로 판단 분류에서 빼지 않는다. `unknown`은 세션 기록을 찾지 못했거나 분류 표에 없는 원문(`entrypoints` 참조)이다.
 - 버전 비교: `trend.by_harness_rev`의 항목은 `harness_rev` 단위로만 나란히 적는다. `dirty_lines`가 0보다 큰 항목은 「작업 중 하네스 변경 포함」으로 표시한다.
 - 기대 행동·전체 검증: `interval.expected_actions`와 `interval.verify`는 에이전트 키 단위로만 읽고 에이전트 사이 값을 합치지 않는다. `codex`의 Skill 규칙(`expect`가 `skill:`로 시작)은 #226 전 Codex `stop` 줄의 `skills`가 비어 `missing`이 부풀려질 수 있다. `interval.verify`의 `unknown` 키는 `CLAUDE_CODE_SESSION_ID`가 없는 실행(Codex, 사람이 터미널에서 직접 돌린 검증 등)을 모두 담으므로 Codex 실행으로만 읽지 않는다. Codex 셸의 세션 ID 변수가 확인되지 않아 Codex의 전체 검증은 세션에 연결되지 않고, 그래서 `codex`의 `src_tests_edit_verify`도 `missing`이 부풀려질 수 있다. `no_stop`은 구간 안 `stop` 줄이 없어 충족 여부를 판정하지 않은 세션 수이므로, `missing`이 0이라는 이유로 기대 행동을 다 했다고 쓰지 않는다.
-- 명령 사건의 한계: `pr_create`·`plan_issue_create` 사건은 명령 문자열 검사라 명령 안에 인용한 문자열(Claude `Bash` heredoc 본문·검색 패턴, `*** End Patch` 없는 잘린 Codex 패치 본문)도 사건으로 세어 `missing`이 부풀려질 수 있다. 이 두 규칙의 `missing_sessions`는 세션 기록에서 실제 PR·Plan Issue 생성 명령인지 확인한 뒤 개선점 근거로 쓴다.
-- 검증 충족: `src_tests_edit_verify`는 같은 세션의 `verify` 줄 중 `at`이 그 세션의 구간 안 마지막 사건 이후이고 구간 `end` 이하인 줄만 충족으로 친다. 구간 끝 뒤에 돌린 검증은 이번 구간에서 미충족이다.
+- 명령 사건의 한계: `pr_create`·`plan_issue_create` 사건은 heredoc 본문을 지우고 따옴표 밖 구분자(줄바꿈, `&&`·`||`·`;`·`|`)로 나눈 명령 조각의 시작 자리(앞 `NAME=value` 대입과 `env`는 건너뜀)에서만 센다. 그래도 `bash -c "…"`처럼 따옴표 안에 넣어 실행한 명령, `(`·`sudo`·`timeout`·`command`·`$(…)`로 시작하는 명령, Codex `exec` JavaScript 문자열 안의 명령은 세지 않을 수 있다. Skill 사용은 `stop` 줄 `skills`와 세션 기록에서 다시 찾은 Skill을 합쳐 판정하며, 셸 명령 안에 SKILL.md 경로를 언급만 한 경우(검색 대상 등)도 Skill 사용으로 센다. 이 두 규칙의 `missing_sessions`는 세션 기록에서 실제 PR·Plan Issue 생성 명령인지 확인한 뒤 개선점 근거로 쓴다.
+- 검증 충족: `src_tests_edit_verify`는 같은 세션의 `verify` 줄 중 `at`이 그 세션의 구간 안 마지막 사건 시각을 초 단위로 내린 값 이후이고 구간 `end` 이하인 줄만 충족으로 친다. 구간 끝 뒤에 돌린 검증은 이번 구간에서 미충족이다. Code Mode(REPL) 한 스크립트 안의 도구 호출은 모두 같은 시각으로 기록되므로, 그 안에서 검증 뒤에 편집해도 충족으로 칠 수 있다.
 - 비교·대응은 JSON 키 단위로만 한다. 키를 합치거나 차이를 내지 않는다.
 - 기계 지표 근거 문제를 판단값 근거 문제보다 먼저 쓴다.
 
