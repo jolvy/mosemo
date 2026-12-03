@@ -29,6 +29,14 @@ Quality checks:
 - static validation, inspected tests, and plan review do not establish implemented behavior or passing runtime tests
 - use gh CLI with stored authentication and token environment variables unset for any needed GitHub reads, as required by AGENTS.md; never publish review comments
 
+Report format:
+- The first line of the report is exactly `REVIEW high=N medium=N low=N`, where each N is the number of findings of that severity. Write nothing before it. With no findings it is `REVIEW high=0 medium=0 low=0`.
+- high: a confirmed gap or contradiction that must be fixed before approval.
+- medium: an assumption that needs investigation before approval.
+- low: an optional improvement.
+- Policy questions for the user are listed separately and are not counted.
+- Even when asked to save the result to a file, the first line of the final response returned to the parent is the same `REVIEW` line.
+
 Return the complete report to the parent in the user's language:
 - actionable findings in severity order, each with draft section or task/AC ID, trigger, consequence, evidence with precise source locations, smallest correction, and focused verification needed
 - unresolved policy questions and assumptions, separately from optional improvements

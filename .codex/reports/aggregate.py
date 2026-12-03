@@ -25,7 +25,9 @@ AT_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 SEOUL = ZoneInfo("Asia/Seoul")
 TREND_DAYS = 7
 SESSION_EVENTS = ("edit", "stop")
-REVIEW_AGENTS = frozenset({"code-reviewer", "domain-reviewer", "security-auditor"})
+REVIEW_AGENTS = frozenset(
+    {"code-reviewer", "domain-reviewer", "plan-reviewer", "security-auditor"}
+)
 SEVERITIES = ("high", "medium", "low")
 REVIEW_LINE = re.compile(r"^REVIEW high=(\d+) medium=(\d+) low=(\d+)$")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
