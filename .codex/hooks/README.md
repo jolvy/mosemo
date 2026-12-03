@@ -193,11 +193,12 @@ between the tools.
 
 ### Review lines
 
-- The three review agents (`code-reviewer`, `domain-reviewer`,
-  `security-auditor`) are told in their `developer_instructions` to start the
-  report, and the final response even when the result is saved to a file,
-  with exactly `REVIEW high=N medium=N low=N`. The sentence is identical in
-  the three `.codex/agents/*.toml` files.
+- The four review agents (`code-reviewer`, `domain-reviewer`,
+  `plan-reviewer`, `security-auditor`) are told in their
+  `developer_instructions` to start the report, and the final response even
+  when the result is saved to a file, with exactly
+  `REVIEW high=N medium=N low=N`. The sentence is identical in the four
+  `.codex/agents/*.toml` files.
 - The report's first non-empty line, stripped, is matched against
   `^REVIEW high=(\d+) medium=(\d+) low=(\d+)$`. Review lines add:
   - `reviewer`: the hook input `agent_type`.
@@ -207,7 +208,7 @@ between the tools.
   - `via`: `subagent_stop` or `agent_stop`.
 - `SubagentStop` (Claude Code, `.claude/settings.json`, timeout 10 seconds):
   `MOSEMO_AGENT=claude uv run --locked python .codex/hooks/review_metrics.py`.
-  An `agent_type` other than the three reviewers writes nothing, so internal
+  An `agent_type` other than the four reviewers writes nothing, so internal
   agents that also fire `SubagentStop` are skipped. The report is
   `last_assistant_message`, otherwise the last assistant message text of
   `agent_transcript_path`. `model` comes from that transcript's last 1 MiB.

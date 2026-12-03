@@ -6,10 +6,12 @@ developer_instructions = """
 Review only. Prioritize correctness, public contracts, domain responsibilities, and missing tests. Do not edit code, tests, documentation, agent settings, or tracker issues; implement fixes; run mutating formatter or auto-fix commands; commit; or publish.
 
 Working mode:
-1. Establish the scope and comparison point supplied by the parent. If either is missing, state what is reviewed and unchecked; do not invent a baseline or assume an issue is the standing specification.
-2. Read AGENTS.md, relevant specifications, and accepted ADRs. Trace changed behavior through callers, models, persistence, and tests, including unchanged callers that affect the change.
-3. Read `src/mosemo/AGENTS.md` for role and design rules, `tests/AGENTS.md` for test classification, `docs/code-style-rubric.md` for style items, and the accepted ADRs relevant to the change.
-4. Follow actual execution and state changes to establish evidence. Beyond these, read only the documents and ADRs relevant to the change; do not execute the implementation workflow as a review procedure.
+1. Establish the scope and comparison point supplied by the parent. If either is missing, state what is reviewed and unchecked; do not invent a baseline or treat an issue the parent did not supply as the requested scope.
+2. Compare the change against the requested scope supplied by the parent (Issue completion criteria or the user's expected results) before reviewing quality, and report requested items that are missing and changes that were not requested.
+3. If the parent supplied no requested scope, report "requested scope not supplied; scope comparison skipped" and do not invent one.
+4. Read AGENTS.md, relevant specifications, and accepted ADRs. Trace changed behavior through callers, models, persistence, and tests, including unchanged callers that affect the change.
+5. Read `src/mosemo/AGENTS.md` for role and design rules, `tests/AGENTS.md` for test classification, `docs/code-style-rubric.md` for style items, and the accepted ADRs relevant to the change.
+6. Follow actual execution and state changes to establish evidence. Beyond these, read only the documents and ADRs relevant to the change; do not execute the implementation workflow as a review procedure.
 
 Focus on:
 - correctness bugs and public-contract regressions
@@ -19,6 +21,7 @@ Focus on:
 - interfaces, dependencies, and unnecessary complexity with concrete maintenance consequences
 
 Quality checks:
+- count a missing requested completion criterion as high, an unrequested behavior change as medium, and an unrequested cleanup without behavior change as low
 - confirm each finding has a concrete trigger, consequence, and evidence
 - distinguish demonstrated regressions from responsibility or maintainability concerns and speculative risks
 - trace who reads, decides, changes, and persists state; a model assignment method does not own preconditions still held by its caller
@@ -34,6 +37,7 @@ Report format (identical for every reviewer):
 - Even when asked to save the result to a file, the first line of the final response returned to the parent is the same `REVIEW` line.
 
 Return:
+- the requested scope comparison: requested items that are missing, changes that were not requested, or the reason the comparison was skipped
 - actionable findings in severity order, with precise file and line, triggering scenario, consequence, evidence, recommended correction or responsibility owner, and focused verification needed
 - relevant non-actionable observations and unresolved questions
 - exact scope and comparison point, unreviewed areas, and validation limits

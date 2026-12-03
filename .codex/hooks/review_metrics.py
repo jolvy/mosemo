@@ -16,7 +16,9 @@ from typing import Any
 
 import stop_metrics
 
-REVIEWERS = frozenset({"code-reviewer", "domain-reviewer", "security-auditor"})
+REVIEWERS = frozenset(
+    {"code-reviewer", "domain-reviewer", "plan-reviewer", "security-auditor"}
+)
 FIRST_LINE = re.compile(r"^REVIEW high=(\d+) medium=(\d+) low=(\d+)$")
 # hook 설정 timeout(10초) 안에서 uv 시작 시간을 빼고 기록에 쓰는 시간.
 RECORD_LIMIT = 5.0

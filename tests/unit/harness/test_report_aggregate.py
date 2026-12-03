@@ -1436,8 +1436,11 @@ def test_transcript_skills_skip_lines_after_end(report_aggregate: ModuleType) ->
     assert claude["src_tests_edit"] == counts("src_tests_edit", 1, ["s1"])
 
 
-def test_transcript_skills_skip_review_subagents(report_aggregate: ModuleType) -> None:
-    reviewer = {"subagent": {"agent_role": "code-reviewer"}}
+@pytest.mark.parametrize("role", ["code-reviewer", "plan-reviewer"])
+def test_transcript_skills_skip_review_subagents(
+    report_aggregate: ModuleType, role: str
+) -> None:
+    reviewer = {"subagent": {"agent_role": role}}
     transcripts = [
         claude_session(report_aggregate, "s1", [edit_tool(60, f"{MAIN}/src/a.py")]),
         codex_session(

@@ -22,8 +22,19 @@ COMMON_KEYS = [
     "harness_dirty",
     "branch",
 ]
-REVIEWERS = ("code-reviewer", "domain-reviewer", "security-auditor")
-REPORT_FORMAT = "Report format (identical for every reviewer):"
+CODE_REVIEWERS = ("code-reviewer", "domain-reviewer", "security-auditor")
+REVIEWERS = (*CODE_REVIEWERS, "plan-reviewer")
+FIRST_LINE_RULES = (
+    "- The first line of the report is exactly ",
+    "- Even when asked to save ",
+)
+SEVERITIES = ("- high: ", "- medium: ", "- low: ")
+PLAN_SEVERITIES = [
+    "- high: a confirmed gap or contradiction that must be fixed before approval.",
+    "- medium: an assumption that needs investigation before approval.",
+    "- low: an optional improvement.",
+    "- Policy questions for the user are listed separately and are not counted.",
+]
 
 
 def assistant(
@@ -93,6 +104,19 @@ def test_subagent_stop_review_line_parses_first_line(
         "format_ok",
         "via",
     ]
+
+
+def test_subagent_stop_of_plan_reviewer_writes_review_line(
+    review_metrics: ModuleType,
+) -> None:
+    payload = subagent_stop("plan-reviewer", "REVIEW high=1 medium=0 low=2\n본문")
+
+    fields = line(review_metrics, payload)
+
+    assert fields is not None
+    assert fields["reviewer"] == "plan-reviewer"
+    assert fields["findings"] == {"high": 1, "medium": 0, "low": 2}
+    assert fields["via"] == "subagent_stop"
 
 
 def test_subagent_stop_of_other_agent_writes_nothing(
@@ -317,32 +341,78 @@ def test_record_review_failure_prints_one_stderr_line(
     assert captured.err.startswith("지표 로그 기록 실패")
 
 
-def report_format(repository: Path, name: str) -> list[str]:
-    """toml `developer_instructions`의 리뷰 보고 형식 절(빈 줄 전까지)."""
+def instructions(repository: Path, name: str) -> str:
     path = repository / ".codex/agents" / f"{name}.toml"
-    text = tomllib.loads(path.read_text(encoding="utf-8"))["developer_instructions"]
-    lines = text.splitlines()
-    assert REPORT_FORMAT in lines, f"{path}: 리뷰 보고 형식 절이 없다"
-    start = lines.index(REPORT_FORMAT)
-    end = lines.index("", start)
-    return lines[start:end]
+    return tomllib.loads(path.read_text(encoding="utf-8"))["developer_instructions"]
 
 
-def test_reviewers_share_report_format_instructions(repository: Path) -> None:
-    sections = {name: report_format(repository, name) for name in REVIEWERS}
-    section = sections["code-reviewer"]
+def sentence(text: str, prefix: str) -> str:
+    """`prefix`로 시작하는 지시문 줄. 정확히 한 줄이어야 한다."""
+    found = [line for line in text.splitlines() if line.startswith(prefix)]
+    assert len(found) == 1, f"{prefix!r}: {found}"
+    return found[0]
 
-    assert all(other == section for other in sections.values())
-    assert any(
-        re.search(r"first line .* is exactly `REVIEW high=N medium=N low=N`", line)
-        for line in section
-    )
-    assert any(line.startswith("- high: a demonstrated defect") for line in section)
-    assert any(line.startswith("- medium: ") for line in section)
-    assert any(line.startswith("- low: ") for line in section)
-    assert any(
-        "save the result to a file" in line and "final response" in line
-        for line in section
+
+def test_reviewers_match_agent_definitions(
+    review_metrics: ModuleType, repository: Path
+) -> None:
+    names = {
+        tomllib.loads(path.read_text(encoding="utf-8"))["name"]
+        for path in (repository / ".codex/agents").glob("*.toml")
+    }
+
+    assert review_metrics.REVIEWERS == names == set(REVIEWERS)
+
+
+@pytest.mark.parametrize("name", REVIEWERS)
+def test_reviewers_are_review_only(repository: Path, name: str) -> None:
+    assert instructions(repository, name).startswith("Review only.")
+
+
+def test_reviewers_share_first_line_rule(repository: Path) -> None:
+    texts = {name: instructions(repository, name) for name in REVIEWERS}
+
+    for prefix in FIRST_LINE_RULES:
+        rules = {sentence(text, prefix) for text in texts.values()}
+        assert len(rules) == 1, rules
+    first = sentence(texts["code-reviewer"], FIRST_LINE_RULES[0])
+    assert re.search(r"first line .* is exactly `REVIEW high=N medium=N low=N`", first)
+    save = sentence(texts["code-reviewer"], FIRST_LINE_RULES[1])
+    assert "save the result to a file" in save
+    assert "final response" in save
+
+
+def test_code_reviewers_share_severity_definitions(repository: Path) -> None:
+    texts = [instructions(repository, name) for name in CODE_REVIEWERS]
+
+    for prefix in SEVERITIES:
+        definitions = {sentence(text, prefix) for text in texts}
+        assert len(definitions) == 1, definitions
+    assert sentence(texts[0], "- high: ").startswith("- high: a demonstrated defect")
+
+
+def test_plan_reviewer_report_format(repository: Path) -> None:
+    lines = instructions(repository, "plan-reviewer").splitlines()
+
+    assert "Report format:" in lines
+    assert all(definition in lines for definition in PLAN_SEVERITIES)
+
+
+def test_code_reviewer_compares_requested_scope(repository: Path) -> None:
+    text = instructions(repository, "code-reviewer")
+
+    assert "requested scope supplied by the parent" in text
+    assert "requested scope not supplied; scope comparison skipped" in text
+    assert "count a missing requested completion criterion as high" in text
+
+
+def test_implementation_skill_passes_requested_scope_to_code_reviewer(
+    repository: Path,
+) -> None:
+    skill = repository / ".codex/skills/implementation/SKILL.md"
+
+    assert "Issue 완료 기준 또는 요청의 기대 결과를 넘긴다" in skill.read_text(
+        encoding="utf-8"
     )
 
 
