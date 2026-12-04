@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T17:30:02.246Z
+    at: 2026-12-04T18:36:47.310Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -39,7 +39,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-04T17:30:02.246Z" }
+generated: { by: "claude-code", at: "2026-12-04T18:36:47.310Z" }
 ---
 
 # 활동 에이전트
@@ -98,6 +98,18 @@ PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT
 `scripts/agent_eval/rubrics.toml`은 판정 항목 여섯(`grounded`, `insufficient_conclusion`, `fabricated_without_sessions`, `session_guidance_given`, `motive`, `guidance_given`)을 담고 항목마다 `criterion`, `pass_example`, `violation_example`을 둔다.
 
 `uv run --locked python scripts/agent_eval_run.py check`는 두 파일만 읽어(DB·모델 없음) 이 구성을 검사하고 `ok: 68 cases, 6 rubric items`를 낸다. 어긋나면 `rejected: ...`를 stderr에 내고 종료 코드 2로 끝난다. `tests/unit/scripts/test_agent_eval_questions.py`가 검증한다.
+
+## 평가 실행기 `run`
+
+`uv run --env-file .env python scripts/agent_eval_run.py run --model anthropic:MODEL [--effort low|medium|high] --out DIR --confirm-host HOST --max-requests N [--min-interval-ms MS]`는 시드된 페르소나 계정(`provider_subject`가 `agent-eval-{seed}-{persona}`인 KAKAO 계정, 없으면 거절)에 질문 세트를 운영 질문하기 흐름(`AskQuestion`)으로 보낸다. 조립은 `entrypoints/api/contexts.py`와 같고 사용량 정책은 항상 허용이다.
+
+- 한 사례씩, 사례마다 새 대화에서 보내며 전송마다 `--out/runs.jsonl`에 한 행을 덧붙인다(한도 재시도는 행을 더하지 않는다). 행에는 질문·답변·근거·모델·프롬프트 버전·토큰 수·지연·조회 횟수·결과·시도 횟수가 있고 키 값은 담지 않는다.
+- 시계는 기준일 정오에서 시작해 읽을 때마다 1초 간다. 기준일 자정에 닿으면 멈추고 새 `--out`으로 다시 하라고 안내한다. 후보 이름은 `모델` 또는 `모델@effort`이며, `--out`에 다른 프롬프트 버전의 행이 있으면 새 디렉터리를 쓰라며 거절한다.
+- 같은 인자로 다시 실행하면 이어 한다. 답한 질문은 다시 묻지 않고 실패한 질문은 같은 질문 식별자로 최대 4번째 시도까지 보낸다. 한도 오류(HTTP 429·503·529)는 `Retry-After` 또는 30초에서 시작해 두 배씩(최대 300초) 기다린 뒤 질문당 최대 10번 다시 보낸다.
+- 질문 하나는 모델 요청을 `DEFAULT_MODEL_REQUEST_LIMIT`번까지 만들 수 있고 `--max-requests` 예산이 이를 센다. 남은 질문의 최대 요청 수가 예산을 넘으면 시작 전에 거절한다.
+- 모델을 부르기 전 거절(`--confirm-host`가 `DB_HOST`와 다름, `--out`이 git work tree 안, 계정 없음 등)은 종료 코드 2, 도중에 멈춤(예산 소진, 답변 만료, 대화 busy·충돌, 한도 재시도 초과)은 종료 코드 1이다. `--min-interval-ms`는 사례 시작 사이의 최소 간격이다.
+
+`tests/unit/scripts/test_agent_eval_run.py`와 `tests/integration/scripts/test_agent_eval_run.py`(보조 코드 `tests/support/agent_eval.py`)가 검증한다.
 
 ## 답변 결과와 답변 기록
 

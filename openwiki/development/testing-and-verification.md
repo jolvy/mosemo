@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T17:30:02.246Z
+    at: 2026-12-04T18:36:47.310Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -51,7 +51,7 @@ sources:
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-04T17:30:02.246Z" }
+generated: { by: "claude-code", at: "2026-12-04T18:36:47.310Z" }
 ---
 
 # 테스트와 검증
@@ -132,9 +132,12 @@ generated: { by: "claude-code", at: "2026-12-04T17:30:02.246Z" }
 - 결론은 adopt된 엔진 중 신뢰구간 하한이 가장 높은(동률이면 정답당 비용이 낮은) 엔진 이름이다. adopt가 없으면 inconclusive가 하나라도 있을 때 `판단 불가`, 아니면 `A 유지`다. primary가 여러 개면 신뢰 수준을 `1 − 0.05 / primary 수`로 보정한다.
 - 테스트는 `tests/unit/scripts/test_label_eval_score_metrics.py`(지표·비교)와 `test_label_eval_score_decision.py`(판정·CLI)이고 보조 코드는 `tests/support/label_eval_score.py`다.
 
-### 에이전트 답변 평가 질문 세트 검사
+### 에이전트 답변 평가 실행기
 
-[scripts/agent_eval_run.py](../../scripts/agent_eval_run.py)의 `check`는 `scripts/agent_eval/questions.toml`·`rubrics.toml`의 구성만 검사한다. DB와 모델은 쓰지 않으며 어긋나면 `rejected: ...`를 stderr에 내고 종료 코드 2로 끝난다. `tests/unit/scripts/test_agent_eval_questions.py`가 커밋된 파일의 통과와 구성이 깨진 입력의 거절을 검증한다. 자세한 구성은 [활동 에이전트](../domain/activity-agent.md)에 있다.
+[scripts/agent_eval_run.py](../../scripts/agent_eval_run.py)는 두 하위 명령을 가진다. 자세한 구성은 [활동 에이전트](../domain/activity-agent.md)에 있다.
+
+- `check`는 `scripts/agent_eval/questions.toml`·`rubrics.toml`의 구성만 검사한다. DB와 모델은 쓰지 않으며 어긋나면 `rejected: ...`를 stderr에 내고 종료 코드 2로 끝난다. `tests/unit/scripts/test_agent_eval_questions.py`가 커밋된 파일의 통과와 구성이 깨진 입력의 거절을 검증한다.
+- `run`은 시드된 페르소나 계정에 질문 세트를 운영 질문하기 흐름(`AskQuestion`)으로 한 사례씩 새 대화에서 보내고 `--out/runs.jsonl`에 전송마다 한 행을 덧붙인다. 같은 인자로 다시 실행하면 이어 하며(실패한 질문은 같은 식별자로 최대 4번째 시도까지), 한도 오류(HTTP 429·503·529)는 기다렸다 질문당 최대 10번 다시 보낸다. `--confirm-host`가 `DB_HOST`와 다르거나 `--out`이 git work tree 안이거나 남은 질문의 요청 수가 `--max-requests`를 넘으면 모델을 부르기 전에 종료 코드 2로 거절하고, 실행 중 멈추면 종료 코드 1이다. 단위 테스트는 `tests/unit/scripts/test_agent_eval_run.py`, 통합 테스트는 `tests/integration/scripts/test_agent_eval_run.py`이며 보조 코드는 `tests/support/agent_eval.py`다.
 
 ### 사용 가이드: `docs/label-engine-eval.md`
 

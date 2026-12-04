@@ -37,11 +37,11 @@
       "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
     },
     "/openwiki/development/testing-and-verification.md": {
-      "pageVersion": "sha256:4d4a53b5af0814299279daefbd81b9dfa9537a458ccb8b277bde9df1226fb1ab",
+      "pageVersion": "sha256:5d2adc61528761766a1f6734ff9d0a1d2b40053a0080ac78e7e3f34fa8bf13e5",
       "completedBy": "claude-code",
-      "completedRunId": "bf13f403-22af-4fb2-bd21-6af15c7be722",
-      "gitHead": "a91e6c78f1f4b48aa42b9980ed55c198a8c90dd2",
-      "sourceFingerprint": "sha256:d72d3db3811e9667d7a988d06c1f6d3a8ded7d1df5aefb706dfe6bb42180e046"
+      "completedRunId": "1a0f2269-0395-42c9-ab00-85f13e7a228c",
+      "gitHead": "f0e901d80d97c836710e64b7853f18274ffcb865",
+      "sourceFingerprint": "sha256:0b25047b101eac697318da1f640f30f69113289e6435edbf6b95650981ef35c8"
     },
     "/openwiki/domain/account-data-retention.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
@@ -51,11 +51,11 @@
       "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
     },
     "/openwiki/domain/activity-agent.md": {
-      "pageVersion": "sha256:690f74bb42111d9be336de26c29bd4b54d3e5fc78c72046a3043f744a625819c",
+      "pageVersion": "sha256:603c2aeee16f8d7616cb3d95db5c12a329d4aa602f18d8abab4535d3d9f8721c",
       "completedBy": "claude-code",
-      "completedRunId": "bf13f403-22af-4fb2-bd21-6af15c7be722",
-      "gitHead": "a91e6c78f1f4b48aa42b9980ed55c198a8c90dd2",
-      "sourceFingerprint": "sha256:d72d3db3811e9667d7a988d06c1f6d3a8ded7d1df5aefb706dfe6bb42180e046"
+      "completedRunId": "1a0f2269-0395-42c9-ab00-85f13e7a228c",
+      "gitHead": "f0e901d80d97c836710e64b7853f18274ffcb865",
+      "sourceFingerprint": "sha256:0b25047b101eac697318da1f640f30f69113289e6435edbf6b95650981ef35c8"
     },
     "/openwiki/domain/activity-analytics.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
