@@ -13,6 +13,7 @@ from uuid import UUID
 from mosemo.agent.domain.evidence import Evidence, EvidencePeriod
 
 QUERY_WINDOW_DAYS = 90
+LAST_30_DAYS = 30
 DEFAULT_QUERY_LIMIT = 12
 LAPSE_CONTEXT_LIMIT = 50
 DEFAULT_BIN_MINUTES = 10
@@ -41,6 +42,7 @@ class PeriodKind(StrEnum):
     YESTERDAY = "yesterday"
     THIS_WEEK = "this_week"
     LAST_WEEK = "last_week"
+    LAST_30_DAYS = "last_30_days"
     CUSTOM = "custom"
 
 
@@ -54,7 +56,7 @@ class PeriodArgument:
 
     def dates(self, *, today: date) -> EvidencePeriod:
         """The account-timezone dates of this period; a week starts on Monday
-        and this week ends today."""
+        and this week ends today, and the last 30 days end today."""
         monday = today - timedelta(days=today.weekday())
         match self.kind:
             case PeriodKind.TODAY:
@@ -67,6 +69,10 @@ class PeriodArgument:
             case PeriodKind.LAST_WEEK:
                 return EvidencePeriod(
                     first=monday - timedelta(days=7), last=monday - timedelta(days=1)
+                )
+            case PeriodKind.LAST_30_DAYS:
+                return EvidencePeriod(
+                    first=today - timedelta(days=LAST_30_DAYS - 1), last=today
                 )
             case PeriodKind.CUSTOM:
                 return self._custom_dates()

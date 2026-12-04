@@ -234,6 +234,34 @@ def test_the_instructions_hold_every_rule() -> None:
         assert phrase in INSTRUCTIONS
 
 
+@pytest.mark.asyncio
+async def test_the_model_receives_the_v2_rules() -> None:
+    """AC-9301: no period, no completed session, few lapse context items."""
+    received: list[str | None] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        received.append(info.instructions)
+        return call_usage_once(messages, info)
+
+    draft = await Queries().answer(PydanticAIAnswerModel(FunctionModel(respond)))
+
+    assert draft.prompt_version == "agent-answer-v2"
+    assert received
+    for instructions in received:
+        assert instructions is not None
+        words = " ".join(instructions.split())
+        for phrase in (
+            "names no period, query the period last_30_days",
+            "say in the answer which period you queried",
+            "One exception: when a lapse pattern result has sessionCount 0",
+            "turns on a focus session and works in it",
+            "Never derive lapses or distractions from usage time or switches",
+            "lapse context result has fewer than 5 items",
+            "state only the facts of those items: give no conclusion and no advice",
+        ):
+            assert phrase in words
+
+
 def test_a_prior_turn_is_the_same_text_every_time() -> None:
     turn = PriorTurn(
         question="이번 주 어땠어?",
