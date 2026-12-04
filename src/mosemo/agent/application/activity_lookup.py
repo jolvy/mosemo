@@ -8,7 +8,6 @@ one at a time.
 """
 
 from collections.abc import Awaitable, Callable
-from datetime import date
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -196,61 +195,54 @@ def _analytics_period(period: EvidencePeriod) -> Period:
 
 
 class AccountCalendar:
-    """The account-timezone date of now."""
+    """The account-timezone date of now and what a period argument reads."""
 
     def __init__(self, *, accounts: AccountDirectory, clock: Clock) -> None:
         self._accounts = accounts
         self._clock = clock
 
-    async def today(self, db_session: AsyncSession, account_id: UUID) -> date:
-        """Raises identity's `AccountNotFoundError`."""
+    async def range_of(
+        self, db_session: AsyncSession, account_id: UUID, *, argument: PeriodArgument
+    ) -> QueryRange:
+        """Inside the caller's snapshot. Raises `QueryArgumentRejectedError` and
+        identity's `AccountNotFoundError`."""
         timezone = await self._accounts.get_timezone(db_session, account_id)
-        return self._clock().astimezone(ZoneInfo(timezone.value)).date()
+        today = self._clock().astimezone(ZoneInfo(timezone.value)).date()
+        return QueryRange.of(argument, today=today)
 
 
-class QueryRun:
-    """The queries of one question: the asking account, the request's DB
-    session, the account calendar and the question's ledger."""
-
+class LapsePatternLookup(UseCase):
     def __init__(
         self,
         db_session: AsyncSession,
         *,
         account_id: UUID,
-        calendar: AccountCalendar,
         ledger: QueryLedger,
+        calendar: AccountCalendar,
+        lapses: PeriodLapseReader,
     ) -> None:
-        self.db_session = db_session
-        self.account_id = account_id
+        self._db_session = db_session
+        self._account_id = account_id
+        self._ledger = ledger
         self._calendar = calendar
-        self.ledger = ledger
-
-    async def range_of(self, argument: PeriodArgument) -> QueryRange:
-        """Inside the caller's snapshot. Raises `QueryArgumentRejectedError`."""
-        today = await self._calendar.today(self.db_session, self.account_id)
-        return QueryRange.of(argument, today=today)
-
-
-class RunLapsePatternQuery(UseCase):
-    def __init__(self, *, run: QueryRun, lapses: PeriodLapseReader) -> None:
-        self._run = run
         self._lapses = lapses
 
     async def execute(self, arguments: LapsePatternArguments) -> LapsePatternEvidence:
-        run = self._run
-        run.ledger.start_query()
+        self._ledger.start_query()
         bin_minutes = checked_bin_minutes(arguments.bin_minutes)
         label_id = arguments.label_id
-        async with consistent_snapshot(run.db_session):
-            scope = await run.range_of(arguments.period)
+        async with consistent_snapshot(self._db_session):
+            scope = await self._calendar.range_of(
+                self._db_session, self._account_id, argument=arguments.period
+            )
             if scope.outside:
                 evidence = LapsePatternEvidence.empty(
                     scope.period, label_id=label_id, bin_minutes=bin_minutes
                 )
             else:
                 pattern = await self._lapses.lapse_pattern(
-                    run.db_session,
-                    run.account_id,
+                    self._db_session,
+                    self._account_id,
                     sessions=SessionSelection(
                         period=_analytics_period(scope.period), label_id=label_id
                     ),
@@ -259,25 +251,37 @@ class RunLapsePatternQuery(UseCase):
                 evidence = lapse_pattern_evidence(
                     pattern, period=scope.period, label_id=label_id
                 )
-        run.ledger.record(evidence)
+        self._ledger.record(evidence)
         return evidence
 
 
-class RunLapseContextQuery(UseCase):
-    def __init__(self, *, run: QueryRun, lapses: PeriodLapseReader) -> None:
-        self._run = run
+class LapseContextLookup(UseCase):
+    def __init__(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        ledger: QueryLedger,
+        calendar: AccountCalendar,
+        lapses: PeriodLapseReader,
+    ) -> None:
+        self._db_session = db_session
+        self._account_id = account_id
+        self._ledger = ledger
+        self._calendar = calendar
         self._lapses = lapses
 
     async def execute(self, arguments: LapseContextArguments) -> LapseContextEvidence:
-        run = self._run
-        run.ledger.start_query()
+        self._ledger.start_query()
         items: tuple[AnalyticsLapseItem, ...] = ()
-        async with consistent_snapshot(run.db_session):
-            scope = await run.range_of(arguments.period)
+        async with consistent_snapshot(self._db_session):
+            scope = await self._calendar.range_of(
+                self._db_session, self._account_id, argument=arguments.period
+            )
             if not scope.outside:
                 items = await self._lapses.lapse_context(
-                    run.db_session,
-                    run.account_id,
+                    self._db_session,
+                    self._account_id,
                     sessions=SessionSelection(
                         period=_analytics_period(scope.period),
                         label_id=arguments.label_id,
@@ -291,55 +295,79 @@ class RunLapseContextQuery(UseCase):
             entry_target=arguments.entry_target,
             items=tuple(_context_item(item) for item in items),
         )
-        run.ledger.record(evidence)
+        self._ledger.record(evidence)
         return evidence
 
 
-class RunUsageQuery(UseCase):
-    def __init__(self, *, run: QueryRun, stats: PeriodStatsReader) -> None:
-        self._run = run
+class UsageLookup(UseCase):
+    def __init__(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        ledger: QueryLedger,
+        calendar: AccountCalendar,
+        stats: PeriodStatsReader,
+    ) -> None:
+        self._db_session = db_session
+        self._account_id = account_id
+        self._ledger = ledger
+        self._calendar = calendar
         self._stats = stats
 
     async def execute(self, arguments: UsageArguments) -> UsageEvidence:
-        run = self._run
-        run.ledger.start_query()
-        async with consistent_snapshot(run.db_session):
-            scope = await run.range_of(arguments.period)
+        self._ledger.start_query()
+        async with consistent_snapshot(self._db_session):
+            scope = await self._calendar.range_of(
+                self._db_session, self._account_id, argument=arguments.period
+            )
             if scope.outside:
                 evidence = UsageEvidence(period=scope.period)
             else:
                 usage = await self._stats.usage(
-                    run.db_session,
-                    run.account_id,
+                    self._db_session,
+                    self._account_id,
                     period=_analytics_period(scope.period),
                 )
                 evidence = usage_evidence(usage, period=scope.period)
-        run.ledger.record(evidence)
+        self._ledger.record(evidence)
         return evidence
 
 
-class RunTargetTransitionsQuery(UseCase):
-    def __init__(self, *, run: QueryRun, stats: PeriodStatsReader) -> None:
-        self._run = run
+class TargetTransitionsLookup(UseCase):
+    def __init__(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        ledger: QueryLedger,
+        calendar: AccountCalendar,
+        stats: PeriodStatsReader,
+    ) -> None:
+        self._db_session = db_session
+        self._account_id = account_id
+        self._ledger = ledger
+        self._calendar = calendar
         self._stats = stats
 
     async def execute(
         self, arguments: TargetTransitionsArguments
     ) -> TargetTransitionsEvidence:
-        run = self._run
-        run.ledger.start_query()
-        async with consistent_snapshot(run.db_session):
-            scope = await run.range_of(arguments.period)
+        self._ledger.start_query()
+        async with consistent_snapshot(self._db_session):
+            scope = await self._calendar.range_of(
+                self._db_session, self._account_id, argument=arguments.period
+            )
             if scope.outside:
                 evidence = TargetTransitionsEvidence(period=scope.period)
             else:
                 transitions = await self._stats.target_transitions(
-                    run.db_session,
-                    run.account_id,
+                    self._db_session,
+                    self._account_id,
                     period=_analytics_period(scope.period),
                 )
                 evidence = transitions_evidence(transitions, period=scope.period)
-        run.ledger.record(evidence)
+        self._ledger.record(evidence)
         return evidence
 
 
@@ -350,23 +378,23 @@ class ActivityLookup:
     def __init__(
         self,
         *,
-        run: QueryRun,
-        lapses: PeriodLapseReader,
-        stats: PeriodStatsReader,
+        ledger: QueryLedger,
+        lapse_pattern: LapsePatternLookup,
+        lapse_context: LapseContextLookup,
+        usage: UsageLookup,
+        target_transitions: TargetTransitionsLookup,
     ) -> None:
-        self._ledger = run.ledger
+        self._ledger = ledger
         self.lapse_pattern: Callable[
             [LapsePatternArguments], Awaitable[LapsePatternEvidence]
-        ] = RunLapsePatternQuery(run=run, lapses=lapses).execute
+        ] = lapse_pattern.execute
         self.lapse_context: Callable[
             [LapseContextArguments], Awaitable[LapseContextEvidence]
-        ] = RunLapseContextQuery(run=run, lapses=lapses).execute
-        self.usage: Callable[[UsageArguments], Awaitable[UsageEvidence]] = (
-            RunUsageQuery(run=run, stats=stats).execute
-        )
+        ] = lapse_context.execute
+        self.usage: Callable[[UsageArguments], Awaitable[UsageEvidence]] = usage.execute
         self.target_transitions: Callable[
             [TargetTransitionsArguments], Awaitable[TargetTransitionsEvidence]
-        ] = RunTargetTransitionsQuery(run=run, stats=stats).execute
+        ] = target_transitions.execute
 
     @property
     def evidence(self) -> tuple[Evidence, ...]:
@@ -397,12 +425,38 @@ class ActivityLookups:
         self._query_limit = query_limit
 
     def start(self, db_session: AsyncSession, account_id: UUID) -> ActivityLookup:
-        """A lookup bound to `account_id`; its queries run on `db_session`
-        outside any transaction of the caller."""
-        run = QueryRun(
-            db_session,
-            account_id=account_id,
-            calendar=self._calendar,
-            ledger=QueryLedger(limit=self._query_limit),
+        """A lookup bound to `account_id` with one ledger for its four queries;
+        they run on `db_session` outside any transaction of the caller."""
+        ledger = QueryLedger(limit=self._query_limit)
+        calendar = self._calendar
+        return ActivityLookup(
+            ledger=ledger,
+            lapse_pattern=LapsePatternLookup(
+                db_session,
+                account_id=account_id,
+                ledger=ledger,
+                calendar=calendar,
+                lapses=self._lapses,
+            ),
+            lapse_context=LapseContextLookup(
+                db_session,
+                account_id=account_id,
+                ledger=ledger,
+                calendar=calendar,
+                lapses=self._lapses,
+            ),
+            usage=UsageLookup(
+                db_session,
+                account_id=account_id,
+                ledger=ledger,
+                calendar=calendar,
+                stats=self._stats,
+            ),
+            target_transitions=TargetTransitionsLookup(
+                db_session,
+                account_id=account_id,
+                ledger=ledger,
+                calendar=calendar,
+                stats=self._stats,
+            ),
         )
-        return ActivityLookup(run=run, lapses=self._lapses, stats=self._stats)
