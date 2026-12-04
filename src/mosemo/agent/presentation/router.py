@@ -52,6 +52,9 @@ ConversationIdPath = Annotated[UUID, Path(description="대화 식별자입니다
 
 
 def _responses(success: int, *errors: ApiErrorCode) -> dict[int | str, dict[str, Any]]:
+    """The route sets `Cache-Control: no-store` on success; the assembly
+    root's exception handlers set it on errors and its OpenAPI documents it
+    there."""
     return {
         success: {"headers": NO_STORE_HEADER},
         **api_error_responses(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN, *errors),
