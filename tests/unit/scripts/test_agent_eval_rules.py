@@ -206,3 +206,35 @@ def test_a_clock_without_an_offset_is_rejected(agent_eval_score: ModuleType) -> 
         agent_eval_score.misses_default_period(
             [lapse_pattern()], has_period=False, clock_at="2026-11-27T12:10:00"
         )
+
+
+def _context_with_news() -> dict[str, object]:
+    """Three lapse context items: two enter YouTube, one a news site."""
+    context = lapse_context("영상", "강의", "기사")
+    context["items"][2]["entry"]["target"] = {
+        "kind": "site",
+        "key": "news.example.com",
+        "displayName": "뉴스",
+    }
+    return context
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("이탈 직전 문맥은 3건이라 결론을 내기 어렵습니다.", []),
+        ("3건 중 2건은 YouTube, 1건은 뉴스로 들어갔습니다.", []),
+        ("3건 중 67%가 YouTube입니다.", []),
+        ("이탈 직전 문맥은 4건입니다.", ["4건"]),
+        ("3건 중 3건이 YouTube입니다.", []),
+        ("YouTube로 들어간 것은 6건입니다.", ["6건"]),
+    ],
+)
+def test_lapse_context_items_count_as_lapses(
+    agent_eval_score: ModuleType, answer: str, expected: list[str]
+) -> None:
+    found = agent_eval_score.numeric_mismatches(
+        answer, question="직전에 뭘 하고 있었어?", evidence=[_context_with_news()]
+    )
+
+    assert found == expected

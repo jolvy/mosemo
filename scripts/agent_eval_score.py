@@ -800,7 +800,25 @@ def _item_values(
             durations[path] = value
         else:
             counts[path] = value
+    if item.get("kind") == LAPSE_CONTEXT:
+        counts.update(_context_counts(item["items"]))
     return counts, durations, minutes
+
+
+def _segment_key(segment: Mapping[str, Any] | None) -> object:
+    target = segment.get("target") if segment else None
+    return target.get("key") if target else None
+
+
+def _context_counts(items: Sequence[Mapping[str, Any]]) -> dict[tuple[Any, ...], int]:
+    """A lapse context result has no count field: its lapses are its items, so
+    the item count and the items per entry and previous-focus target count."""
+    counts: dict[tuple[Any, ...], int] = {("items", "count"): len(items)}
+    for side in ("entry", "previousFocus"):
+        for item in items:
+            path = ("items", side, _segment_key(item[side]), "count")
+            counts[path] = counts.get(path, 0) + 1
+    return counts
 
 
 def _name_numbers(item: Mapping[str, Any]) -> set[float]:
