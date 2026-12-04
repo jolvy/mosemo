@@ -46,6 +46,14 @@ def test_period_kinds_on_a_wednesday(
     assert PeriodArgument(kind=kind).dates(today=WEDNESDAY) == expected
 
 
+def test_the_last_30_days_end_today() -> None:
+    """AC-9308: 30 dates including today."""
+    argument = PeriodArgument(kind=PeriodKind.LAST_30_DAYS)
+    assert argument.dates(today=date(2026, 11, 27)) == dates(
+        date(2026, 10, 29), date(2026, 11, 27)
+    )
+
+
 def test_this_week_on_a_monday_is_that_day_alone() -> None:
     monday = date(2026, 11, 9)
     assert PeriodArgument(kind=PeriodKind.THIS_WEEK).dates(today=monday) == dates(

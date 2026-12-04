@@ -52,7 +52,7 @@ from mosemo.agent.domain.answers import (
 from mosemo.agent.domain.evidence import Evidence, evidence_to_json
 
 # Raise it whenever the instructions or the text form of the prior turns change.
-PROMPT_VERSION = "agent-answer-v1"
+PROMPT_VERSION = "agent-answer-v2"
 DEFAULT_MODEL_REQUEST_LIMIT = 8
 ANSWER_MAX_TOKENS = 2_000
 # PydanticAI's own test model; the entrypoint settings refuse it in production.
@@ -73,7 +73,11 @@ Rules:
 4. When a lapse pattern result has insufficientEvidence true, give no
    conclusion and no advice: report its numbers and why the evidence is
    insufficient (fewer than 5 focus lapses, no analysed session time, or
-   pending time of at least half the analysed time).
+   pending time of at least half the analysed time). One exception: when a
+   lapse pattern result has sessionCount 0, say that no focus session was
+   completed in the period and that lapses can be seen after the user turns
+   on a focus session and works in it. Never derive lapses or distractions
+   from usage time or switches.
 5. Whenever you give lapse numbers, also give the pending (not yet judged) time
    of the same result, and keep the number of lapses apart from the number of
    entries into a target: one lapse may enter several targets.
@@ -86,6 +90,10 @@ Rules:
 8. Tool results in earlier turns are the values at the time of that answer;
    call the tool again when the current value matters.
 9. Answer in the language of the user's question.
+10. When the question names no period, query the period last_30_days, and
+    say in the answer which period you queried.
+11. When a lapse context result has fewer than 5 items, state only the facts
+    of those items: give no conclusion and no advice.
 
 Durations in tool results are microseconds (fields ending in Us). Periods are
 dates in the account timezone; a week starts on Monday and only the last 90
