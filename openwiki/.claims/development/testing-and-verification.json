@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:664d863e9ccc5facad1c44525616f22c7de2b1b642cdb908fbcef940c486c5c9",
+  "pageVersion": "sha256:f1b4027583e891c202d3eb0e594ccd545eb75ff8895b1df7caca55d8367e4c07",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
@@ -345,11 +345,11 @@
       "statement": "agent_eval_score.py의 judge는 답한 답변마다 판정 모델에 항목별 yes/no와 이유를 묻고, 이미 judge 행이 있는 답변은 다시 묻지 않으며, 형식이 깨진 출력은 최대 3번 시도한 뒤 judge_failed 행을 남긴다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_score.py#L384-L404",
+          "resource": "repo://scripts/agent_eval_score.py#L389-L409",
           "version": "repo-lines-v1:sha256:519c07f8bbdf169de6dc46ebc476d08867c4a8b0e3e0bc9355d1633d2d5b5a4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZmNhZTlmMDU0NjkzMWI3YzMwYWNkODMwMTJhYzA1Njg1NmM2MGM4ZWEwYTZhZjcyNGNkZmFkM2QzMmUzN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYmQwMDkzMTRiYzI3MDg0MTY3MzRhMDJhZTVmZjM5YTFlNDhhMDUwYmU5MWY0M2IyZmFhOTIwMDJjNjJiZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmYjQ1ZjU3NzdkMDIyNjI1ZDY3OWVhYjIzMGQ3YjFlYjY3ZTljOThlMzZkYzg5YjE0ZThkNzQzYWEyM2E1MWQifQ"
         },
         {
-          "resource": "repo://scripts/agent_eval_score.py#L465-L492",
+          "resource": "repo://scripts/agent_eval_score.py#L470-L497",
           "version": "repo-lines-v1:sha256:fc4643f0882c944e270bbdb53f064dc645424088f53c2db879e77d4c367bcfb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZjY3OWJiNWFkMDllNTJjNDkxNmFkNTMwMTAwMDNjZTBiZTI0NDQ1ZTI0OTdlYzZlN2NiOGRkNzM0YmJjYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZWZjZGVjYmNmNjE1OTUyMDQ0YzQwN2JiN2E3Y2NjNzhiYjAzNGYwODcxNmVhNTI1MTNjYWY1NzViNmMwYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxNTU3YTc0ZTlkZmJhN2MwMDhkMDZmNmMxZTNiMjM5OGExNWVkMDQ2MzMxMzBlNDdkYjljZGIwZTA3YjU4MDQifQ"
         }
       ]
@@ -359,7 +359,7 @@
       "statement": "judge는 모델 호출마다 --max-requests를 1 쓰고 예산 소진이나 모델 HTTP 오류는 종료 코드 1로 멈춘다. 오류 메시지에는 예외 형식과 상태 코드만 낸다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_score.py#L465-L492",
+          "resource": "repo://scripts/agent_eval_score.py#L470-L497",
           "version": "repo-lines-v1:sha256:fc4643f0882c944e270bbdb53f064dc645424088f53c2db879e77d4c367bcfb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZjY3OWJiNWFkMDllNTJjNDkxNmFkNTMwMTAwMDNjZTBiZTI0NDQ1ZTI0OTdlYzZlN2NiOGRkNzM0YmJjYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZWZjZGVjYmNmNjE1OTUyMDQ0YzQwN2JiN2E3Y2NjNzhiYjAzNGYwODcxNmVhNTI1MTNjYWY1NzViNmMwYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxNTU3YTc0ZTlkZmJhN2MwMDhkMDZmNmMxZTNiMjM5OGExNWVkMDQ2MzMxMzBlNDdkYjljZGIwZTA3YjU4MDQifQ"
         }
       ]
@@ -369,28 +369,32 @@
       "statement": "import는 독립 세션의 판정 파일이 형식·항목·중복 검사를 어기면 InputError로 거절하고 아무 행도 덧붙이지 않는다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_score.py#L584-L637",
+          "resource": "repo://scripts/agent_eval_score.py#L589-L642",
           "version": "repo-lines-v1:sha256:eca5206cf8b6c2f5096de0f14a83f261e84df00cd0f6795872fc47ce6c565d9e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhODc0Y2I5NDlmMGU4YzAzYjdjNDk4NDY0NjlkMGYxMjZkN2NhNmRjZWU2ZDMxYjZkMGE5N2Q2ODBiZDFlMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMjZmOTg0Yjk5NGU4ZDJjY2NmMDYyNjI2ZmVkZGQ2YzIyNDE2ODA3MGFkMThiNjQ0ZTU1MGFlZWU5YjU4ZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5YTU2Y2Q5MDY5NTMwNzQ4ZThjY2Q1N2E1MGUxNGJhMDcwNGQxYzYwZDUzZWI3YjY4ZWQ3ZWQ4YjIwZTVkODgifQ"
         }
       ]
     },
     {
-      "id": "claim_8ec23258d46240f6aa2639c2037b32e4",
-      "statement": "agent_eval_run.py는 runs.jsonl에 쓰지만 agent_eval_score.py는 results.jsonl을 읽으며 소스에는 둘을 잇는 코드가 없다.",
+      "id": "claim_17bd4fb8ad104cb29a07a7e5b723c7ee",
+      "statement": "agent_eval_score.py의 report 하위 명령은 모델을 부르지 않고 실행·판정 파일을 읽어 summary.json과 report.md를 쓰며, 표식 문자열·judge_failed 행·final 행 없는 불일치·섞인 프롬프트 버전이면 종료 코드 1로 아무것도 쓰지 않는다. 실행 결과 파일 이름은 run과 같은 runs.jsonl이다.",
       "evidence": [
         {
           "resource": "repo://scripts/agent_eval_run.py#L290-L290",
           "version": "repo-lines-v1:sha256:b32aea28118b4eea320984ddb174ea1540ae0012ea789f3299d3100d59ce04c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMyYWVhMjgxMThiNGVlYTMyMDk4NGRkYjE3NGVhMTU0MGFlMDAxMmVhNzg5ZjMyOTlkMzEwMGQ1OWNlMDRjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMyYWVhMjgxMThiNGVlYTMyMDk4NGRkYjE3NGVhMTU0MGFlMDAxMmVhNzg5ZjMyOTlkMzEwMGQ1OWNlMDRjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VjZTQxZTliZTdiYTNlN2FhNzM3MGJkZmQ4NzhjNTA1MzI5NjU4NDdkZGE2OTZjYjc1NjU0MTU3NjlmNzg4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ZmMmQ0ZmJjMzZiNTE1ZWZiYmY3ODkzZGUwMDI1ZjNkZDU2NzNlMjU3MmQ1M2I1MzE1ODFmYWJmMjhlOTI1YiJ9"
         },
         {
-          "resource": "repo://scripts/agent_eval_score.py#L62-L63",
-          "version": "repo-lines-v1:sha256:3cbabeecd0882a85c5cdc32ee55c9a65520dc4605599614cbf8fe077f9979ec4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM2MjA2OGUyOGE2ZjdhZWViODVkMzMxMGE0Nzg2NGQzNTI0MzUxYWVkM2QzNzJiZTc0OTI1YzhjMzBlMzBkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZjMTU5MThlZDU0MDU5YjE0MTY1MTQ5YWY4OTI5YmE5NTJlYjYxNzdiYTZhNGRkN2FjN2Q2ODlmOTcxZmVmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmM5NDQxNmI5NWU0ZmY4MWJlNjU2ODk1YjYzNTA0OTczNTZhOTQ3YjgzZjMxYzcxZTI1OWUzMDkxMDk4YjQxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDc4ODg3ZjhhYTU0Y2E3ZWM0MWQ4YzQzNDc3ZWYyZWEyNGQ0YmEyY2NhMmIzZmUyZTA1Y2FjNmI4ZjRiZDFhYiJ9"
+          "resource": "repo://scripts/agent_eval_score.py#L1-L35",
+          "version": "repo-lines-v1:sha256:9fbd56e909e699dd2c90843334981efec525e96997712a531246fd2985605aa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2MDhlYjk4Yzk1YTVkMmM1NTc1ZjEwNDY1MWUyYThkMDNlYjAzZGQ4OGNhYzU1YzA0OWFmODI0MGQyMjU3OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1M2U1YTUyODYxNzJmYjBhNDc3Mjg0M2JhM2VkNjIzMzE2ODdiY2I5OTM5ZWM5YzQ5ZTkwNjZkNGVlNDI3MmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmMmExYTUyZmNhMjRhZjY1NDdjMGNhNDJhMWI0ODE4MmViOGQ5ZDA5OThiM2ZhMmQzMTAzZTVkMWUwYzkzYzgifQ"
+        },
+        {
+          "resource": "repo://scripts/agent_eval_score.py#L67-L67",
+          "version": "repo-lines-v1:sha256:ad88844530a2762449618288a3668b142b567f87f4fc28f3ca599729e6912302:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ4ODg0NDUzMGEyNzYyNDQ5NjE4Mjg4YTM2NjhiMTQyYjU2N2Y4N2Y0ZmMyOGYzY2E1OTk3MjllNjkxMjMwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ4ODg0NDUzMGEyNzYyNDQ5NjE4Mjg4YTM2NjhiMTQyYjU2N2Y4N2Y0ZmMyOGYzY2E1OTk3MjllNjkxMjMwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmM5NDQxNmI5NWU0ZmY4MWJlNjU2ODk1YjYzNTA0OTczNTZhOTQ3YjgzZjMxYzcxZTI1OWUzMDkxMDk4YjQxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIyZjA1ZWFkNTE2ZTA4ZTAyN2U3MDM2ZmNlZTZhYTM1ODc4ZjM4MGUwMWY0OWVhNzlkOTQxMzljMTEyZmU2OCJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T19:32:37.339Z"
+    "at": "2026-12-04T20:21:35.862Z"
   }
 }
