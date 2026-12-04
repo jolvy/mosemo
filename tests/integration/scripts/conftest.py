@@ -63,6 +63,16 @@ def agent_eval_run() -> ModuleType:
     return module
 
 
+@pytest.fixture(scope="session")
+def agent_eval_score() -> ModuleType:
+    spec = spec_from_file_location("agent_eval_score", SCRIPTS / "agent_eval_score.py")
+    assert spec is not None
+    assert spec.loader is not None
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 async def _execute_autocommit(url: URL, statement: str) -> None:
     engine = create_async_engine(url, isolation_level="AUTOCOMMIT")
     try:
