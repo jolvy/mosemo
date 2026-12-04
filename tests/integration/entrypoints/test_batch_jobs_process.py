@@ -16,7 +16,10 @@ ROOT = Path(__file__).resolve().parents[3]
 DB_PASSWORD = "batch-jobs-secret-password"
 
 
-def process_environment(label_model: str | None):
+TYPESAFE_API_KEY = "batch-jobs-typesafe-key"
+
+
+def process_environment(typesafe_api_key: str | None):
     # Close the socket after reserving the port: a bound but unclosed socket makes
     # macOS time out instead of refusing the connection.
     with socket.socket() as unavailable:
@@ -33,16 +36,17 @@ def process_environment(label_model: str | None):
         DB_PASSWORD=DB_PASSWORD,
     )
     environment.pop("LABEL_MODEL", None)
-    if label_model is not None:
-        environment["LABEL_MODEL"] = label_model
+    environment.pop("TYPESAFE_API_KEY", None)
+    if typesafe_api_key is not None:
+        environment["TYPESAFE_API_KEY"] = typesafe_api_key
     return environment
 
 
-def run_process(module: str, *arguments: str, label_model: str | None):
+def run_process(module: str, *arguments: str, typesafe_api_key: str | None):
     return subprocess.run(
         [sys.executable, "-m", module, *arguments],
         cwd=ROOT,
-        env=process_environment(label_model),
+        env=process_environment(typesafe_api_key),
         capture_output=True,
         text=True,
         timeout=30,
@@ -57,6 +61,7 @@ def json_lines(output: str) -> list[dict[str, object]]:
 def assert_no_leak(result: subprocess.CompletedProcess[str]) -> None:
     assert "Traceback" not in result.stderr
     assert DB_PASSWORD not in result.stdout + result.stderr
+    assert TYPESAFE_API_KEY not in result.stdout + result.stderr
 
 
 @pytest.mark.asyncio
@@ -67,7 +72,7 @@ async def test_serve_runs_label_job_on_start_isolates_failure_and_stops_on_sigte
         "mosemo.entrypoints.batch",
         "serve",
         cwd=ROOT,
-        env=process_environment("openai:fake-model"),
+        env=process_environment(TYPESAFE_API_KEY),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -114,7 +119,7 @@ def test_run_reports_job_failure_with_exit_code_one():
         "mosemo.entrypoints.batch",
         "run",
         "label-proposals",
-        label_model="openai:fake-model",
+        typesafe_api_key=TYPESAFE_API_KEY,
     )
 
     assert result.returncode == 1, result.stdout + result.stderr
@@ -132,7 +137,7 @@ def test_run_reports_job_success_with_exit_code_zero():
         "tests.support.processes.batch_jobs",
         "run",
         "noop",
-        label_model="openai:fake-model",
+        typesafe_api_key=TYPESAFE_API_KEY,
     )
 
     assert result.returncode == 0, result.stdout + result.stderr
@@ -146,7 +151,7 @@ def test_run_lists_available_jobs_for_an_unknown_name():
         "mosemo.entrypoints.batch",
         "run",
         "no-such-job",
-        label_model="openai:fake-model",
+        typesafe_api_key=TYPESAFE_API_KEY,
     )
 
     assert result.returncode == 2
@@ -171,7 +176,7 @@ async def test_job_ignoring_cancellation_does_not_outlive_the_shutdown_deadline(
         "tests.support.processes.batch_jobs",
         *arguments,
         cwd=ROOT,
-        env=process_environment("openai:fake-model"),
+        env=process_environment(TYPESAFE_API_KEY),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -198,9 +203,13 @@ async def test_job_ignoring_cancellation_does_not_outlive_the_shutdown_deadline(
             await process.wait()
 
 
-@pytest.mark.parametrize("label_model", [None, "test"])
-def test_missing_or_malformed_label_model_fails_with_a_fixed_message(label_model):
-    result = run_process("mosemo.entrypoints.batch", "serve", label_model=label_model)
+@pytest.mark.parametrize("typesafe_api_key", [None, "", f" {TYPESAFE_API_KEY}"])
+def test_missing_or_malformed_typesafe_api_key_fails_with_a_fixed_message(
+    typesafe_api_key,
+):
+    result = run_process(
+        "mosemo.entrypoints.batch", "serve", typesafe_api_key=typesafe_api_key
+    )
 
     assert result.returncode == 1
     assert result.stderr == "Batch job process failed\n"

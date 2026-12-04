@@ -1,6 +1,6 @@
 # 라벨 제안 엔진 평가 하네스
 
-라벨 제안 엔진 후보를 같은 입력으로 비교하는 오프라인 평가 도구의 사용법이다. 후보는 현재 엔진 A(PydanticAI + `LABEL_MODEL`), B(OpenAI Decisions API), C(TypeSafe Jev, 중계 경유)이고, 점검용으로 `oracle`·`random`이 있다. 계획 원본과 판정 규칙은 Plan Issue #309다. 스크립트는 운영 코드(`src/mosemo/`)를 바꾸지 않고 기존 테이블을 읽기만 한다.
+라벨 제안 엔진 후보를 같은 입력으로 비교하는 오프라인 평가 도구의 사용법이다. 후보는 엔진 A(2026-12-04 이전 운영 어댑터의 사본, PydanticAI + `LABEL_MODEL`), B(OpenAI Decisions API), C(TypeSafe Jev, 중계 경유)이고, 점검용으로 `oracle`·`random`이 있다. 계획 원본과 판정 규칙은 Plan Issue #309다. 스크립트는 운영 코드(`src/mosemo/`)를 바꾸지 않고 기존 테이블을 읽기만 한다.
 
 | 단계 | 스크립트 | 입력 | 출력 |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ uv run --locked python scripts/label_eval_score.py \
 
 | 엔진 | 요청 | 답 | 요청당 최대 실제 시도 | 키 환경 변수 |
 | --- | --- | --- | --- | --- |
-| `a` | 운영 `PydanticAILabelSuggester`에 사례 1건 | `label_id` 또는 null, confidence 없음 | `openai:` 9, `google:` 3 | `LABEL_MODEL`의 공급자 기본 키(`OPENAI_API_KEY`, `GOOGLE_API_KEY`) |
+| `a` | 2026-12-04 이전 운영 어댑터의 사본(`PydanticAILabelSuggester`)에 사례 1건 | `label_id` 또는 null, confidence 없음 | `openai:` 9, `google:` 3 | `LABEL_MODEL`의 공급자 기본 키(`OPENAI_API_KEY`, `GOOGLE_API_KEY`) |
 | `a-batch` | PydanticAI `Agent` 1회에 묶음 N건 | 같음 | 같음 | 같음 |
 | `b` | `POST https://api.openai.com/v1/decisions`, `gpt-6-luna`, 사례마다 `choice` 질문 1개 | `choice`·`confidence`·`probabilities`, `refusal`이면 null과 `refused: true` | 1 | `OPENAI_API_KEY` |
 | `b-none` | `b`에 `none`(근거 부족) 선택지 추가 | `none`이면 null | 1 | `OPENAI_API_KEY` |
@@ -102,7 +102,7 @@ uv run --locked python scripts/label_eval_score.py \
 | `oracle` | 호출 없음 | 정답 그대로, confidence 1.0 | 0 | 없음 |
 | `random` | 호출 없음 | 라벨들과 null 중 균등, confidence null | 0 | 없음 |
 
-- A 계열은 `LABEL_MODEL`의 접두사(`openai:`, `google:`)로 모델을 만들고, 다른 접두사는 거부한다. 최대 시도는 운영 출력 검증 시도 3 × 공급자 SDK 기본 HTTP 시도(`openai:` 3, `google:` 1)다. 운영 어댑터를 그대로 쓰므로 SDK 재시도를 끄지 않는다.
+- A 계열은 `LABEL_MODEL`의 접두사(`openai:`, `google:`)로 모델을 만들고, 다른 접두사는 거부한다. 최대 시도는 운영 출력 검증 시도 3 × 공급자 SDK 기본 HTTP 시도(`openai:` 3, `google:` 1)다. 2026-12-04 이전 운영 어댑터의 사본을 그대로 쓰므로 SDK 재시도를 끄지 않는다.
 - B·C는 `httpx2`로 직접 한 번만 보낸다. 타임아웃은 30초다.
 - A 키(`LABEL_MODEL` 공급자에 따라 `OPENAI_API_KEY`, `GOOGLE_API_KEY`)와 B·C 키(`OPENAI_API_KEY`, `AIMLAPI_API_KEY`, `OPENROUTER_API_KEY`)가 비었거나, 인쇄 가능한 ASCII가 아니거나, 앞뒤 공백이 있으면 호출 전에 종료 코드 2로 거부한다. 메시지에는 변수 이름만 나온다. A 키는 SDK의 다른 변수(`GEMINI_API_KEY`, `OPENAI_BASE_URL`)로 대신할 수 없다. 키 값은 결과·로그·오류 메시지에 남지 않는다.
 
@@ -150,7 +150,7 @@ JSONL 파일은 UTF-8, 한 줄에 JSON 객체 하나, 키 정렬 직렬화다. �
   - `pred`는 라벨 id 또는 null, `prob`는 고른 답의 확률(B는 `probabilities`에서 고른 `choice`의 값, C는 `probabilities[choice]`)이다. 응답에 없거나 `refusal`·오류이거나 A 계열·`oracle`·`random`이면 null이다.
   - 묶음 호출의 행은 같은 `call_id`를 공유하고, 지연·토큰·`cost_usd`는 채점에서 `call_id`당 한 번만 센다. `latency_ms`는 재시도를 포함한 호출 전체 시간이다.
   - `error`는 예외 타입 이름만 담는다. 오류 행은 정답이 null이어도 오답으로 센다.
-  - `attempts`의 뜻은 엔진마다 다르다. `a`는 운영 어댑터가 요청 수를 돌려주지 않아 null, `a-batch`는 PydanticAI `usage.requests`(출력 검증 시도 수, SDK HTTP 재시도 미포함), B·C는 정상 행 1·오류 행 null, `oracle`·`random`은 0이다. 비용 상한(`--max-requests`)은 `attempts`가 아니라 엔진 표의 요청당 최대 실제 시도로 계산한다.
+  - `attempts`의 뜻은 엔진마다 다르다. `a`는 2026-12-04 이전 운영 어댑터의 사본이 요청 수를 돌려주지 않아 null, `a-batch`는 PydanticAI `usage.requests`(출력 검증 시도 수, SDK HTTP 재시도 미포함), B·C는 정상 행 1·오류 행 null, `oracle`·`random`은 0이다. 비용 상한(`--max-requests`)은 `attempts`가 아니라 엔진 표의 요청당 최대 실제 시도로 계산한다.
 - `prices.toml`: 엔진 이름(결과 행의 `engine`, 예: `a`, `b`, `c@openrouter`)마다 표 하나. 키는 `input_usd_per_mtok`·`output_usd_per_mtok`·`usd_per_request`(없으면 0, 음수 거부)와 `source_url`·`retrieved_on`(출처 기록)뿐이다. 호출에 `cost_usd`가 있으면 그 값을, 없으면 가격표로 계산한다. 토큰이 null인 호출이 있는데 토큰 단가가 0이 아니면 비용은 null이다.
 
   ```toml

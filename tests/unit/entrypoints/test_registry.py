@@ -15,7 +15,7 @@ async def noop() -> None:
 
 
 def jobs_by_name() -> dict[str, BatchJob]:
-    jobs = build_jobs(Mock(), label_model="openai:fake-model", analytics=ANALYTICS)
+    jobs = build_jobs(Mock(), typesafe_api_key="ts-fake-key", analytics=ANALYTICS)
     return {job.name: job for job in jobs}
 
 
@@ -54,9 +54,11 @@ def test_registry_includes_the_account_purge_job_daily_and_on_start() -> None:
     assert job.schedule.interval is None
 
 
-def test_registry_rejects_malformed_label_model() -> None:
-    with pytest.raises(ValueError, match="provider prefix"):
-        build_jobs(Mock(), label_model="test", analytics=ANALYTICS)
+def test_registry_rejects_a_malformed_key_without_its_value() -> None:
+    with pytest.raises(ValueError, match="TYPESAFE_API_KEY") as raised:
+        build_jobs(Mock(), typesafe_api_key=" ts-fake-key", analytics=ANALYTICS)
+
+    assert "ts-fake-key" not in str(raised.value)
 
 
 def test_duplicate_job_names_are_rejected() -> None:

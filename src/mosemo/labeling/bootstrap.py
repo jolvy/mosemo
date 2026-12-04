@@ -25,7 +25,7 @@ from mosemo.labeling.application.states import GetSegmentLabelState
 from mosemo.labeling.application.timeline import GetLabelTimeline
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
-from mosemo.labeling.infrastructure.suggestions import PydanticAILabelSuggester
+from mosemo.labeling.infrastructure.suggestions import JevLabelSuggester
 from mosemo.labeling.infrastructure.tables import map_tables
 from mosemo.labeling.presentation.error_docs import ERROR_DOCS
 from mosemo.labeling.presentation.router import create_router
@@ -161,12 +161,12 @@ class LabelProposals:
 def create_label_proposal_job(
     session_factory: async_sessionmaker[AsyncSession],
     *,
-    model: str,
+    typesafe_api_key: str,
     labeling: Labeling,
 ) -> BatchJob:
     """The label proposal job: a full sweep on start and every five minutes."""
-    # Constructed up front so an invalid LABEL_MODEL fails before the first run.
-    proposals = labeling.label_proposals(PydanticAILabelSuggester(model))
+    # Constructed up front so a malformed key fails before the first run.
+    proposals = labeling.label_proposals(JevLabelSuggester(typesafe_api_key))
 
     async def run() -> None:
         async with session_factory() as db_session:

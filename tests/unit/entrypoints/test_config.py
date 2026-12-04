@@ -42,7 +42,7 @@ API_ENVIRONMENT = {
     "AUTH_MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
     "AGENT_MODEL": "openai:fake-model",
 }
-BATCH_JOBS_ENVIRONMENT = {"LABEL_MODEL": "openai:fake-model"}
+BATCH_JOBS_ENVIRONMENT = {"TYPESAFE_API_KEY": "ts-fake-key"}
 EVERY_PROCESS_ENVIRONMENT = (
     DATABASE_ENVIRONMENT | BATCH_ENVIRONMENT | API_ENVIRONMENT | BATCH_JOBS_ENVIRONMENT
 )
@@ -52,7 +52,7 @@ SETTINGS_PREFIXES = (
     "MOSEMO_ENV",
     "KAKAO_",
     "AUTH_",
-    "LABEL_MODEL",
+    "TYPESAFE_",
     "ANALYTICS_",
     "AGENT_",
 )
@@ -106,7 +106,7 @@ def test_consumer_and_batch_jobs_configs_read_their_variables(environment) -> No
     environment(BATCH_ENVIRONMENT | BATCH_JOBS_ENVIRONMENT)
 
     assert ConsumerConfig().batch_delivery.topic == "test.custom.activities"
-    assert BatchJobsConfig().label_model == "openai:fake-model"
+    assert BatchJobsConfig().typesafe_api_key.get_secret_value() == "ts-fake-key"
 
 
 @pytest.mark.parametrize(
@@ -144,14 +144,25 @@ def test_api_config_requires_its_variables(environment, missing: str) -> None:
         ApiConfig()
 
 
-@pytest.mark.parametrize("label_model", [None, ""])
-def test_batch_jobs_config_rejects_missing_or_empty_label_model(
-    environment, label_model: str | None
+@pytest.mark.parametrize("key", [None, ""])
+def test_batch_jobs_config_rejects_missing_or_empty_typesafe_api_key(
+    environment, key: str | None
 ) -> None:
-    environment({} if label_model is None else {"LABEL_MODEL": label_model})
+    environment({} if key is None else {"TYPESAFE_API_KEY": key})
 
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="TYPESAFE_API_KEY"):
         BatchJobsConfig()
+
+
+def test_batch_jobs_config_needs_no_label_model_and_hides_the_key(
+    environment,
+) -> None:
+    environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_MODEL": "openai:ignored"})
+
+    config = BatchJobsConfig()
+
+    assert not hasattr(config, "label_model")
+    assert "ts-fake-key" not in repr(config)
 
 
 def test_analytics_reprocess_per_run_defaults_to_600(environment) -> None:

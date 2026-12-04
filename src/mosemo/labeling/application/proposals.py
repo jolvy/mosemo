@@ -349,6 +349,7 @@ class ProposalAttempts:
                     latency_ms=latency_ms,
                     input_tokens=result.input_tokens,
                     output_tokens=result.output_tokens,
+                    confidence=result.confidence,
                 ),
                 now=now,
             )

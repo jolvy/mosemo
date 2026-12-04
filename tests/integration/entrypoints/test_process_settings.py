@@ -22,7 +22,7 @@ SETTINGS_PREFIXES = (
     "MOSEMO_ENV",
     "KAKAO_",
     "AUTH_",
-    "LABEL_MODEL",
+    "TYPESAFE_",
     "AGENT_",
 )
 API_ENVIRONMENT = runpy.run_path(str(ROOT / "scripts/export_openapi.py"))[
@@ -109,23 +109,23 @@ def test_api_starts_with_its_variables() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("label_model", [None, ""])
-async def test_batch_rejects_label_model_before_building_jobs(
-    monkeypatch: pytest.MonkeyPatch, label_model: str | None
+@pytest.mark.parametrize("typesafe_api_key", [None, ""])
+async def test_batch_rejects_typesafe_api_key_before_building_jobs(
+    monkeypatch: pytest.MonkeyPatch, typesafe_api_key: str | None
 ) -> None:
     from mosemo.entrypoints.batch.__main__ import run
 
     for name, value in DATABASE_ENVIRONMENT.items():
         monkeypatch.setenv(name, value)
-    monkeypatch.delenv("LABEL_MODEL", raising=False)
-    if label_model is not None:
-        monkeypatch.setenv("LABEL_MODEL", label_model)
+    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
+    if typesafe_api_key is not None:
+        monkeypatch.setenv("TYPESAFE_API_KEY", typesafe_api_key)
     build_jobs = Mock()
     get_engine = Mock()
     monkeypatch.setattr("mosemo.entrypoints.batch.registry.build_jobs", build_jobs)
     monkeypatch.setattr("mosemo.platform.database.engine.get_engine", get_engine)
 
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="TYPESAFE_API_KEY"):
         await run(argparse.Namespace(command="serve"))
 
     build_jobs.assert_not_called()
@@ -143,7 +143,7 @@ async def test_entrypoint_rejects_missing_db_variables_at_startup(
     for name in list(os.environ):
         if name.startswith("DB_"):
             monkeypatch.delenv(name)
-    monkeypatch.setenv("LABEL_MODEL", "openai:fake-model")
+    monkeypatch.setenv("TYPESAFE_API_KEY", "fake-typesafe-api-key")
     get_engine = Mock()
     monkeypatch.setattr("mosemo.platform.database.engine.get_engine", get_engine)
 
