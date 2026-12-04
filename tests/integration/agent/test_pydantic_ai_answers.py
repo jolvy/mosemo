@@ -432,7 +432,15 @@ async def test_the_reported_tokens_reach_the_answer_record(
     assert record["cache_read_tokens"] == 1300
     assert record["prompt_version"] == PROMPT_VERSION
     assert record["model"] == "function:scripted"
-    assert all(info.model_settings == {"max_tokens": 2000} for _, info in model.calls)
+    assert all(
+        info.model_settings
+        == {
+            "max_tokens": 8000,
+            "anthropic_cache_instructions": True,
+            "anthropic_cache": True,
+        }
+        for _, info in model.calls
+    )
 
 
 async def test_the_logs_hold_no_question_answer_or_title(

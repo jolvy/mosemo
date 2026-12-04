@@ -1,10 +1,12 @@
 """The PydanticAI answer model on PydanticAI's function model, with stub
 activity queries. No external network."""
 
+import json
 from datetime import date
 from typing import Any
 from uuid import uuid4
 
+import httpx2
 import pytest
 from pydantic_ai.messages import (
     ModelMessage,
@@ -16,11 +18,16 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.models import Model
+from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.bedrock import BedrockConverseModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.models.test import TestModel
+from pydantic_ai.providers.google import GoogleProvider
+from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.settings import ModelSettings
 
 from mosemo.agent.domain.activity_queries import (
     QueryArgumentRejectedError,
@@ -40,6 +47,7 @@ from mosemo.agent.domain.evidence import (
     UsageEvidence,
 )
 from mosemo.agent.infrastructure.answer_model import (
+    ANSWER_MAX_TOKENS,
     INSTRUCTIONS,
     PROMPT_VERSION,
     PydanticAIAnswerModel,
@@ -128,6 +136,14 @@ def test_openai_compatible_requests_are_sent_once(
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
     model = resolve_model("deepseek:deepseek-chat")
     assert isinstance(model, OpenAIChatModel)
+    assert model.client.max_retries == 0
+
+
+def test_anthropic_requests_are_sent_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC-9302."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+    model = resolve_model("anthropic:claude-sonnet-4-5")
+    assert isinstance(model, AnthropicModel)
     assert model.client.max_retries == 0
 
 
@@ -297,3 +313,99 @@ def test_the_current_values_name_today_timezone_and_labels() -> None:
     assert '"today": "2026-11-10"' in values
     assert '"timezone": "Asia/Seoul"' in values
     assert '"displayName": "코딩"' in values
+
+
+# -- the model settings --------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_the_model_settings_hold_the_cache_keys_and_the_output_limit() -> None:
+    """AC-9303, AC-9309."""
+    received: list[ModelSettings | None] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        received.append(info.model_settings)
+        return call_usage_once(messages, info)
+
+    await Queries().answer(PydanticAIAnswerModel(FunctionModel(respond)))
+
+    assert ANSWER_MAX_TOKENS == 8_000
+    assert received
+    for settings in received:
+        assert settings is not None
+        assert settings.get("max_tokens") == 8_000
+        assert settings.get("anthropic_cache_instructions") is True
+        assert settings.get("anthropic_cache") is True
+        assert "anthropic_effort" not in settings
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("effort", ["low", "medium", "high"])
+async def test_a_given_effort_is_in_the_model_settings(effort: Any) -> None:
+    """AC-9309."""
+    received: list[ModelSettings | None] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        received.append(info.model_settings)
+        return call_usage_once(messages, info)
+
+    await Queries().answer(PydanticAIAnswerModel(FunctionModel(respond), effort=effort))
+
+    assert received
+    for settings in received:
+        assert settings is not None
+        assert settings.get("anthropic_effort") == effort
+
+
+def _keys(value: Any) -> list[str]:
+    if isinstance(value, dict):
+        return [key for key, item in value.items() for key in (key, *_keys(item))]
+    if isinstance(value, list):
+        return [key for item in value for key in _keys(item)]
+    return []
+
+
+class FakeTransport:
+    """Records each request body and fails the request: no network."""
+
+    def __init__(self) -> None:
+        self.bodies: list[Any] = []
+
+    def client(self) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(transport=httpx2.MockTransport(self.handle))
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        self.bodies.append(json.loads(request.content))
+        return httpx2.Response(400, json={"error": {"message": "fake"}})
+
+
+def _openai_chat(transport: FakeTransport) -> Model:
+    provider = OpenAIProvider(api_key="sk-test", http_client=transport.client())
+    return OpenAIChatModel("gpt-5", provider=provider)
+
+
+def _openai_responses(transport: FakeTransport) -> Model:
+    provider = OpenAIProvider(api_key="sk-test", http_client=transport.client())
+    return OpenAIResponsesModel("gpt-5", provider=provider)
+
+
+def _google(transport: FakeTransport) -> Model:
+    provider = GoogleProvider(api_key="test-key", http_client=transport.client())
+    return GoogleModel("gemini-2.5-flash", provider=provider)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("build", [_openai_chat, _openai_responses, _google])
+async def test_other_providers_send_no_anthropic_keys(build: Any) -> None:
+    """AC-9303: the request bodies have no key starting with `anthropic`."""
+    transport = FakeTransport()
+    model = PydanticAIAnswerModel(build(transport), effort="high")
+
+    with pytest.raises(AnswerModelError):
+        await Queries().answer(model)
+
+    assert transport.bodies
+    for body in transport.bodies:
+        keys = _keys(body)
+        assert keys
+        assert not [key for key in keys if key.startswith("anthropic")]

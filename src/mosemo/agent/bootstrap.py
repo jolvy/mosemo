@@ -26,6 +26,7 @@ from mosemo.agent.domain.answers import DEFAULT_ANSWER_TIMEOUT, QuestionSettings
 from mosemo.agent.infrastructure.answer_model import (
     DEFAULT_MODEL_REQUEST_LIMIT,
     TEST_MODEL,
+    ModelEffort,
     PydanticAIAnswerModel,
 )
 from mosemo.agent.infrastructure.answer_records import AnswerRecordRepository
@@ -50,6 +51,7 @@ __all__ = [
     "AgentConfig",
     "AgentQuestions",
     "AlwaysAllowUsagePolicy",
+    "ModelEffort",
     "PydanticAIAnswerModel",
     "QuestionSettings",
     "create_agent_purger",
@@ -66,10 +68,12 @@ class AgentConfig:
     """Agent values the assembly root reads from its settings.
 
     `model` is a `provider:model` string, or PydanticAI's `test` that the
-    assembly root refuses in production.
+    assembly root refuses in production. `model_effort` is how much an
+    Anthropic model thinks; other providers ignore it.
     """
 
     model: str
+    model_effort: ModelEffort | None = None
     questions_enabled: bool = True
     answer_timeout_seconds: float = DEFAULT_ANSWER_TIMEOUT.total_seconds()
     model_request_limit: int = DEFAULT_MODEL_REQUEST_LIMIT
@@ -83,7 +87,11 @@ class AgentConfig:
 
     def answer_model(self) -> PydanticAIAnswerModel:
         """Raises `ValueError` for a model without a provider prefix."""
-        return PydanticAIAnswerModel(self.model, request_limit=self.model_request_limit)
+        return PydanticAIAnswerModel(
+            self.model,
+            request_limit=self.model_request_limit,
+            effort=self.model_effort,
+        )
 
 
 class AgentQuestions:
