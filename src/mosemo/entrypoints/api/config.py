@@ -3,9 +3,18 @@
 from functools import cache
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from mosemo.agent import bootstrap as agent_bootstrap
+from mosemo.agent.bootstrap import AgentConfig
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 
@@ -66,10 +75,35 @@ class AuthSettings(BaseModel):
         return value
 
 
+class AgentSettings(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    model: str = Field(validation_alias="MODEL")
+    questions_enabled: bool = Field(default=True, validation_alias="QUESTIONS_ENABLED")
+    answer_timeout_seconds: float = Field(
+        default=45, gt=0, validation_alias="ANSWER_TIMEOUT_SECONDS"
+    )
+    model_request_limit: int = Field(
+        default=8, gt=0, validation_alias="MODEL_REQUEST_LIMIT"
+    )
+    query_limit: int = Field(default=12, gt=0, validation_alias="QUERY_LIMIT")
+
+    @field_validator("model")
+    @classmethod
+    def validate_model(cls, value: str) -> str:
+        if value == agent_bootstrap.TEST_MODEL:
+            return value
+        provider, _, name = value.partition(":")
+        if not provider or not name:
+            raise ValueError("AGENT_MODEL must be provider:model, e.g. openai:gpt-5")
+        return value
+
+
 class ApiConfig(BaseSettings):
     app_env: str = Field(validation_alias="MOSEMO_ENV")
     kakao: KakaoSettings = Field(validation_alias="KAKAO")
     auth: AuthSettings = Field(validation_alias="AUTH")
+    agent: AgentSettings = Field(validation_alias="AGENT")
     batch_delivery: BatchDeliveryConfig = Field(
         default_factory=BatchDeliveryConfig, validation_alias="BATCH"
     )
@@ -80,6 +114,22 @@ class ApiConfig(BaseSettings):
         env_nested_max_split=1,
         populate_by_name=True,
     )
+
+    @model_validator(mode="after")
+    def reject_the_test_model_in_production(self) -> ApiConfig:
+        if self.app_env == "prod" and self.agent.model == agent_bootstrap.TEST_MODEL:
+            raise ValueError("AGENT_MODEL test is not allowed when MOSEMO_ENV is prod")
+        return self
+
+    def agent_config(self) -> AgentConfig:
+        agent = self.agent
+        return AgentConfig(
+            model=agent.model,
+            questions_enabled=agent.questions_enabled,
+            answer_timeout_seconds=agent.answer_timeout_seconds,
+            model_request_limit=agent.model_request_limit,
+            query_limit=agent.query_limit,
+        )
 
     def identity(self) -> IdentityConfig:
         return IdentityConfig(

@@ -44,7 +44,7 @@ Each process reads and validates only the variables it uses when it starts.
 
 | Process | Required | Optional |
 | --- | --- | --- |
-| API (`mosemo.entrypoints.api`) | `DB_*`, `MOSEMO_ENV`, `KAKAO_*`, `AUTH_JWT_SECRET_KEY`, `AUTH_MACOS_CALLBACK_URI` | `BATCH_*`, other `AUTH_*` |
+| API (`mosemo.entrypoints.api`) | `DB_*`, `MOSEMO_ENV`, `KAKAO_*`, `AUTH_JWT_SECRET_KEY`, `AUTH_MACOS_CALLBACK_URI`, `AGENT_MODEL` | `BATCH_*`, other `AUTH_*`, other `AGENT_*`, the `AGENT_MODEL` provider key (needed to answer questions) |
 | Activity Consumer (`mosemo.entrypoints.consumer`) | `DB_*` | `BATCH_*` |
 | Batch jobs (`mosemo.entrypoints.batch`) | `DB_*`, `LABEL_MODEL` and its provider key | — |
 | Migrations (`alembic`) | `DB_*` | — |

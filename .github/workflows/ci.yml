@@ -118,6 +118,7 @@ jobs:
           KAKAO_REDIRECT_URI: http://localhost:8000/api/v1/auth/kakao/callback
           AUTH_JWT_SECRET_KEY: test-jwt-secret-key-that-is-at-least-32-bytes
           AUTH_MACOS_CALLBACK_URI: com.example.mosemo:/auth/callback
+          AGENT_MODEL: openai:fake-model
         run: uv run --locked pytest -q tests --cov -m "not fault_injection and not e2e"
 
       - name: Check coverage thresholds
@@ -178,6 +179,7 @@ jobs:
           KAKAO_REDIRECT_URI: http://localhost:8000/api/v1/auth/kakao/callback
           AUTH_JWT_SECRET_KEY: test-jwt-secret-key-that-is-at-least-32-bytes
           AUTH_MACOS_CALLBACK_URI: com.example.mosemo:/auth/callback
+          AGENT_MODEL: openai:fake-model
         run: uv run --locked pytest -q tests -m fault_injection
 
   e2e:
@@ -202,7 +204,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      # BATCH_*, ports and LABEL_MODEL are decided by the test for its processes.
+      # BATCH_*, ports, LABEL_MODEL and AGENT_MODEL are decided by the test for its processes.
       - name: E2E tests
         env:
           MOSEMO_ENV: test

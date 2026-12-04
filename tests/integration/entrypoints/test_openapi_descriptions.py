@@ -30,6 +30,7 @@ OPENAPI_TEST_ENVIRONMENT = {
     "AUTH_ACCESS_TOKEN_TTL_SECONDS": "86400",
     "AUTH_AUTHORIZATION_CODE_TTL_SECONDS": "60",
     "AUTH_MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
+    "AGENT_MODEL": "openai:fake-model",
 }
 OPENAPI_SNAPSHOT_PATH = Path(__file__).resolve().parents[3] / "openapi" / "openapi.json"
 _PUBLIC_ERROR_SPECS = tuple(member for enum in REGISTERED_ERROR_DOCS for member in enum)
@@ -226,6 +227,10 @@ def test_success_responses_document_content_and_important_headers(
         "authExchangeToken": {"Cache-Control", "Pragma"},
         "analyticsDailyStatsGet": {"Cache-Control"},
         "analyticsFocusSessionGet": {"Cache-Control"},
+        "agentQuestionsAsk": {"Cache-Control"},
+        "agentConversationsList": {"Cache-Control"},
+        "agentConversationGet": {"Cache-Control"},
+        "agentConversationDelete": {"Cache-Control"},
     }
     for operation_id, header_names in expected_headers.items():
         success_responses = {
@@ -565,3 +570,50 @@ def test_exported_openapi_matches_runtime_schema(
     assert exported_document == openapi_document, (
         "OpenAPI snapshot is stale. Run `uv run --locked poe openapi`."
     )
+
+
+def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
+    """AC-9112: four paths, five error codes, evidence told apart by kind."""
+    paths = openapi_document["paths"]
+    agent = {
+        (method, path)
+        for path, item in paths.items()
+        if path.startswith("/api/v1/agent/")
+        for method in item
+        if method in HTTP_METHODS
+    }
+    assert agent == {
+        ("post", "/api/v1/agent/questions"),
+        ("get", "/api/v1/agent/conversations"),
+        ("get", "/api/v1/agent/conversations/{conversation_id}"),
+        ("delete", "/api/v1/agent/conversations/{conversation_id}"),
+    }
+    documented = {
+        (int(code), status)
+        for path, method in ((p, m) for m, p in agent)
+        for code, response in paths[path][method]["responses"].items()
+        for status in response.get("content", {})
+        .get("application/json", {})
+        .get("examples", {})
+        if status.startswith("AGENT_")
+    }
+    assert documented == {
+        (404, "AGENT_CONVERSATION_NOT_FOUND"),
+        (409, "AGENT_QUESTION_CONFLICT"),
+        (409, "AGENT_CONVERSATION_BUSY"),
+        (402, "AGENT_USAGE_DENIED"),
+        (503, "AGENT_ANSWER_UNAVAILABLE"),
+    }
+    schemas = openapi_document["components"]["schemas"]
+    evidence = schemas["AnswerResponse"]["properties"]["evidence"]["items"]
+    assert evidence["discriminator"]["propertyName"] == "kind"
+    assert evidence["discriminator"]["mapping"] == {
+        "lapsePattern": "#/components/schemas/LapsePatternEvidenceResponse",
+        "lapseContext": "#/components/schemas/LapseContextEvidenceResponse",
+        "usage": "#/components/schemas/UsageEvidenceResponse",
+        "targetTransitions": "#/components/schemas/TargetTransitionsEvidenceResponse",
+    }
+    assert len(evidence["oneOf"]) == 4
+    request = schemas["QuestionRequest"]
+    assert request["required"] == ["id", "conversationId", "text"]
+    assert request["properties"]["text"]["maxLength"] == 2_000

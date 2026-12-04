@@ -23,3 +23,5 @@ data:
   BATCH_SKIPPED_TOPIC: activities.registration-requested.skipped
   BATCH_GROUP_ID: mosemo.activity-batches
   LABEL_MODEL: google:gemini-3.1-flash-lite
+  AGENT_MODEL: google:gemini-3.1-flash-lite
+  AGENT_QUESTIONS_ENABLED: "false"

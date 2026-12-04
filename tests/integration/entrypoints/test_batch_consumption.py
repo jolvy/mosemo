@@ -379,6 +379,7 @@ async def test_separate_api_consumer_processes_crash_after_db_commit_replay_with
         KAKAO_REST_API_KEY="test",
         KAKAO_CLIENT_SECRET="test",
         KAKAO_REDIRECT_URI="http://localhost/test",
+        AGENT_MODEL="openai:fake-model",
     )
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

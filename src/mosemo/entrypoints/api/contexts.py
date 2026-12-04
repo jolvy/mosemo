@@ -59,3 +59,11 @@ ANALYTICS = analytics_bootstrap.Analytics(
     confirmations=labeling_bootstrap.create_label_confirmation_directory(),
     clock=utc_now,
 )
+AGENT = agent_bootstrap.AgentQuestions(
+    accounts=IDENTITY.account_directory,
+    labels=LABELS.label_catalog,
+    lapses=ANALYTICS.period_lapses,
+    stats=ANALYTICS.period_stats,
+    clock=utc_now,
+)
+AGENT_CONFIG = get_api_config().agent_config()

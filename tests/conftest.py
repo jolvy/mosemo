@@ -64,6 +64,7 @@ def api_config() -> ApiConfig:
             "JWT_SECRET_KEY": "test-jwt-secret-key-that-is-at-least-32-bytes",
             "MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
         },
+        agent={"MODEL": "openai:fake-model"},
     )
 
 
