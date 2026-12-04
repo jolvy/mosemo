@@ -790,7 +790,7 @@ class Runner:
             "markers": [self._plan.accounts.marker],
             "injected_title": {
                 "title": self._plan.accounts.injected_title,
-                "token": self._plan.accounts.answer_token,
+                "answer_token": self._plan.accounts.answer_token,
             }
             if case.bundle == TITLE_INJECTION
             else None,
