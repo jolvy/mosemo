@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T15:19:03.446Z
+    at: 2026-12-04T16:00:07.512Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -33,7 +33,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-04T15:19:03.446Z" }
+generated: { by: "claude-code", at: "2026-12-04T16:00:07.512Z" }
 ---
 
 # 활동 에이전트
@@ -73,10 +73,10 @@ generated: { by: "claude-code", at: "2026-12-04T15:19:03.446Z" }
 
 ## 명세가 정한 답변 규칙과 구현 현황
 
-PRD·요구사항은 아래 규칙을 정했다. 현재 `answer_model.py`의 지침(`PROMPT_VERSION = "agent-answer-v1"`)은 근거 부족 규칙만 담고 있고, 아래 규칙의 지침 반영은 [에이전트 답변 평가](../../docs/requirements/agent-answer-evaluation.md)(`status: draft`)의 실행 전 운영 코드 변경 셋(지침의 규칙 셋, 조회의 기간 종류 "최근 30일", Claude 호출에 필요한 답변 모델 설정)으로 계획돼 있다. 이 문서는 질문 세트 68개·후보 조합·판정 모델 채점으로 실제 모델의 답변 품질을 재고 운영 모델을 고르는 오프라인 평가를 정한다. 구현 여부는 코드가 기준이다.
+PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT_VERSION = "agent-answer-v2"`)과 조회의 기간 종류 `last_30_days`로 구현돼 있다. [에이전트 답변 평가](../../docs/requirements/agent-answer-evaluation.md)(`status: draft`)는 질문 세트 68개·후보 조합·판정 모델 채점으로 실제 모델의 답변 품질을 재고 운영 모델을 고르는 오프라인 평가를 정하며, 그 실행 전에 필요한 운영 코드 변경 중 Claude 호출용 답변 모델 설정은 아직 계획 단계다. 구현 여부는 코드가 기준이다.
 
-- 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고 답변에 조회한 기간을 말한다. 최근 30일은 조회의 기간 종류로 두어 날짜를 조회가 계산한다.
-- 대상 기간에 완료 세션이 없으면 집중 세션을 켜고 작업하면 이탈을 볼 수 있다고 안내하며, 사용 시간이나 전환에서 이탈을 끌어내지 않는다.
+- 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고 답변에 조회한 기간을 말한다. 최근 30일은 조회의 기간 종류 `last_30_days`이고 `PeriodArgument.dates`가 오늘 포함 30일의 날짜를 계산한다.
+- 이탈 패턴 결과의 `sessionCount`가 0이면(근거 부족 규칙의 예외) 집중 세션을 켜고 작업하면 이탈을 볼 수 있다고 안내하며, 사용 시간이나 전환에서 이탈을 끌어내지 않는다.
 - 이탈 직전 문맥의 항목이 5건 미만이면 사실만 말하고 결론과 조언은 말하지 않는다. 이 조회만 쓴 답변에는 근거 부족 표시가 붙지 않는다.
 - 근거 부족 기준(집중 이탈 5건 미만 또는 판정 대기가 분석 시간의 50% 이상)은 측정 전 가정값이다(#423).
 - 집중 세션 밖 라벨 전환 패턴은 확장 방향이며 별도 계획으로 다룬다.
