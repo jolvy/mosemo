@@ -614,6 +614,9 @@ class _UserGenerator:
             "latency_ms": None,
             "input_tokens": None,
             "output_tokens": None,
+            "threshold": None,
+            "strength": None,
+            "basis": None,
             "suggested_at": None,
             "created_at": created_at,
             "updated_at": created_at,
@@ -622,9 +625,12 @@ class _UserGenerator:
     def _ready_fields(self, suggested_at: datetime) -> Row:
         before = bisect.bisect_left(self._confirmations, (suggested_at, ""))
         examples = self._confirmations[max(0, before - MAX_RETRIEVED_EXAMPLES) : before]
+        label_id = self._optional_label()
         return {
             "status": "ready",
-            "suggested_label_id": self._optional_label(),
+            "suggested_label_id": label_id,
+            # Like the rows the threshold migration filled: no recorded threshold.
+            "strength": None if label_id is None else "strong",
             "provider": "seed",
             "model": "seed",
             "prompt_version": "seed",

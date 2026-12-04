@@ -14,6 +14,7 @@ from mosemo.labeling.domain.confirmations import (
 from mosemo.labeling.domain.proposals import (
     ActivityLabelProposal,
     ActivityLabelProposalStatus,
+    SuggestionStrength,
 )
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
@@ -36,11 +37,13 @@ class ProposalProgress(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ProposalState:
-    """The AI proposal as the user sees it; `label_id` `None` is unclassified."""
+    """The AI proposal as the user sees it; `label_id` `None` is unclassified
+    and has no `strength`."""
 
     progress: ProposalProgress
     label_id: UUID | None = None
     suggested_at: datetime | None = None
+    strength: SuggestionStrength | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +74,7 @@ def proposal_state(
         ProposalProgress.READY,
         label_id=proposal.suggested_label_id,
         suggested_at=proposal.suggested_at,
+        strength=proposal.strength,
     )
 
 

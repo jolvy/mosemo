@@ -1,10 +1,16 @@
-"""Choosing the related (R7) and recent (R9) examples from valid confirmations."""
+"""Choosing the related (R7) and recent (R9) examples from valid confirmations,
+and the repeated selection copied without the suggester (R6)."""
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
-from mosemo.labeling.domain.suggestions import LabelCount, choose_examples
+from mosemo.labeling.domain.suggestions import (
+    LabelCount,
+    RepeatedSelection,
+    choose_examples,
+    repeated_selection,
+)
 
 T = datetime(2026, 9, 14, tzinfo=UTC)
 TARGET = "app_bundle_id: com.example.editor\nwindow_title: notes"
@@ -173,3 +179,33 @@ def test_an_unseen_app_or_site_has_only_recent_examples() -> None:
     assert choice.same_activity_label_counts == ()
     assert choice.same_app_or_site_label_counts == ()
     assert choice.recent == (recent[0], recent[1])
+
+
+def test_no_or_two_confirmations_are_not_copied() -> None:
+    """AC-2018: fewer than three valid same-activity confirmations."""
+    assert repeated_selection([]) is None
+    assert repeated_selection([confirmation(2, WORK), confirmation(1, WORK)]) is None
+
+
+def test_three_confirmations_of_one_label_are_copied() -> None:
+    """AC-2018: the label and the confirmations behind it."""
+    same = [confirmation(3, WORK), confirmation(2, WORK), confirmation(1, WORK)]
+
+    assert repeated_selection(same) == RepeatedSelection(
+        label_id=WORK, confirmation_ids=tuple(item.id for item in same)
+    )
+
+
+def test_three_unclassified_confirmations_copy_unclassified() -> None:
+    same = [confirmation(3, None), confirmation(2, None), confirmation(1, None)]
+
+    copied = repeated_selection(same)
+
+    assert copied is not None
+    assert copied.label_id is None
+
+
+def test_mixed_choices_are_not_copied() -> None:
+    same = [confirmation(3, WORK), confirmation(2, None), confirmation(1, WORK)]
+
+    assert repeated_selection(same) is None

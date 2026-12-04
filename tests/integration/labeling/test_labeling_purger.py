@@ -9,6 +9,7 @@ from mosemo.labeling.domain.proposals import ActivityLabelProposalStatus
 from mosemo.labeling.infrastructure.tables import (
     activity_label_confirmations,
     activity_label_proposals,
+    label_suggestion_thresholds,
 )
 from tests.support.purge import (
     EXPECTED_COUNTS,
@@ -105,3 +106,35 @@ async def test_purge_label_proposals_deletes_one_batch_per_call(
     table = activity_label_proposals
     assert await count_rows(session, table, account_id=account_id) == 0
     assert await count_rows(session, table, account_id=other_id) == OTHER_ROWS
+
+
+async def seed_threshold(session: AsyncSession, account_id: UUID) -> None:
+    await session.execute(
+        insert(label_suggestion_thresholds).values(
+            account_id=account_id, value=0.7, evaluated_at=START
+        )
+    )
+
+
+@pytest.mark.asyncio
+async def test_purge_label_suggestion_thresholds_deletes_the_account_threshold(
+    integration_session: AsyncSession,
+) -> None:
+    """AC-12: the account's threshold row goes; another account's stays."""
+    session = integration_session
+    account_id = await new_account(session)
+    other_id = await new_account(session)
+    await seed_threshold(session, account_id)
+    await seed_threshold(session, other_id)
+    purger = create_labeling_purger()
+
+    counts = await purge_counts(
+        lambda size: purger.purge_label_suggestion_thresholds(
+            session, account_id, batch_size=size
+        )
+    )
+
+    assert counts == [1, 0, 0, 0]
+    table = label_suggestion_thresholds
+    assert await count_rows(session, table, account_id=account_id) == 0
+    assert await count_rows(session, table, account_id=other_id) == 1

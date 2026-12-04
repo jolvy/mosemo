@@ -35,6 +35,7 @@ from mosemo.labeling.domain.proposals import (
 )
 from mosemo.labeling.domain.suggestions import (
     LabelCandidate,
+    RepeatedSelection,
     SuggestionInput,
     SuggestionResult,
 )
@@ -2674,7 +2675,7 @@ async def test_confirmation_and_activity_collection_continue_during_example_look
             claim: ProposalClaim,
             labels: tuple[LabelCandidate, ...],
             now: datetime,
-        ) -> SuggestionInput:
+        ) -> SuggestionInput | RepeatedSelection:
             lookup_started.set()
             await release_lookup.wait()
             return await original_select(

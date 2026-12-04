@@ -21,7 +21,10 @@ from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
 from mosemo.labeling.domain.proposals import (
     ActivityLabelProposal,
     ActivityLabelProposalStatus,
+    SuggestionBasis,
+    SuggestionStrength,
 )
+from mosemo.labeling.domain.thresholds import SuggestionThreshold
 from mosemo.platform.database.persistence import ORM_METADATA, mapper_registry
 
 activity_label_confirmations = Table(
@@ -110,6 +113,31 @@ activity_label_proposals = Table(
     Column("input_tokens", Integer, nullable=True),
     Column("output_tokens", Integer, nullable=True),
     Column("confidence", Double, nullable=True),
+    Column("threshold", Double, nullable=True),
+    Column(
+        "strength",
+        Enum(
+            SuggestionStrength,
+            values_callable=lambda members: [member.value for member in members],
+            native_enum=False,
+            create_constraint=False,
+            validate_strings=True,
+            length=8,
+        ),
+        nullable=True,
+    ),
+    Column(
+        "basis",
+        Enum(
+            SuggestionBasis,
+            values_callable=lambda members: [member.value for member in members],
+            native_enum=False,
+            create_constraint=False,
+            validate_strings=True,
+            length=16,
+        ),
+        nullable=True,
+    ),
     Column("suggested_at", DateTime(timezone=True), nullable=True),
     Column(
         "created_at",
@@ -129,9 +157,39 @@ activity_label_proposals = Table(
     CheckConstraint(
         "confidence IS NULL OR confidence BETWEEN 0 AND 1", name="confidence"
     ),
+    CheckConstraint(
+        "strength IS NULL OR suggested_label_id IS NOT NULL", name="strength"
+    ),
     Index("activity_label_proposals_account_id_idx", "account_id"),
     Index("activity_label_proposals_first_event_id_idx", "first_event_id"),
     Index("activity_label_proposals_suggested_label_id_idx", "suggested_label_id"),
+)
+
+label_suggestion_thresholds = Table(
+    "label_suggestion_thresholds",
+    ORM_METADATA,
+    Column(
+        "account_id",
+        Uuid,
+        ForeignKey("accounts.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("value", Double, nullable=False),
+    Column("evaluated_at", DateTime(timezone=True), nullable=False),
+    Column(
+        "created_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    ),
+    Column(
+        "updated_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    ),
+    CheckConstraint("value BETWEEN 0.50 AND 0.99", name="value"),
 )
 
 
@@ -141,6 +199,7 @@ def map_tables() -> None:
     for entity, table in (
         (ActivityLabelConfirmation, activity_label_confirmations),
         (ActivityLabelProposal, activity_label_proposals),
+        (SuggestionThreshold, label_suggestion_thresholds),
     ):
         if entity not in mapped:
             mapper_registry.map_imperatively(entity, table)

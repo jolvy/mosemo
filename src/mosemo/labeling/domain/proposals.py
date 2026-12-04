@@ -17,6 +17,23 @@ class ActivityLabelProposalStatus(StrEnum):
     SUPERSEDED = "superseded"
 
 
+class SuggestionStrength(StrEnum):
+    """A label proposal's strength (R11); an unclassified proposal has none."""
+
+    STRONG = "strong"
+    WEAK = "weak"
+
+
+class SuggestionBasis(StrEnum):
+    """What a proposal rests on: repeated confirmations copied without the
+    suggester (R6), or the suggester's input with or without confirmed
+    examples."""
+
+    COPY = "copy"
+    PERSONAL = "personal"
+    GENERAL = "general"
+
+
 class ProposalClaimResult(Enum):
     CLAIMED = auto()
     WAITING = auto()
@@ -25,15 +42,33 @@ class ProposalClaimResult(Enum):
 
 @dataclass(frozen=True)
 class ProposalCompletion:
+    """The outcome a proposal is completed with.
+
+    A copied selection (`basis` `copy`) has no probability and no suggester
+    values. `threshold` is the account threshold when the outcome was
+    recorded, and `strength` the one it gave the answer.
+    """
+
     label_id: UUID | None
-    provider: str
-    model: str
-    prompt_version: str
+    provider: str | None
+    model: str | None
+    prompt_version: str | None
     retrieved_example_ids: tuple[str, ...]
     latency_ms: int
     input_tokens: int | None
     output_tokens: int | None
-    confidence: float
+    confidence: float | None
+    threshold: float
+    strength: SuggestionStrength | None
+    basis: SuggestionBasis
+
+    def __post_init__(self) -> None:
+        if (self.label_id is None) != (self.strength is None):
+            msg = "a label answer has a strength and unclassified has none"
+            raise ValueError(msg)
+        if self.basis is SuggestionBasis.COPY and self.confidence is not None:
+            msg = "a copied selection has no probability"
+            raise ValueError(msg)
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
@@ -58,6 +93,9 @@ class ActivityLabelProposal(AggregateRoot):
     input_tokens: int | None = None
     output_tokens: int | None = None
     confidence: float | None = None
+    threshold: float | None = None
+    strength: SuggestionStrength | None = None
+    basis: SuggestionBasis | None = None
     suggested_at: datetime | None = None
     created_at: datetime = field(init=False)
     updated_at: datetime = field(init=False)
@@ -147,6 +185,9 @@ class ActivityLabelProposal(AggregateRoot):
         self.input_tokens = completion.input_tokens
         self.output_tokens = completion.output_tokens
         self.confidence = completion.confidence
+        self.threshold = completion.threshold
+        self.strength = completion.strength
+        self.basis = completion.basis
         self.suggested_at = now
         self._clear_lease()
         return True

@@ -131,6 +131,9 @@ class LabelStateMapper:
                         )
                     ),
                     suggested_at=proposal.suggested_at,
+                    strength=(
+                        None if proposal.strength is None else proposal.strength.value
+                    ),
                 )
 
 
