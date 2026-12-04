@@ -2,6 +2,7 @@ from typing import Any
 
 import pytest
 
+from mosemo.agent.public import AgentErrorCode
 from mosemo.analytics.public import AnalyticsErrorCode
 from mosemo.entrypoints.api.openapi import (
     REGISTERED_ERROR_DOCS,
@@ -27,6 +28,7 @@ ALLOWED_NAMES: dict[type[ApiErrorCode], tuple[tuple[str, ...], frozenset[str]]] 
     ObservationErrorCode: (("ACTIVITY_", "FOCUS_SESSION_"), frozenset()),
     LabelingErrorCode: (("LABELING_",), frozenset()),
     AnalyticsErrorCode: (("ANALYTICS_",), frozenset()),
+    AgentErrorCode: (("AGENT_",), frozenset()),
 }
 
 

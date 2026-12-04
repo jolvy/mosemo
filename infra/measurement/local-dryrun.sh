@@ -87,6 +87,7 @@ AUTH_MACOS_CALLBACK_URI=com.example.mosemo:/auth/callback
 OPENAI_API_KEY=fake
 GOOGLE_API_KEY=fake
 LABEL_MODEL=openai:fake-model
+AGENT_MODEL=openai:fake-model
 EOF
 )
 chmod 600 "$ENV_FILE"

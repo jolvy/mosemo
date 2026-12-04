@@ -16,6 +16,17 @@ from mosemo.agent.domain.conversations import (
 )
 from mosemo.agent.infrastructure.answer_records import AnswerRecordRepository
 from mosemo.agent.infrastructure.conversations import ConversationRepository
+from mosemo.identity.public import AccountDirectory
+
+
+class ActiveAccounts(AccountDirectory):
+    """Every account is active."""
+
+    def __init__(self) -> None:
+        pass
+
+    async def ensure_active(self, db_session: AsyncSession, account_id: UUID) -> None:
+        return None
 
 
 class RacedConversations(ConversationRepository):
@@ -35,6 +46,7 @@ class RacedConversations(ConversationRepository):
 @pytest.mark.asyncio
 async def test_a_pending_question_not_inserted_is_a_busy_conversation() -> None:
     attempts = QuestionAttempts(
+        accounts=ActiveAccounts(),
         conversations=RacedConversations(),
         records=AnswerRecordRepository(),
         usage=AlwaysAllowUsagePolicy(),

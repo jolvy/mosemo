@@ -135,6 +135,17 @@ class Conversation(AggregateRoot):
     def is_empty(self) -> bool:
         return not self.questions
 
+    def is_shown(self) -> bool:
+        """Whether the account sees it: listed, shown and deletable."""
+        return self.last_asked_at is not None
+
+    def check_deletable(self, *, now: datetime, expiry: timedelta) -> None:
+        """Raises `ConversationBusyError` while an acceptance is unexpired; an
+        expired one goes with the conversation."""
+        for question in self._pending():
+            if not question.is_expired(now=now, expiry=expiry):
+                raise ConversationBusyError
+
     def answered_questions(self) -> list[Question]:
         """The answered questions in the order they were accepted."""
         return [question for question in self.questions if not question.is_pending()]

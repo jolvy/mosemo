@@ -80,11 +80,13 @@ class QuestionAttempts:
     def __init__(
         self,
         *,
+        accounts: AccountDirectory,
         conversations: ConversationRepository,
         records: AnswerRecordRepository,
         usage: UsagePolicy,
         settings: QuestionSettings,
     ) -> None:
+        self._accounts = accounts
         self._conversations = conversations
         self._records = records
         self._usage = usage
@@ -96,10 +98,12 @@ class QuestionAttempts:
         """The pending question just accepted, or the answered question a
         resend asks for again.
 
-        Raises `AnswerUnavailableError` when questions are switched off,
+        Raises identity's `AccountNotFoundError` for a deleted account,
+        `AnswerUnavailableError` when questions are switched off,
         `UsageDeniedError`, `ConversationNotFoundError`, and the conversation's
         `ConversationBusyError` and `QuestionConflictError`.
         """
+        await self._accounts.ensure_active(db_session, question.account_id)
         if not self._settings.questions_enabled:
             raise AnswerUnavailableError
         if not await self._usage.allows(db_session, question.account_id):
