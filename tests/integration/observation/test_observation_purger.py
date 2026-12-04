@@ -5,6 +5,8 @@ import pytest
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mosemo.identity.bootstrap import create_device_directory
+from mosemo.observation.application.purge import ObservationPurger
 from mosemo.observation.bootstrap import create_observation_purger
 from mosemo.observation.domain.timeline import SegmentType
 from mosemo.observation.infrastructure.tables import (
@@ -26,6 +28,10 @@ from tests.support.purge import (
 )
 
 OTHER_ROWS = 3
+
+
+def observation_purger() -> ObservationPurger:
+    return create_observation_purger(devices=create_device_directory())
 
 
 async def seed_segments(session: AsyncSession, account_id: UUID, count: int) -> None:
@@ -93,7 +99,7 @@ async def test_purge_timeline_segments_deletes_one_batch_per_call(
     other_id = await new_account(session)
     await seed_segments(session, account_id, SEEDED_ROWS)
     await seed_segments(session, other_id, OTHER_ROWS)
-    purger = create_observation_purger()
+    purger = observation_purger()
 
     counts = await purge_counts(
         lambda size: purger.purge_timeline_segments(
@@ -120,12 +126,10 @@ async def test_purge_activity_records_deletes_one_batch_per_call(
     await add_records(session, first_device, 3)
     await add_records(session, second_device, SEEDED_ROWS - 3)
     await add_records(session, other_device, OTHER_ROWS)
-    purger = create_observation_purger()
+    purger = observation_purger()
 
     counts = await purge_counts(
-        lambda size: purger.purge_activity_records(
-            session, [first_device, second_device], batch_size=size
-        )
+        lambda size: purger.purge_activity_records(session, account_id, batch_size=size)
     )
 
     assert counts == EXPECTED_COUNTS
@@ -141,10 +145,14 @@ async def test_purge_activity_records_deletes_one_batch_per_call(
 async def test_purge_activity_records_without_devices_deletes_nothing(
     integration_session: AsyncSession,
 ) -> None:
-    purger = create_observation_purger()
+    account_id = await new_account(integration_session)
+    purger = observation_purger()
 
     assert (
-        await purger.purge_activity_records(integration_session, [], batch_size=2) == 0
+        await purger.purge_activity_records(
+            integration_session, account_id, batch_size=2
+        )
+        == 0
     )
 
 
@@ -168,7 +176,7 @@ async def test_purge_focus_sessions_deletes_one_batch_per_call_with_pauses(
             for hour, session_id in enumerate([session_ids[0], other_ids[0]])
         ],
     )
-    purger = create_observation_purger()
+    purger = observation_purger()
 
     counts = await purge_counts(
         lambda size: purger.purge_focus_sessions(session, account_id, batch_size=size)
@@ -191,7 +199,7 @@ async def test_purge_batch_receipts_deletes_one_batch_per_call(
     other_id = await new_account(session)
     await seed_receipts(session, account_id, SEEDED_ROWS)
     await seed_receipts(session, other_id, OTHER_ROWS)
-    purger = create_observation_purger()
+    purger = observation_purger()
 
     counts = await purge_counts(
         lambda size: purger.purge_batch_receipts(session, account_id, batch_size=size)

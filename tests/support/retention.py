@@ -31,6 +31,7 @@ from mosemo.observation.infrastructure.tables import (
 )
 from mosemo.retention.domain.purges import PurgeStep
 from mosemo.shared.domain.timezones import Timezone
+from tests.support.agent import add_answer_records, add_conversation, add_questions
 from tests.support.daily_stats import daily_stats
 from tests.support.purge import START, add_records, new_device
 
@@ -42,6 +43,9 @@ TABLE_OF_STEP = {
     PurgeStep.ACTIVITY_RECORDS: "activity_records",
     PurgeStep.FOCUS_SESSIONS: "focus_sessions",
     PurgeStep.BATCH_RECEIPTS: "activity_batch_receipts",
+    PurgeStep.AGENT_ANSWER_RECORDS: "agent_answer_records",
+    PurgeStep.AGENT_QUESTIONS: "agent_questions",
+    PurgeStep.AGENT_CONVERSATIONS: "agent_conversations",
     PurgeStep.DAILY_STATS: "analytics_daily_stats",
     PurgeStep.DAILY_MARKERS: "analytics_daily_markers",
     PurgeStep.LABELS: "labels",
@@ -54,6 +58,8 @@ PURGED_TABLES = (*TABLE_OF_STEP.values(), *CASCADED_TABLES, *FINISHING_TABLES)
 
 # Two and a half purge batches of size 2 (TC-5 stops between two of them).
 RECORDS = 5
+# More questions than a batch of size 2, chained by `previous_question_id`.
+QUESTIONS = 5
 FIRST_DAY = date(2026, 11, 1)
 
 
@@ -158,6 +164,13 @@ async def _seed_analytics(session: AsyncSession, account_id: UUID) -> None:
     )
 
 
+async def _seed_agent(session: AsyncSession, account_id: UUID) -> None:
+    conversation_id = await add_conversation(session, account_id)
+    await add_questions(session, account_id, conversation_id, QUESTIONS)
+    await add_conversation(session, account_id)
+    await add_answer_records(session, account_id, RECORDS)
+
+
 async def seed_account(
     factory: async_sessionmaker[AsyncSession],
 ) -> SeededAccount:
@@ -197,6 +210,7 @@ async def seed_account(
             )
         )
         await _seed_analytics(session, account_id)
+        await _seed_agent(session, account_id)
     return SeededAccount(
         account_id=account_id,
         provider_subject=subject,
