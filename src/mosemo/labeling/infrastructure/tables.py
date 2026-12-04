@@ -13,6 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -48,8 +49,16 @@ activity_label_confirmations = Table(
     ),
     Column("confirmed_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("activity", Text, nullable=True),
+    Column("place", String(256), nullable=True),
     UniqueConstraint("account_id", "first_event_id"),
     Index("activity_label_confirmations_account_id_idx", "account_id"),
+    Index(
+        "activity_label_confirmations_account_id_place_updated_at_idx",
+        "account_id",
+        "place",
+        text("updated_at DESC"),
+    ),
     Index("activity_label_confirmations_first_event_id_idx", "first_event_id"),
     Index("activity_label_confirmations_label_id_idx", "label_id"),
 )

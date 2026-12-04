@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.identity.public import AccountDirectory
+from mosemo.labeling.application.proposals import app_or_site, summarize_context
 from mosemo.labeling.application.states import (
     SegmentLabelState,
     find_labelable_segment,
@@ -133,6 +134,9 @@ class SegmentConfirmations:
         now: datetime,
     ) -> SegmentLabelState:
         segment = target.segment
+        assert segment.context is not None
+        activity = summarize_context(segment.context)
+        place = app_or_site(segment.context)
         confirmation = await self._confirmations.find(
             db_session, account_id=account_id, first_event_id=segment.first_event_id
         )
@@ -144,6 +148,8 @@ class SegmentConfirmations:
                 label_id=target.label_id,
                 confirmed_at=now,
                 updated_at=now,
+                activity=activity,
+                place=place,
             )
             self._confirmations.add(db_session, confirmation)
             changed = True
@@ -151,6 +157,8 @@ class SegmentConfirmations:
             changed = confirmation.apply_selection(
                 segment_version=target.version,
                 label_id=target.label_id,
+                activity=activity,
+                place=place,
                 now=now,
             )
         if changed:
