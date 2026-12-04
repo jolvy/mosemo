@@ -43,6 +43,16 @@ def label_eval_cases() -> ModuleType:
     return module
 
 
+@pytest.fixture(scope="session")
+def agent_eval_seed() -> ModuleType:
+    spec = spec_from_file_location("agent_eval_seed", SCRIPTS / "agent_eval_seed.py")
+    assert spec is not None
+    assert spec.loader is not None
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 async def _execute_autocommit(url: URL, statement: str) -> None:
     engine = create_async_engine(url, isolation_level="AUTOCOMMIT")
     try:

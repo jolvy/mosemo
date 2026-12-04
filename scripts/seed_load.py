@@ -216,13 +216,13 @@ def generate_dummy_user(
         "last_authenticated_at": period.start,
     }
     labels = [
-        _label_row(
+        label_row(
             rng, account_id=account_id, name=name, at=period.start, archived=False
         )
         for name in DEFAULT_LABEL_NAMES
     ]
     labels.append(
-        _label_row(
+        label_row(
             rng,
             account_id=account_id,
             name=ARCHIVED_LABEL_NAME,
@@ -284,7 +284,7 @@ def _user_random(period: SeedPeriod, user_key: str) -> random.Random:
     return random.Random(f"{period.seed}:{user_key}")
 
 
-def _label_row(
+def label_row(
     rng: random.Random, *, account_id: UUID, name: str, at: datetime, archived: bool
 ) -> Row:
     return {
@@ -484,35 +484,13 @@ class _UserGenerator:
         return context
 
     def _add_batches(self, generated: _Day) -> list[ActivityRecord]:
-        records: list[ActivityRecord] = []
-        for window_end, request_records in _batch_windows(generated.requests):
-            request = ActivityBatchRequest.model_validate(
-                {
-                    "batchId": str(seeded_uuid7(self._rng, window_end)),
-                    "deviceId": str(self._device_id),
-                    "records": request_records,
-                }
-            )
-            batch = activity_batch(request)
-            generated.tables["activity_batch_receipts"].append(
-                {
-                    "account_id": self._account_id,
-                    "device_id": self._device_id,
-                    "batch_id": batch.batch_id,
-                    "fingerprint": batch.fingerprint,
-                    "results": [
-                        {"eventId": str(record.event_id), "status": "stored"}
-                        for record in batch.records
-                    ],
-                    "processed_at": window_end,
-                }
-            )
-            for record in batch.records:
-                generated.tables["activity_records"].append(
-                    _record_row(record, received_at=window_end)
-                )
-            records.extend(batch.records)
-        return records
+        return add_batches(
+            generated.tables,
+            self._rng,
+            account_id=self._account_id,
+            device_id=self._device_id,
+            requests=generated.requests,
+        )
 
     def _add_segments(
         self, generated: _Day, records: list[ActivityRecord], *, last: bool
@@ -525,23 +503,8 @@ class _UserGenerator:
             self._open_segment = segments[-1]
             segments = segments[:-1]
         for projected in segments:
-            segment = projected.to_segment(
-                account_id=self._account_id,
-                segment_id=seeded_uuid7(self._rng, projected.started_at),
-            )
             generated.tables["activity_timeline_segments"].append(
-                {
-                    "id": segment.id,
-                    "account_id": segment.account_id,
-                    "segment_type": segment.segment_type.value,
-                    "started_at": segment.started_at,
-                    "ended_at": segment.ended_at,
-                    "first_event_id": segment.first_event_id,
-                    "last_event_id": segment.last_event_id,
-                    "last_observed_at": segment.last_observed_at,
-                    "context": segment.context,
-                    "reason": segment.reason,
-                }
+                segment_row(projected, self._rng, account_id=self._account_id)
             )
             if (
                 isinstance(projected, ProjectedActivity)
@@ -749,6 +712,67 @@ def _batch_windows(
 def _window_end(observed_at: datetime) -> datetime:
     epoch = datetime(1970, 1, 1, tzinfo=UTC)
     return epoch + ((observed_at - epoch) // BATCH_WINDOW + 1) * BATCH_WINDOW
+
+
+def add_batches(
+    tables: Tables,
+    rng: random.Random,
+    *,
+    account_id: UUID,
+    device_id: UUID,
+    requests: list[dict[str, object]],
+) -> list[ActivityRecord]:
+    """Batch ``requests`` (time ordered) into 10-second windows as the API stores
+    them: receipts and records go to ``tables``; the records are returned."""
+    records: list[ActivityRecord] = []
+    for window_end, request_records in _batch_windows(requests):
+        request = ActivityBatchRequest.model_validate(
+            {
+                "batchId": str(seeded_uuid7(rng, window_end)),
+                "deviceId": str(device_id),
+                "records": request_records,
+            }
+        )
+        batch = activity_batch(request)
+        tables["activity_batch_receipts"].append(
+            {
+                "account_id": account_id,
+                "device_id": device_id,
+                "batch_id": batch.batch_id,
+                "fingerprint": batch.fingerprint,
+                "results": [
+                    {"eventId": str(record.event_id), "status": "stored"}
+                    for record in batch.records
+                ],
+                "processed_at": window_end,
+            }
+        )
+        for record in batch.records:
+            tables["activity_records"].append(
+                _record_row(record, received_at=window_end)
+            )
+        records.extend(batch.records)
+    return records
+
+
+def segment_row(
+    projected: ProjectedSegment, rng: random.Random, *, account_id: UUID
+) -> Row:
+    segment = projected.to_segment(
+        account_id=account_id, segment_id=seeded_uuid7(rng, projected.started_at)
+    )
+    return {
+        "id": segment.id,
+        "account_id": segment.account_id,
+        "segment_type": segment.segment_type.value,
+        "started_at": segment.started_at,
+        "ended_at": segment.ended_at,
+        "first_event_id": segment.first_event_id,
+        "last_event_id": segment.last_event_id,
+        "last_observed_at": segment.last_observed_at,
+        "context": segment.context,
+        "reason": segment.reason,
+    }
 
 
 def _record_row(record: ActivityRecord, *, received_at: datetime) -> Row:
