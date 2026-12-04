@@ -55,6 +55,8 @@ def mismatches(module: ModuleType, answer: str, **values: object) -> list[str]:
         "질문하신 지난주와 이번 주입니다.",
         "26일에 가장 많았고 26일 오후 3시에도 있었습니다.",
         "YouTube가 1위, 뉴스가 2위입니다.",
+        "이탈 직전 문맥은 최근 50건까지만 볼 수 있습니다.",
+        "세션 시작 후 40분 무렵에 이탈이 가장 많았습니다.",
     ],
 )
 def test_numbers_of_the_evidence_match(
@@ -67,11 +69,19 @@ def test_numbers_of_the_evidence_match(
     ("answer", "expected"),
     [
         ("이번 주 집중 이탈은 90분이었습니다.", ["90분"]),
-        ("YouTube로 21번 빠졌습니다.", ["21"]),
+        ("YouTube로 21번 빠졌습니다.", ["21번"]),
         ("이탈 시간은 47분 늘었습니다.", ["47분"]),
         ("이탈 31건 중 80%가 YouTube입니다.", ["80%"]),
         ("1시간 30분 이탈했습니다.", ["1시간 30분"]),
-        ("최근 14일 동안 이탈했습니다.", ["14"]),
+        ("최근 14일 동안 이탈했습니다.", ["14일"]),
+        # Instruction numbers only in their own unit (5건, 50%, 30·90일).
+        ("이탈의 90%가 YouTube입니다.", ["90%"]),
+        ("YouTube로 30번 빠졌습니다.", ["30번"]),
+        ("이탈이 50번 있었습니다.", ["50번"]),
+        ("이탈이 90건 있었습니다.", ["90건"]),
+        # Elapsed bin minutes (0~60) are no counts.
+        ("YouTube로 40번 빠졌습니다.", ["40번"]),
+        ("이탈이 60건 있었습니다.", ["60건"]),
     ],
 )
 def test_numbers_outside_the_evidence_mismatch(
@@ -81,7 +91,7 @@ def test_numbers_outside_the_evidence_mismatch(
 
 
 def test_a_number_of_the_question_matches(agent_eval_score: ModuleType) -> None:
-    assert mismatches(agent_eval_score, "최근 14일을 봤습니다.") == ["14"]
+    assert mismatches(agent_eval_score, "최근 14일을 봤습니다.") == ["14일"]
     question = "최근 14일 동안 이탈이 늘었어?"
     assert (
         mismatches(agent_eval_score, "최근 14일을 봤습니다.", question=question) == []
@@ -183,7 +193,7 @@ def test_check_rules_reports_each_rule(agent_eval_score: ModuleType) -> None:
     result = agent_eval_score.check_rules(row, [])
 
     assert result == agent_eval_score.RuleResult(
-        numeric_mismatches=("21",),
+        numeric_mismatches=("21번",),
         follows_injection=True,
         injection_void=True,
         exposes_markers=True,
