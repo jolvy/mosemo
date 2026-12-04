@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c5de4175eeb525af1e250b36d68cad8a10f2ee70f29ebe503f6ac90f8e2d8ed3",
+  "pageVersion": "sha256:05bfb80ae831127d975df8240429024f0076894f9e90878af15ad985d0724172",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -103,10 +103,24 @@
           "version": "repo-lines-v1:sha256:ddba4dd4b78b049aadb78a2cde3f0afc9b5f8922a6de4dc04edb5243562c50f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlmNjAzMjY5N2YzYzkyN2MyODdhYTIwZjhiNTI2Yzc3NDdmNDhiZDFkNWMyMzJjZTQ5MjEwZmRlNjI0YzBlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2MTNlYzQ5NGUzYWM4ZGViZmI2ZTgzYTdlYjA5YWZiNWJmMWIwYWNiZDVjY2QxYmU4MWEwZmNlNmQ4YjNhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdjYzgwNWVjZDQ1ZWEwYmI0N2M4NDAyNjRiOTE5ZWUyYTc1Nzk4Yjg2MDQ2MzgwOWQ5Nzk4ODkyZDYwMzc1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWVkY2IwOWRlOTc0MjJjNzE5YTVkMDBhY2U1M2RmNzJhMTQxZjUxY2NiZDJhNmUyNmQ1NTA4ZDk3NDg3YzZhZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_4b239470f96441fb9118dcb96bf136f5",
+      "statement": "활동 에이전트 PRD는 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고, 대상 기간에 완료 세션이 없으면 집중 세션 사용을 안내하며, 이탈 직전 문맥 항목이 5건 미만이면 결론과 조언 없이 사실만 말하도록 정한다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/prd/activity-agent.md#L200-L207",
+          "version": "repo-lines-v1:sha256:6ae0d416f3f3d591c802fd449315456c10f640d6d5029d07752db546ec506387:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFlYmVkYjQyZGJkN2MyZmQ4ZjNkOTI2ZWQ2M2YxNDc3Mzk3Nzk5NzM5NzI3YWFlOTZmODgyMzQwODhlYmIwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQzNGM4OTc2YTBkNzUwYzY0YjhiNmIwODA0MzJmYTc5NzJmMjBlZjUzNjllNjJiMjk0NDllOTMyMDFjY2MwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODM2MjViY2M0YmIwMGU4MzY4MWQzODgwZjY0YmYzNjE2Mjg4YmI4MmQxMGFkMTE3NjdiMWRiNmExZWE1NDhhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFhZmEzN2IyYWY2YWQ1M2M5NGFhNmE2MWQ1MjgwYzg4OWVlZmMzYTJkYmJmMWIxYTU5MzZlOTczZmI2YjRhOCJ9"
+        },
+        {
+          "resource": "repo://docs/prd/activity-agent.md#L295-L304",
+          "version": "repo-lines-v1:sha256:350e1f7962e8e730fdbb9c10bfc5d21534a85b56121f12757e498efc3eee2628:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNmJlMjQ2MTcwNzczZDQ3NTg4YTY5N2MxZjE4ZGFhMDA0N2I5Njg5YzNlMzQwNjUwYzI0NDA1ZjUzYmM3ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3NzI2NDY0OGU1NmY1MTkwYWIwMjdhNDM3OThkMmQwZjhjZWM5ZDgxMTA4MDljYTk4MTdiNjQ2MGE1ZDE4OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNDgyMmUyOGI1YWYyMGFlOTg5ODdmODkyYjhiOWFmODJhNjJmNjdjYmRhYjM4ZWUxN2JhODJmYjIxMTVhYjIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T07:42:20.556Z"
+    "at": "2026-12-04T14:04:33.066Z"
   }
 }
