@@ -307,3 +307,37 @@ def test_answered_questions_leave_out_the_pending_one() -> None:
     accept(conversation, START + timedelta(minutes=2))
 
     assert conversation.answered_questions() == [first, second]
+
+
+def test_a_conversation_is_shown_once_a_question_is_answered() -> None:
+    conversation = new_conversation()
+    accept(conversation, START)
+    assert not conversation.is_shown()
+
+    conversation.questions.clear()
+    accept_and_answer(conversation, START)
+
+    assert conversation.is_shown()
+
+
+def test_a_conversation_making_an_answer_cannot_be_deleted() -> None:
+    """AC-9103: until the acceptance expires."""
+    conversation = new_conversation()
+    accept_and_answer(conversation, START)
+    accept(conversation, START + timedelta(minutes=1))
+
+    with pytest.raises(ConversationBusyError):
+        conversation.check_deletable(
+            now=START + timedelta(minutes=1) + EXPIRY - timedelta(seconds=1),
+            expiry=EXPIRY,
+        )
+    conversation.check_deletable(
+        now=START + timedelta(minutes=1) + EXPIRY, expiry=EXPIRY
+    )
+
+
+def test_a_conversation_without_a_pending_question_can_be_deleted() -> None:
+    conversation = new_conversation()
+    accept_and_answer(conversation, START)
+
+    conversation.check_deletable(now=START, expiry=EXPIRY)

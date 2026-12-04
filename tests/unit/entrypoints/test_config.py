@@ -1,8 +1,14 @@
 import os
+from datetime import timedelta
 
 import pytest
 from pydantic import ValidationError
 
+from mosemo.agent.bootstrap import (
+    AgentConfig,
+    PydanticAIAnswerModel,
+    QuestionSettings,
+)
 from mosemo.entrypoints.api.config import ApiConfig, AuthSettings
 from mosemo.entrypoints.batch.config import BatchJobsConfig
 from mosemo.entrypoints.consumer.config import ConsumerConfig
@@ -34,6 +40,7 @@ API_ENVIRONMENT = {
     "AUTH_ACCESS_TOKEN_TTL_SECONDS": "3600",
     "AUTH_AUTHORIZATION_CODE_TTL_SECONDS": "30",
     "AUTH_MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
+    "AGENT_MODEL": "openai:fake-model",
 }
 BATCH_JOBS_ENVIRONMENT = {"LABEL_MODEL": "openai:fake-model"}
 EVERY_PROCESS_ENVIRONMENT = (
@@ -47,6 +54,7 @@ SETTINGS_PREFIXES = (
     "AUTH_",
     "LABEL_MODEL",
     "ANALYTICS_",
+    "AGENT_",
 )
 
 
@@ -340,3 +348,83 @@ def test_identity_config_repr_hides_secrets(identity_config: IdentityConfig) -> 
     assert "test-client-secret" not in repr(identity_config)
     assert "test-jwt-secret-key" not in repr(identity_config)
     assert "test-rest-api-key" in repr(identity_config)
+
+
+@pytest.mark.parametrize("model", [None, "", "gpt-5", "openai:", ":gpt-5"])
+def test_api_config_rejects_a_missing_agent_model_or_one_without_a_provider(
+    environment, model: str | None
+) -> None:
+    values = {k: v for k, v in API_ENVIRONMENT.items() if k != "AGENT_MODEL"}
+    environment(values if model is None else values | {"AGENT_MODEL": model})
+
+    with pytest.raises(ValidationError):
+        ApiConfig()
+
+
+@pytest.mark.parametrize("app_env", ["test", "local", "openapi"])
+def test_the_test_agent_model_is_accepted_outside_production(
+    environment, app_env: str
+) -> None:
+    environment(API_ENVIRONMENT | {"MOSEMO_ENV": app_env, "AGENT_MODEL": "test"})
+
+    assert ApiConfig().agent_config().model == "test"
+
+
+def test_the_test_agent_model_is_refused_in_production(environment) -> None:
+    environment(API_ENVIRONMENT | {"AGENT_MODEL": "test"})
+
+    with pytest.raises(ValidationError, match="prod"):
+        ApiConfig()
+
+
+def test_agent_settings_default_to_the_plan_values(environment) -> None:
+    environment(API_ENVIRONMENT)
+
+    config = ApiConfig().agent_config()
+
+    assert config == AgentConfig(
+        model="openai:fake-model",
+        questions_enabled=True,
+        answer_timeout_seconds=45,
+        model_request_limit=8,
+        query_limit=12,
+    )
+    assert config.question_settings() == QuestionSettings(
+        questions_enabled=True, answer_timeout=timedelta(seconds=45)
+    )
+
+
+def test_agent_settings_read_their_variables(environment) -> None:
+    environment(
+        API_ENVIRONMENT
+        | {
+            "AGENT_MODEL": "google:gemini-3.1-flash-lite",
+            "AGENT_QUESTIONS_ENABLED": "false",
+            "AGENT_ANSWER_TIMEOUT_SECONDS": "30",
+            "AGENT_MODEL_REQUEST_LIMIT": "4",
+            "AGENT_QUERY_LIMIT": "6",
+        }
+    )
+
+    config = ApiConfig().agent_config()
+
+    assert config == AgentConfig(
+        model="google:gemini-3.1-flash-lite",
+        questions_enabled=False,
+        answer_timeout_seconds=30,
+        model_request_limit=4,
+        query_limit=6,
+    )
+    assert config.question_settings().acceptance_expiry == timedelta(seconds=60)
+    assert isinstance(config.answer_model(), PydanticAIAnswerModel)
+
+
+@pytest.mark.parametrize(
+    "variable",
+    ["AGENT_ANSWER_TIMEOUT_SECONDS", "AGENT_MODEL_REQUEST_LIMIT", "AGENT_QUERY_LIMIT"],
+)
+def test_agent_limits_must_be_positive(environment, variable: str) -> None:
+    environment(API_ENVIRONMENT | {variable: "0"})
+
+    with pytest.raises(ValidationError):
+        ApiConfig()

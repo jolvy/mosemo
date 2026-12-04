@@ -1,13 +1,17 @@
 from fastapi import APIRouter
 
+from mosemo.agent import bootstrap as agent_bootstrap
 from mosemo.entrypoints.api.activity_batches import get_batch_publisher
 from mosemo.entrypoints.api.contexts import (
+    AGENT,
+    AGENT_CONFIG,
     ANALYTICS,
     IDENTITY,
     LABELING,
     LABELS,
     OBSERVATION,
 )
+from mosemo.platform.providers import get_event_dispatcher
 from mosemo.shared.errors import CommonErrorCode
 from mosemo.shared.openapi import api_error_responses
 
@@ -35,4 +39,15 @@ v1_api_router.include_router(
 )
 v1_api_router.include_router(
     ANALYTICS.router(), prefix="/analytics", tags=["analytics"]
+)
+v1_api_router.include_router(
+    AGENT.router(
+        model=AGENT_CONFIG.answer_model(),
+        usage=agent_bootstrap.AlwaysAllowUsagePolicy(),
+        settings=AGENT_CONFIG.question_settings(),
+        dispatcher=get_event_dispatcher(),
+        query_limit=AGENT_CONFIG.query_limit,
+    ),
+    prefix="/agent",
+    tags=["agent"],
 )

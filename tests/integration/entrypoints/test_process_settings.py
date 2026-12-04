@@ -16,7 +16,15 @@ from mosemo.entrypoints.consumer.config import get_consumer_config
 from mosemo.platform.database.config import get_database_settings
 
 ROOT = Path(__file__).resolve().parents[3]
-SETTINGS_PREFIXES = ("DB_", "BATCH_", "MOSEMO_ENV", "KAKAO_", "AUTH_", "LABEL_MODEL")
+SETTINGS_PREFIXES = (
+    "DB_",
+    "BATCH_",
+    "MOSEMO_ENV",
+    "KAKAO_",
+    "AUTH_",
+    "LABEL_MODEL",
+    "AGENT_",
+)
 API_ENVIRONMENT = runpy.run_path(str(ROOT / "scripts/export_openapi.py"))[
     "EXPORT_ENVIRONMENT"
 ]
@@ -72,7 +80,14 @@ def test_migrations_run_with_only_db_variables() -> None:
 
 
 @pytest.mark.parametrize(
-    "missing", ["MOSEMO_ENV", "KAKAO_REST_API_KEY", "AUTH_JWT_SECRET_KEY", "DB_HOST"]
+    "missing",
+    [
+        "MOSEMO_ENV",
+        "KAKAO_REST_API_KEY",
+        "AUTH_JWT_SECRET_KEY",
+        "DB_HOST",
+        "AGENT_MODEL",
+    ],
 )
 def test_api_fails_at_startup_without_a_required_variable(missing: str) -> None:
     values = {name: value for name, value in API_ENVIRONMENT.items() if name != missing}

@@ -18,6 +18,7 @@ EXPORT_ENVIRONMENT = {
     "AUTH_ACCESS_TOKEN_TTL_SECONDS": "86400",
     "AUTH_AUTHORIZATION_CODE_TTL_SECONDS": "60",
     "AUTH_MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
+    "AGENT_MODEL": "openai:fake-model",
 }
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]

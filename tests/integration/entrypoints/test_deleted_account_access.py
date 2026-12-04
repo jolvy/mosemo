@@ -216,6 +216,7 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
 
         segment = "/api/v1/activities/segments/{segment_id}"
         session_path = "/focus-sessions/{focus_session_id}"
+        conversation = "/api/v1/agent/conversations/{conversation_id}"
         calls: dict[tuple[str, str], Callable[[], Call]] = {
             ("GET", "/api/v1/accounts/me"): lambda: ("/api/v1/accounts/me", {}),
             ("DELETE", "/api/v1/accounts/me"): lambda: ("/api/v1/accounts/me", {}),
@@ -270,6 +271,22 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
             ),
             ("GET", f"/api/v1/analytics{session_path}"): lambda: (
                 f"/api/v1/analytics/focus-sessions/{start['id']}",
+                {},
+            ),
+            ("POST", "/api/v1/agent/questions"): lambda: (
+                "/api/v1/agent/questions",
+                {"json": {"id": str(uuid4()), "conversationId": None, "text": "집중?"}},
+            ),
+            ("GET", "/api/v1/agent/conversations"): lambda: (
+                "/api/v1/agent/conversations",
+                {},
+            ),
+            ("GET", conversation): lambda: (
+                f"/api/v1/agent/conversations/{uuid4()}",
+                {},
+            ),
+            ("DELETE", conversation): lambda: (
+                f"/api/v1/agent/conversations/{uuid4()}",
                 {},
             ),
         }

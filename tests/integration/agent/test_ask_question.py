@@ -60,6 +60,7 @@ from mosemo.agent.infrastructure.tables import (
     agent_questions,
 )
 from mosemo.identity.bootstrap import create_account_directory
+from mosemo.identity.public import AccountNotFoundError
 from mosemo.labeling.infrastructure.tables import activity_label_confirmations
 from mosemo.labels.bootstrap import create_label_catalog
 from mosemo.labels.infrastructure.tables import labels
@@ -117,6 +118,7 @@ def ask_question(
     accounts = create_account_directory()
     return AskQuestion(
         attempts=QuestionAttempts(
+            accounts=accounts,
             conversations=conversations,
             records=AnswerRecordRepository(),
             usage=usage or AlwaysAllowUsagePolicy(),
@@ -731,6 +733,7 @@ async def test_an_unfinished_new_conversation_is_replaced_after_expiry(
     seed = await world.account()
     question = new_question(seed)
     attempts = QuestionAttempts(
+        accounts=create_account_directory(),
         conversations=ConversationRepository(),
         records=AnswerRecordRepository(),
         usage=AlwaysAllowUsagePolicy(),
@@ -903,15 +906,44 @@ async def test_a_finish_after_its_new_conversation_was_replaced(
     assert stored["answer_text"] == "답변 1"
 
 
-async def test_a_deleted_account_gets_no_answer_and_keeps_nothing(
+async def test_a_deleted_account_is_refused_and_keeps_nothing(
     world: BatchWorld,
 ) -> None:
-    """The answer request cannot be read, so the model is not called."""
+    """A deleted account reads as missing before anything is accepted."""
     seed = await world.account()
     await world.delete_account(seed)
     model = FakeAnswerModel()
 
-    outcome = await unavailable(world, ask_question(world, model), new_question(seed))
+    with pytest.raises(AccountNotFoundError):
+        await ask(world, ask_question(world, model), new_question(seed))
+
+    assert model.requests == []
+    assert await rows(world, agent_conversations, seed.account_id) == []
+    assert await rows(world, agent_answer_records, seed.account_id) == []
+
+
+class DeletingPolicy(CountingPolicy):
+    """Deletes the account while its question is being accepted."""
+
+    def __init__(self, world: BatchWorld, seed: SourceSeed) -> None:
+        super().__init__()
+        self.world = world
+        self.seed = seed
+
+    async def allows(self, db_session: AsyncSession, account_id: UUID) -> bool:
+        await self.world.delete_account(self.seed)
+        return await super().allows(db_session, account_id)
+
+
+async def test_an_account_deleted_after_acceptance_gets_no_answer(
+    world: BatchWorld,
+) -> None:
+    """The answer request cannot be read, so the model is not called."""
+    seed = await world.account()
+    model = FakeAnswerModel()
+    use_case = ask_question(world, model, usage=DeletingPolicy(world, seed))
+
+    outcome = await unavailable(world, use_case, new_question(seed))
 
     assert outcome is AnswerOutcome.QUERY_ERROR
     assert model.requests == []
