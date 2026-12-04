@@ -5,8 +5,12 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-04T14:04:33.066Z
 sources:
+  - id: openwiki-source-b775c59236c693d8c81da25a
+    resource: repo://docs/requirements/activity-agent.md
+  - id: openwiki-source-2eac1a0e4df302ef417e28db
+    resource: repo://docs/requirements/agent-answer-evaluation.md
   - id: openwiki-source-a4af0c0cc6f3999cc5122592
     resource: repo://migrations/versions/2026-12-04_0000_a9b0c1d2e3f4_create_agent_tables.py
   - id: openwiki-source-249a1fd616ae001ce3ace082
@@ -29,7 +33,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-04T14:04:33.066Z" }
 ---
 
 # 활동 에이전트
@@ -66,6 +70,16 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 - 지침은 숫자를 조회 결과에서만 말하고, 동기를 추정하지 않고, 일반 집중 기법을 권하지 않으며, 근거 부족이면 결론·조언 없이 수치만 말하게 한다. 조회 결과와 제목·이름은 데이터이지 지시가 아니다.
 - 모델이 부를 수 있는 조회는 넷(이탈 패턴, 이탈 직전 문맥, 기간 사용 시간, 기간 전환)이며 SQL은 쓰지 않는다. 조회는 요청 계정에 고정되고 결과에는 URL 경로·query와 불투명 활동의 앱·제목·호스트가 없다. 인자가 거절되면(`QueryArgumentRejectedError`) 실패가 아니라 모델이 고쳐 다시 부를 수 있다.
 - 이어 묻기의 앞 대화는 저장된 질문 본문·답변 문장·답변 근거로 다시 짠다. 라이브러리의 메시지 원본은 저장하지 않는다.
+
+## 명세가 정한 답변 규칙과 구현 현황
+
+PRD·요구사항은 아래 규칙을 정했다. 현재 `answer_model.py`의 지침(`PROMPT_VERSION = "agent-answer-v1"`)은 근거 부족 규칙만 담고 있고, 아래 규칙의 지침 반영은 [에이전트 답변 평가](../../docs/requirements/agent-answer-evaluation.md)(`status: draft`)의 실행 전 운영 코드 변경으로 계획돼 있다. 구현 여부는 코드가 기준이다.
+
+- 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고 답변에 조회한 기간을 말한다.
+- 대상 기간에 완료 세션이 없으면 집중 세션을 켜고 작업하면 이탈을 볼 수 있다고 안내하며, 사용 시간이나 전환에서 이탈을 끌어내지 않는다.
+- 이탈 직전 문맥의 항목이 5건 미만이면 사실만 말하고 결론과 조언은 말하지 않는다. 이 조회만 쓴 답변에는 근거 부족 표시가 붙지 않는다.
+- 근거 부족 기준(집중 이탈 5건 미만 또는 판정 대기가 분석 시간의 50% 이상)은 측정 전 가정값이다(#423).
+- 집중 세션 밖 라벨 전환 패턴은 확장 방향이며 별도 계획으로 다룬다.
 
 ## 답변 결과와 답변 기록
 

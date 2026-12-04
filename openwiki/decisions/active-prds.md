@@ -5,7 +5,7 @@ description: docs/prd의 PRD 중 앞부분 status가 accepted인 유효한 기�
 tags: [prd, planning, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-04T14:04:33.066Z
 sources:
   - id: openwiki-source-fb4b9ae1c4cd229650dbdc2f
     resource: repo://.codex/skills/specification/SKILL.md
@@ -27,7 +27,7 @@ sources:
     resource: repo://docs/prd/observation-timeline.md
   - id: openwiki-source-d02d7452468eeaa18c9c150f
     resource: repo://docs/requirements/activity-analytics.md
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-04T14:04:33.066Z" }
 ---
 
 # 유효한 기획
@@ -45,7 +45,7 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 | [활동 라벨 모듈의 패키지 재배치](../../docs/prd/activity-label-package-structure.md) | 관찰·라벨 목록·확정·AI 제안 흐름을 책임별 패키지로 재배치한다. 관찰 사실은 `activities`, 라벨 기능은 `activity_labels`에 둔다. |
 | [Device 등록 API](../../docs/prd/device-registration.md) | `Device`를 계정에 귀속된 등록된 앱 설치로 정의한다. UUID `Idempotency-Key`와 함께 `POST /api/v1/devices`를 호출하면 UUIDv7 `deviceId`를 발급한다. |
 | [집중 세션 API](../../docs/prd/focus-sessions.md) | 의도한 집중 작업을 관찰 활동과 구분해 생성·완료·날짜별 조회하고, 관찰 시점에 진행 중인 세션을 활동 레코드와 연결한다. 완료 후 늦게 도착한 관찰은 수락 기간(24시간) 안에서만 받는다. |
-| [활동 에이전트](../../docs/prd/activity-agent.md) | 사용자의 질문(`POST /api/v1/agent/questions`)에 계정의 활동 기록을 조회해 문장과 답변 근거(이탈 패턴·이탈 직전 문맥·기간 사용 시간·기간 전환)로 답하고, 대화 목록·조회·삭제 API를 둔다. 같은 질문 `id`의 재전송은 저장된 답을 돌려주고, 한 대화에 생성 중인 질문은 하나다. 오류 코드는 `AGENT_` 다섯 개이며 사용량 정책은 베타에서 항상 허용이다. 동작은 [활동 에이전트](../domain/activity-agent.md)를 본다. |
+| [활동 에이전트](../../docs/prd/activity-agent.md) | 사용자의 질문(`POST /api/v1/agent/questions`)에 계정의 활동 기록을 조회해 문장과 답변 근거(이탈 패턴·이탈 직전 문맥·기간 사용 시간·기간 전환)로 답하고, 대화 목록·조회·삭제 API를 둔다. 같은 질문 `id`의 재전송은 저장된 답을 돌려주고, 한 대화에 생성 중인 질문은 하나다. 오류 코드는 `AGENT_` 다섯 개이며 사용량 정책은 베타에서 항상 허용이다. 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고, 대상 기간에 완료 세션이 없으면 집중 세션 사용을 안내하며, 이탈 직전 문맥이 5건 미만이면 사실만 말한다. 동작은 [활동 에이전트](../domain/activity-agent.md)를 본다. |
 
 ## 확정되지 않은 기획 (`status: draft`)
 
