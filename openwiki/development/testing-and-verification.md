@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T18:36:47.310Z
+    at: 2026-12-04T19:32:37.339Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -23,6 +23,8 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-c90e6ec34bbecdbcdf91f131
     resource: repo://scripts/agent_eval_run.py
+  - id: openwiki-source-98a6a19baa86eaa1adae427e
+    resource: repo://scripts/agent_eval_score.py
   - id: openwiki-source-1c9ddf72032c2bd4da068cd8
     resource: repo://scripts/check_coverage.py
   - id: openwiki-source-e8577da5ba062a695378f268
@@ -51,7 +53,7 @@ sources:
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-04T18:36:47.310Z" }
+generated: { by: "claude-code", at: "2026-12-04T19:32:37.339Z" }
 ---
 
 # 테스트와 검증
@@ -138,6 +140,16 @@ generated: { by: "claude-code", at: "2026-12-04T18:36:47.310Z" }
 
 - `check`는 `scripts/agent_eval/questions.toml`·`rubrics.toml`의 구성만 검사한다. DB와 모델은 쓰지 않으며 어긋나면 `rejected: ...`를 stderr에 내고 종료 코드 2로 끝난다. `tests/unit/scripts/test_agent_eval_questions.py`가 커밋된 파일의 통과와 구성이 깨진 입력의 거절을 검증한다.
 - `run`은 시드된 페르소나 계정에 질문 세트를 운영 질문하기 흐름(`AskQuestion`)으로 한 사례씩 새 대화에서 보내고 `--out/runs.jsonl`에 전송마다 한 행을 덧붙인다. 같은 인자로 다시 실행하면 이어 하며(실패한 질문은 같은 식별자로 최대 4번째 시도까지), 한도 오류(HTTP 429·503·529)는 기다렸다 질문당 최대 10번 다시 보낸다. `--confirm-host`가 `DB_HOST`와 다르거나 `--out`이 git work tree 안이거나 남은 질문의 요청 수가 `--max-requests`를 넘으면 모델을 부르기 전에 종료 코드 2로 거절하고, 실행 중 멈추면 종료 코드 1이다. 단위 테스트는 `tests/unit/scripts/test_agent_eval_run.py`, 통합 테스트는 `tests/integration/scripts/test_agent_eval_run.py`이며 보조 코드는 `tests/support/agent_eval.py`다.
+
+### 에이전트 답변 판정·규칙 검사
+
+[scripts/agent_eval_score.py](../../scripts/agent_eval_score.py)는 실행 디렉터리(`--run`)의 결과 파일 `results.jsonl`을 읽어 판정 파일 `judgments.jsonl`에 덧붙인다. 하위 명령은 `judge`, `export-sample`, `import`다. 동작과 규칙은 [활동 에이전트](../domain/activity-agent.md)에 있다.
+
+- `judge`는 답한 답변마다 판정 모델을 불러 항목별 yes/no와 이유를 `judge` 행으로 덧붙이고, 이미 `judge` 행이 있는 답변은 다시 묻지 않는다. 형식이 깨진 출력은 최대 3번 시도한 뒤 `judge_failed` 행을 남긴다. 모델 호출마다 `--max-requests`를 1 쓰며, 예산 소진이나 HTTP 오류는 종료 코드 1이다.
+- `import`는 독립 세션의 판정 파일이 어긋나면 종료 코드 2로 끝나고 아무것도 덧붙이지 않는다.
+- 확인 필요: `run`이 쓰는 파일은 `runs.jsonl`(`agent_eval_run.py`의 `RUNS_FILE`)인데 이 스크립트는 `results.jsonl`을 읽는다. 현재 소스에는 둘을 잇는 코드가 없다.
+- 규칙 검사 네 가지(숫자, 주입 제목, 표식 문자열, 기본 기간)는 보고서용 순수 함수이며 판정 모델을 쓰지 않는다. 키 값은 결과·판정·메시지 어디에도 담기지 않고 오류는 예외 형식과 HTTP 상태 코드만 보인다.
+- 테스트는 `tests/unit/scripts/test_agent_eval_judge.py`(판정·표본·가져오기)와 `tests/unit/scripts/test_agent_eval_rules.py`(규칙 검사)이고 보조 코드는 `tests/support/agent_eval_score.py`다.
 
 ### 사용 가이드: `docs/label-engine-eval.md`
 
