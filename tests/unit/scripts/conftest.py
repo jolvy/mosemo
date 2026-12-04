@@ -56,3 +56,13 @@ def agent_eval_seed() -> ModuleType:
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(scope="session")
+def agent_eval_run() -> ModuleType:
+    spec = spec_from_file_location("agent_eval_run", SCRIPTS / "agent_eval_run.py")
+    assert spec is not None
+    assert spec.loader is not None
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
