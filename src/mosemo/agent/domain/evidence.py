@@ -6,7 +6,7 @@ activity: targets carry kind, key and display name, and a segment carries only
 its host and titles.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from enum import StrEnum
@@ -215,6 +215,15 @@ type Evidence = (
     | UsageEvidence
     | TargetTransitionsEvidence
 )
+
+
+def answer_is_insufficient(evidence: Iterable[Evidence]) -> bool:
+    """An answer is 근거 부족 when any of its lapse pattern items is."""
+    return any(
+        isinstance(item, LapsePatternEvidence) and item.insufficient_evidence
+        for item in evidence
+    )
+
 
 # -- the public JSON form ------------------------------------------------------
 

@@ -1,6 +1,7 @@
 """The 근거 부족 rule and the public JSON form of answer evidence."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import uuid4
@@ -25,6 +26,7 @@ from mosemo.agent.domain.evidence import (
     TargetTransitionsEvidence,
     TargetUsage,
     UsageEvidence,
+    answer_is_insufficient,
     evidence_from_json,
     evidence_to_json,
     is_insufficient,
@@ -272,3 +274,15 @@ def test_required_nested_objects_must_not_be_null(
     holder[path[-1]] = None
     with pytest.raises(ValueError, match="needs its"):
         evidence_from_json(data)
+
+
+def test_an_answer_is_insufficient_when_any_lapse_pattern_is() -> None:
+    """AC-9008: other kinds do not count."""
+    enough = replace(lapse_pattern(), insufficient_evidence=False)
+    lacking = LapsePatternEvidence.empty(PERIOD, label_id=None, bin_minutes=10)
+    transitions = TargetTransitionsEvidence(period=PERIOD)
+
+    assert not answer_is_insufficient([])
+    assert not answer_is_insufficient([enough, transitions, lapse_context()])
+    assert answer_is_insufficient([enough, lacking])
+    assert answer_is_insufficient([transitions, lacking])

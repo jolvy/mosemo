@@ -55,6 +55,10 @@ BROAD_EXCEPT_ALLOWED = {
         "src/mosemo/retention/application/purge.py",
         "PurgeDeletedAccounts.execute",
     ): 1,
+    # 답변 모델 포트의 어떤 오류든 답변 실패(model_error 등)로 기록하고 마무리로 넘어감
+    ("src/mosemo/agent/application/questions.py", "AnswerWriter.write"): 1,
+    # 조회 안의 예상하지 못한 오류를 query_error로 표시하고 그대로 다시 던짐
+    ("src/mosemo/agent/application/questions.py", "_QueryWatch.watch.run"): 1,
 }
 RUFF_CONFIG = tomllib.loads("""
 line-length = 88
