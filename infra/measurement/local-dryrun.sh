@@ -86,7 +86,7 @@ AUTH_AUTHORIZATION_CODE_TTL_SECONDS=60
 AUTH_MACOS_CALLBACK_URI=com.example.mosemo:/auth/callback
 OPENAI_API_KEY=fake
 GOOGLE_API_KEY=fake
-LABEL_MODEL=openai:fake-model
+TYPESAFE_API_KEY=fake
 AGENT_MODEL=openai:fake-model
 EOF
 )

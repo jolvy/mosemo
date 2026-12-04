@@ -347,7 +347,7 @@ async def test_definition_mark_process_exits_zero_with_the_test_settings(
     world: BatchWorld, tmp_path
 ) -> None:
     """`python -m mosemo.entrypoints.batch run analytics-definition-mark` with
-    the CI settings (MOSEMO_ENV=test, LABEL_MODEL, DB_*)."""
+    the CI settings (MOSEMO_ENV=test, TYPESAFE_API_KEY, DB_*)."""
     seed = await world.account()
     async with world.seeding(seed):
         seed.activity(540, 570, EDITOR)

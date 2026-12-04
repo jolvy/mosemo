@@ -28,6 +28,7 @@ FK_INDEX_DOWN_REVISION = ANALYTICS_REVISION
 ACCOUNT_DELETION_REVISION = "e7f8a9b0c1d2"
 ACCOUNT_PURGE_REVISION = "f8a9b0c1d2e3"
 AGENT_REVISION = "a9b0c1d2e3f4"
+CONFIDENCE_REVISION = "b0c1d2e3f4a5"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -258,7 +259,7 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [AGENT_REVISION]
+    assert ScriptDirectory.from_config(config).get_heads() == [CONFIDENCE_REVISION]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -1356,3 +1357,51 @@ def test_agent_migration_creates_the_three_tables_and_drops_them(
             "ON public.agent_answer_records USING btree (account_id)"
         ),
     }
+
+
+async def proposal_confidence_schema(database_url: str) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            column = (
+                await connection.execute(
+                    text(
+                        "SELECT data_type || ' ' || is_nullable "
+                        "FROM information_schema.columns "
+                        "WHERE table_name = 'activity_label_proposals' "
+                        "AND column_name = 'confidence'"
+                    )
+                )
+            ).scalar_one_or_none()
+            check = (
+                await connection.execute(
+                    text(
+                        "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                        "WHERE conname = 'activity_label_proposals_confidence_check'"
+                    )
+                )
+            ).scalar_one_or_none()
+    finally:
+        await engine.dispose()
+    return {"column": column, "check": check}
+
+
+def test_proposal_confidence_migration_adds_the_checked_column_and_drops_it(
+    integration_database_url: str,
+) -> None:
+    config = alembic_config(integration_database_url)
+    try:
+        command.downgrade(config, AGENT_REVISION)
+        downgraded = asyncio.run(proposal_confidence_schema(integration_database_url))
+        command.upgrade(config, CONFIDENCE_REVISION)
+        upgraded = asyncio.run(proposal_confidence_schema(integration_database_url))
+    finally:
+        command.upgrade(config, "head")
+
+    assert downgraded == {"column": None, "check": None}
+    assert upgraded["column"] == "double precision YES"
+    assert upgraded["check"] == (
+        "CHECK (((confidence IS NULL) OR "
+        "((confidence >= (0)::double precision) "
+        "AND (confidence <= (1)::double precision))))"
+    )

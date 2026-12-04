@@ -2,6 +2,7 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     DateTime,
+    Double,
     Enum,
     ForeignKey,
     Index,
@@ -99,6 +100,7 @@ activity_label_proposals = Table(
     Column("latency_ms", Integer, nullable=True),
     Column("input_tokens", Integer, nullable=True),
     Column("output_tokens", Integer, nullable=True),
+    Column("confidence", Double, nullable=True),
     Column("suggested_at", DateTime(timezone=True), nullable=True),
     Column(
         "created_at",
@@ -115,6 +117,9 @@ activity_label_proposals = Table(
     ),
     UniqueConstraint("account_id", "first_event_id", "segment_version"),
     CheckConstraint("attempt_count BETWEEN 0 AND 3", name="attempt_count"),
+    CheckConstraint(
+        "confidence IS NULL OR confidence BETWEEN 0 AND 1", name="confidence"
+    ),
     Index("activity_label_proposals_account_id_idx", "account_id"),
     Index("activity_label_proposals_first_event_id_idx", "first_event_id"),
     Index("activity_label_proposals_suggested_label_id_idx", "suggested_label_id"),

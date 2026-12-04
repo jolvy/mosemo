@@ -23,7 +23,7 @@ Terraform state·plan, 로컬 handoff·Secret은 이미지에 복사하지 않�
 
 API·consumer·batch·migration은 **같은 새 이미지 digest**를 사용한다. 기존 삭제한 ECR
 이미지의 digest는 재사용할 수 없다. batch는 label proposal 작업을 시작 시와 5분마다 실행하는
-스케줄러 1개다. `LABEL_MODEL`(ConfigMap, `google:gemini-3.1-flash-lite`)과 `GOOGLE_API_KEY`(Secret)를 쓴다.
+스케줄러 1개다. `TYPESAFE_API_KEY`(Secret)로 TypeSafe Jev를 부른다.
 같은 작업이 두 프로세스에서 돌지 않도록 replicas=1, maxSurge=0이다. HTTP Service·probe는 없고,
 deploy.sh는 시작 직후 실행한 작업의 성공 로그로 확인한다. 측정 프로필 세션에서는 batch를 띄우지 않는다
 ([5단계 측정 세션](#5단계-측정-세션)).
@@ -133,7 +133,7 @@ uv run --locked python scripts/verify_focus_session_client.py --client-root /abs
 - AWS profile `mosemo-infra` 로그인, `CLOUDFLARE_API_TOKEN`(danuh.com Zone:DNS:Edit).
 - 저장소 밖 세션 디렉터리 `$MOSEMO_SESSION_DIR`(기본 `~/.mosemo/lab`, 0700)와 그 안의
   `secrets.env`(0600). `KEY=value` 형식으로 `DB_PASSWORD`·`AUTH_JWT_SECRET_KEY`·`KAKAO_REST_API_KEY`·
-  `KAKAO_CLIENT_SECRET`·`GOOGLE_API_KEY`만 둔다. 원본 .env 전체를 복사하지 않는다. DB_PASSWORD는 URL 안전 문자로 만들고
+  `KAKAO_CLIENT_SECRET`·`GOOGLE_API_KEY`·`TYPESAFE_API_KEY`만 둔다. 원본 .env 전체를 복사하지 않는다. DB_PASSWORD는 URL 안전 문자로 만들고
   RDS(TF_VAR_db_password)와 앱 Secret에 같은 값으로 쓰인다. 전용 kubeconfig도 이 디렉터리에 만든다.
 
 ```sh

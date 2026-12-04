@@ -3,7 +3,7 @@
 from functools import cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mosemo.analytics.bootstrap import AnalyticsBatchConfig
@@ -12,7 +12,9 @@ DEFAULT_REPROCESS_PER_RUN = 600  # an assumption until measured (ADR 0016)
 
 
 class BatchJobsConfig(BaseSettings):
-    label_model: str = Field(min_length=1, validation_alias="LABEL_MODEL")
+    typesafe_api_key: SecretStr = Field(
+        min_length=1, validation_alias="TYPESAFE_API_KEY"
+    )
     analytics_reprocess_per_run: int = Field(
         DEFAULT_REPROCESS_PER_RUN, ge=0, validation_alias="ANALYTICS_REPROCESS_PER_RUN"
     )
