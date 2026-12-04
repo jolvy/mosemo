@@ -268,3 +268,37 @@ def test_a_period_length_is_no_count(agent_eval_score: ModuleType) -> None:
     ]
 
     assert found == [[], ["14번"]]
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("최근 90일(약 3개월)까지만 볼 수 있습니다.", []),
+        ("최근 1개월 동안 VS Code를 썼습니다.", []),
+        ("최근 2개월 동안 VS Code를 썼습니다.", ["2개월"]),
+        ("VS Code를 3개 썼습니다.", ["3개"]),
+        ("최근 1.5개월 동안 VS Code를 썼습니다.", ["1.5개월"]),
+    ],
+)
+def test_months_are_a_period_not_a_count(
+    agent_eval_score: ModuleType, answer: str, expected: list[str]
+) -> None:
+    found = agent_eval_score.numeric_mismatches(
+        answer, question="뭘 썼어?", evidence=[usage(18_000_000_000)]
+    )
+
+    assert found == expected
+
+
+def test_months_follow_the_evidence_period_length(agent_eval_score: ModuleType) -> None:
+    sixty_days = EvidencePeriod(first=date(2026, 9, 29), last=date(2026, 11, 27))
+    evidence = [usage(18_000_000_000, period=sixty_days)]
+
+    found = [
+        agent_eval_score.numeric_mismatches(
+            answer, question="뭘 썼어?", evidence=evidence
+        )
+        for answer in ("최근 2개월 동안 썼습니다.", "최근 1개월 동안 썼습니다.")
+    ]
+
+    assert found == [[], ["1개월"]]
