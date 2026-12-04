@@ -29,6 +29,7 @@ ACCOUNT_DELETION_REVISION = "e7f8a9b0c1d2"
 ACCOUNT_PURGE_REVISION = "f8a9b0c1d2e3"
 AGENT_REVISION = "a9b0c1d2e3f4"
 CONFIDENCE_REVISION = "b0c1d2e3f4a5"
+CONFIRMATION_ACTIVITY_REVISION = "c1d2e3f4a5b6"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -259,7 +260,9 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [CONFIDENCE_REVISION]
+    assert ScriptDirectory.from_config(config).get_heads() == [
+        CONFIRMATION_ACTIVITY_REVISION
+    ]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -1404,4 +1407,56 @@ def test_proposal_confidence_migration_adds_the_checked_column_and_drops_it(
         "CHECK (((confidence IS NULL) OR "
         "((confidence >= (0)::double precision) "
         "AND (confidence <= (1)::double precision))))"
+    )
+
+
+async def confirmation_activity_schema(database_url: str) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            columns = (
+                await connection.execute(
+                    text(
+                        "SELECT column_name, data_type, character_maximum_length, "
+                        "is_nullable FROM information_schema.columns "
+                        "WHERE table_name = 'activity_label_confirmations' "
+                        "AND column_name IN ('activity', 'place') "
+                        "ORDER BY column_name"
+                    )
+                )
+            ).all()
+            index = (
+                await connection.execute(
+                    text(
+                        "SELECT indexdef FROM pg_indexes WHERE indexname = "
+                        "'activity_label_confirmations_account_id_place_updated_at_idx'"
+                    )
+                )
+            ).scalar_one_or_none()
+    finally:
+        await engine.dispose()
+    return {"columns": [tuple(row) for row in columns], "index": index}
+
+
+def test_confirmation_activity_migration_adds_columns_and_index_and_drops_them(
+    integration_database_url: str,
+) -> None:
+    config = alembic_config(integration_database_url)
+    try:
+        command.downgrade(config, CONFIDENCE_REVISION)
+        downgraded = asyncio.run(confirmation_activity_schema(integration_database_url))
+        command.upgrade(config, CONFIRMATION_ACTIVITY_REVISION)
+        upgraded = asyncio.run(confirmation_activity_schema(integration_database_url))
+    finally:
+        command.upgrade(config, "head")
+
+    assert downgraded == {"columns": [], "index": None}
+    assert upgraded["columns"] == [
+        ("activity", "text", None, "YES"),
+        ("place", "character varying", 256, "YES"),
+    ]
+    assert upgraded["index"] == (
+        "CREATE INDEX activity_label_confirmations_account_id_place_updated_at_idx "
+        "ON public.activity_label_confirmations "
+        "USING btree (account_id, place, updated_at DESC)"
     )

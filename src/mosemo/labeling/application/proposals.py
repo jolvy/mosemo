@@ -20,8 +20,10 @@ from mosemo.labeling.domain.proposals import (
 from mosemo.labeling.domain.suggestions import (
     ConfirmedExample,
     LabelCandidate,
+    PrecedingActivity,
     SuggestionInput,
     SuggestionResult,
+    choose_examples,
 )
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
@@ -45,11 +47,28 @@ from mosemo.shared.application.clock import Clock
 from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.application.use_case import UseCase
 
+# The latest confirmations read for recent examples (R4).
 MAX_EXAMPLES = 8
+SAME_ACTIVITY_LIMIT = 50
+SAME_APP_OR_SITE_LIMIT = 200
+PRECEDING_SCAN_LIMIT = 16
+MAX_PRECEDING_ACTIVITIES = 4
 SCAN_PAGE_SIZE = 100
 MAX_SCAN_CANDIDATES_PER_BATCH = 500
 logger = logging.getLogger(__name__)
 _context_adapter = TypeAdapter(DetailedActivityContext)
+
+
+def _web_host(detailed: DetailedActivityContext) -> str | None:
+    if not isinstance(detailed.web, BrowserWebContext) or not isinstance(
+        detailed.web.url, CapturedString
+    ):
+        return None
+    try:
+        host = urlsplit(detailed.web.url.value).hostname
+    except ValueError:
+        return None
+    return host[:256] if host else None
 
 
 def summarize_context(context: dict[str, object]) -> str:
@@ -62,17 +81,43 @@ def summarize_context(context: dict[str, object]) -> str:
         parts.append(f"app_name: {detailed.app.name.value[:256]}")
     if isinstance(detailed.window, CapturedWindow):
         parts.append(f"window_title: {detailed.window.title.value[:256]}")
-    if isinstance(detailed.web, BrowserWebContext):
-        if isinstance(detailed.web.tab_title, CapturedString):
-            parts.append(f"tab_title: {detailed.web.tab_title.value[:256]}")
-        if isinstance(detailed.web.url, CapturedString):
-            try:
-                host = urlsplit(detailed.web.url.value).hostname
-            except ValueError:
-                host = None
-            if host:
-                parts.append(f"web_host: {host[:256]}")
+    if isinstance(detailed.web, BrowserWebContext) and isinstance(
+        detailed.web.tab_title, CapturedString
+    ):
+        parts.append(f"tab_title: {detailed.web.tab_title.value[:256]}")
+    host = _web_host(detailed)
+    if host:
+        parts.append(f"web_host: {host}")
     return "\n".join(parts)
+
+
+def app_or_site(context: dict[str, object]) -> str | None:
+    """The activity's app or site (R2): its `web_host`, else its
+    `app_bundle_id`, as `summarize_context` writes them; `None` without both."""
+    detailed = _context_adapter.validate_python(context)
+    host = _web_host(detailed)
+    if host:
+        return host
+    if isinstance(detailed.app.bundle_id, CapturedString):
+        return detailed.app.bundle_id.value[:256]
+    return None
+
+
+def preceding_activity(context: dict[str, object]) -> PrecedingActivity:
+    """The app name and window title of a detailed context; missing ones are `None`."""
+    detailed = _context_adapter.validate_python(context)
+    return PrecedingActivity(
+        app=(
+            detailed.app.name.value
+            if isinstance(detailed.app.name, CapturedString)
+            else None
+        ),
+        title=(
+            detailed.window.title.value
+            if isinstance(detailed.window, CapturedWindow)
+            else None
+        ),
+    )
 
 
 def _current_version(segment: ObservedSegment | None) -> str | None:
@@ -108,12 +153,49 @@ class ProposalClaim:
     lease_token: UUID
     segment_version: str
     activity: str
+    place: str | None
+    started_at: datetime
 
 
-class RecentConfirmedExampleRetriever:
-    """Find recent confirmations that still apply to the current suggestion input."""
+def _is_valid_example(
+    confirmation: ActivityLabelConfirmation,
+    segment: ObservedSegment | None,
+    *,
+    active_label_ids: set[UUID],
+) -> bool:
+    """R3: applies to the current version, an active label or unclassified,
+    and recorded with its activity context."""
+    version = _current_version(segment)
+    return (
+        version is not None
+        and confirmation.applies_to(version)
+        and confirmation.activity is not None
+        and (confirmation.label_id is None or confirmation.label_id in active_label_ids)
+    )
 
-    PAGE_SIZE = 40
+
+def nearest_preceding_activities(
+    segments: list[ObservedSegment],
+) -> tuple[PrecedingActivity, ...]:
+    """R10: the nearest closed detailed segments of `segments` (latest first),
+    oldest first."""
+    nearest = [
+        segment
+        for segment in segments
+        if segment.kind is ActivityTimelineKind.CLOSED_DETAILED_ACTIVITY
+    ][:MAX_PRECEDING_ACTIVITIES]
+    return tuple(
+        preceding_activity(segment.context)
+        for segment in reversed(nearest)
+        if segment.context is not None
+    )
+
+
+class ConfirmedExampleSelector:
+    """Reads and checks the confirmations behind one suggestion input.
+
+    Runs inside the caller's snapshot and never opens a transaction.
+    """
 
     def __init__(
         self, *, confirmations: ConfirmationRepository, timeline: ObservationTimeline
@@ -121,68 +203,135 @@ class RecentConfirmedExampleRetriever:
         self._confirmations = confirmations
         self._timeline = timeline
 
-    async def find(
+    async def select(
+        self,
+        db_session: AsyncSession,
+        *,
+        claim: ProposalClaim,
+        labels: tuple[LabelCandidate, ...],
+        now: datetime,
+    ) -> SuggestionInput:
+        """The `v3` input for the claimed segment from the R4 ranges."""
+        ranges = await self._read_ranges(db_session, claim=claim)
+        segments = await self._timeline.find_by_first_events(
+            db_session,
+            account_id=claim.account_id,
+            first_event_ids={
+                confirmation.first_event_id
+                for confirmations in ranges
+                for confirmation in confirmations
+            },
+            now=now,
+        )
+        active_label_ids = {label.label_id for label in labels}
+        same_activity, same_app_or_site, recent = (
+            [
+                confirmation
+                for confirmation in confirmations
+                if _is_valid_example(
+                    confirmation,
+                    segments.get(confirmation.first_event_id),
+                    active_label_ids=active_label_ids,
+                )
+            ]
+            for confirmations in ranges
+        )
+        choice = choose_examples(
+            activity=claim.activity,
+            same_activity=same_activity,
+            same_app_or_site=same_app_or_site,
+            recent=recent,
+        )
+        return SuggestionInput(
+            activity=claim.activity,
+            labels=labels,
+            same_activity_label_counts=choice.same_activity_label_counts,
+            same_app_or_site_label_counts=choice.same_app_or_site_label_counts,
+            related_examples=await self._examples(
+                db_session, choice.related, segments=segments, now=now
+            ),
+            recent_examples=await self._examples(
+                db_session, choice.recent, segments=segments, now=now
+            ),
+            preceding_activities=await self._preceding(
+                db_session,
+                account_id=claim.account_id,
+                started_at=claim.started_at,
+                now=now,
+            ),
+        )
+
+    async def _read_ranges(
+        self, db_session: AsyncSession, *, claim: ProposalClaim
+    ) -> tuple[list[ActivityLabelConfirmation], ...]:
+        """Same activity, same app or site and latest, most recent first (R4)."""
+        same_activity = await self._confirmations.list_latest_same_activity(
+            db_session,
+            account_id=claim.account_id,
+            exclude_first_event_id=claim.first_event_id,
+            activity=claim.activity,
+            limit=SAME_ACTIVITY_LIMIT,
+        )
+        same_app_or_site = (
+            []
+            if claim.place is None
+            else await self._confirmations.list_latest_same_place(
+                db_session,
+                account_id=claim.account_id,
+                exclude_first_event_id=claim.first_event_id,
+                place=claim.place,
+                limit=SAME_APP_OR_SITE_LIMIT,
+            )
+        )
+        recent = await self._confirmations.list_latest(
+            db_session,
+            account_id=claim.account_id,
+            exclude_first_event_id=claim.first_event_id,
+            limit=MAX_EXAMPLES,
+        )
+        return same_activity, same_app_or_site, recent
+
+    async def _examples(
+        self,
+        db_session: AsyncSession,
+        confirmations: tuple[ActivityLabelConfirmation, ...],
+        *,
+        segments: dict[UUID, ObservedSegment],
+        now: datetime,
+    ) -> tuple[ConfirmedExample, ...]:
+        examples: list[ConfirmedExample] = []
+        for confirmation in confirmations:
+            assert confirmation.activity is not None
+            examples.append(
+                ConfirmedExample(
+                    confirmation_id=confirmation.id,
+                    activity=confirmation.activity,
+                    label_id=confirmation.label_id,
+                    preceding_activities=await self._preceding(
+                        db_session,
+                        account_id=confirmation.account_id,
+                        started_at=segments[confirmation.first_event_id].started_at,
+                        now=now,
+                    ),
+                )
+            )
+        return tuple(examples)
+
+    async def _preceding(
         self,
         db_session: AsyncSession,
         *,
         account_id: UUID,
-        exclude_first_event_id: UUID,
-        active_label_ids: set[UUID],
+        started_at: datetime,
         now: datetime,
-    ) -> list[ConfirmedExample]:
-        examples: list[ConfirmedExample] = []
-        offset = 0
-        while len(examples) < MAX_EXAMPLES:
-            rows = await self._confirmations.list_example_page(
+    ) -> tuple[PrecedingActivity, ...]:
+        return nearest_preceding_activities(
+            await self._timeline.list_preceding(
                 db_session,
-                account_id=account_id,
-                exclude_first_event_id=exclude_first_event_id,
-                limit=self.PAGE_SIZE,
-                offset=offset,
-            )
-            if not rows:
-                break
-            segments = await self._timeline.find_by_first_events(
-                db_session,
-                account_id=account_id,
-                first_event_ids={confirmation.first_event_id for confirmation in rows},
+                account_id,
+                before=started_at,
+                limit=PRECEDING_SCAN_LIMIT,
                 now=now,
-            )
-            for confirmation in rows:
-                segment = segments.get(confirmation.first_event_id)
-                if segment is None or not self._is_usable_as_suggestion_example(
-                    confirmation, segment, active_label_ids=active_label_ids
-                ):
-                    continue
-                assert segment.context is not None
-                examples.append(
-                    ConfirmedExample(
-                        confirmation_id=confirmation.id,
-                        activity=summarize_context(segment.context),
-                        label_id=confirmation.label_id,
-                    )
-                )
-                if len(examples) == MAX_EXAMPLES:
-                    break
-            if len(rows) < self.PAGE_SIZE:
-                break
-            offset += len(rows)
-        return examples
-
-    @staticmethod
-    def _is_usable_as_suggestion_example(
-        confirmation: ActivityLabelConfirmation,
-        segment: ObservedSegment,
-        *,
-        active_label_ids: set[UUID],
-    ) -> bool:
-        version = _current_version(segment)
-        return (
-            version is not None
-            and confirmation.applies_to(version)
-            and (
-                confirmation.label_id is None
-                or confirmation.label_id in active_label_ids
             )
         )
 
@@ -191,7 +340,7 @@ class SuggestionInputs:
     """Builds the suggester input from the account's active labels and examples."""
 
     def __init__(
-        self, *, labels: LabelCatalog, examples: RecentConfirmedExampleRetriever
+        self, *, labels: LabelCatalog, examples: ConfirmedExampleSelector
     ) -> None:
         self._labels = labels
         self._examples = examples
@@ -200,19 +349,13 @@ class SuggestionInputs:
         self, db_session: AsyncSession, *, claim: ProposalClaim, now: datetime
     ) -> SuggestionInput:
         labels = await self._labels.list_active(db_session, claim.account_id)
-        examples = await self._examples.find(
+        return await self._examples.select(
             db_session,
-            account_id=claim.account_id,
-            exclude_first_event_id=claim.first_event_id,
-            active_label_ids={label.id for label in labels},
-            now=now,
-        )
-        return SuggestionInput(
-            activity=claim.activity,
+            claim=claim,
             labels=tuple(
                 LabelCandidate(label.id, label.display_name) for label in labels
             ),
-            examples=tuple(examples),
+            now=now,
         )
 
 
@@ -297,6 +440,8 @@ class ProposalAttempts:
             lease_token=token,
             segment_version=version,
             activity=summarize_context(segment.context),
+            place=app_or_site(segment.context),
+            started_at=segment.started_at,
         )
 
     async def finish(

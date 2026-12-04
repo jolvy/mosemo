@@ -1,7 +1,7 @@
 from collections.abc import Collection
 from uuid import UUID
 
-from sqlalchemy import delete, select, tuple_
+from sqlalchemy import ColumnElement, delete, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
@@ -41,28 +41,78 @@ class ConfirmationRepository:
         )
         return list(result.all())
 
-    async def list_example_page(
+    async def list_latest(
         self,
         db_session: AsyncSession,
         *,
         account_id: UUID,
         exclude_first_event_id: UUID,
         limit: int,
-        offset: int,
     ) -> list[ActivityLabelConfirmation]:
-        """The account's confirmations, most recently updated first."""
+        """The account's latest `limit` confirmations, most recently updated first."""
+        return await self._list_latest(
+            db_session,
+            account_id=account_id,
+            exclude_first_event_id=exclude_first_event_id,
+            limit=limit,
+        )
+
+    async def list_latest_same_activity(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        exclude_first_event_id: UUID,
+        activity: str,
+        limit: int,
+    ) -> list[ActivityLabelConfirmation]:
+        """Like `list_latest`, only confirmations recorded with `activity`."""
+        return await self._list_latest(
+            db_session,
+            activity_label_confirmations.c.activity == activity,
+            account_id=account_id,
+            exclude_first_event_id=exclude_first_event_id,
+            limit=limit,
+        )
+
+    async def list_latest_same_place(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        exclude_first_event_id: UUID,
+        place: str,
+        limit: int,
+    ) -> list[ActivityLabelConfirmation]:
+        """Like `list_latest`, only confirmations recorded with `place`."""
+        return await self._list_latest(
+            db_session,
+            activity_label_confirmations.c.place == place,
+            account_id=account_id,
+            exclude_first_event_id=exclude_first_event_id,
+            limit=limit,
+        )
+
+    @staticmethod
+    async def _list_latest(
+        db_session: AsyncSession,
+        *conditions: ColumnElement[bool],
+        account_id: UUID,
+        exclude_first_event_id: UUID,
+        limit: int,
+    ) -> list[ActivityLabelConfirmation]:
         result = await db_session.scalars(
             select(ActivityLabelConfirmation)
             .where(
                 activity_label_confirmations.c.account_id == account_id,
                 activity_label_confirmations.c.first_event_id != exclude_first_event_id,
+                *conditions,
             )
             .order_by(
                 activity_label_confirmations.c.updated_at.desc(),
                 activity_label_confirmations.c.id.desc(),
             )
             .limit(limit)
-            .offset(offset)
         )
         return list(result.all())
 

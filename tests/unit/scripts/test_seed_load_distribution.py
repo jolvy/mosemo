@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from mosemo.labeling.application.proposals import app_or_site, summarize_context
 from mosemo.observation.domain.activities import ActivityRecord, RecordType
 from mosemo.observation.domain.timeline import project_events
 from mosemo.observation.presentation.activities.mappers import activity_batch
@@ -286,6 +287,8 @@ def test_labeling_rows_follow_closed_detailed_segments(five_days: Days) -> None:
         assert segment["context"]["kind"] == "detailed"
         assert row["confirmed_at"] == segment["ended_at"] + timedelta(minutes=10)
         assert row["updated_at"] == row["confirmed_at"]
+        assert row["activity"] == summarize_context(segment["context"])
+        assert row["place"] == app_or_site(segment["context"])
     for row in _rows(five_days, "activity_label_proposals"):
         segment = segments[row["first_event_id"]]
         assert segment["ended_at"] is not None

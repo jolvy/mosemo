@@ -27,6 +27,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
+from mosemo.labeling.application.proposals import app_or_site, summarize_context
 from mosemo.labels.domain.labels import DEFAULT_LABEL_NAMES
 from mosemo.observation.domain.activities import ActivityRecord
 from mosemo.observation.domain.timeline import (
@@ -529,6 +530,8 @@ class _UserGenerator:
                     "label_id": self._optional_label(),
                     "confirmed_at": confirmed_at,
                     "updated_at": confirmed_at,
+                    "activity": summarize_context(projected.context),
+                    "place": app_or_site(projected.context),
                 }
             )
             self._confirmations.append((confirmed_at, str(confirmation_id)))
