@@ -24,6 +24,10 @@ from mosemo.analytics.application.marking import (
     DailyStatsMarking,
     TimezoneChangeMarking,
 )
+from mosemo.analytics.application.period_reads import (
+    PeriodLapseReader,
+    PeriodStatsReader,
+)
 from mosemo.analytics.application.purge import AnalyticsPurger
 from mosemo.analytics.application.reads import (
     GetDailyStats,
@@ -146,6 +150,9 @@ def public_suffix_rules() -> str:
 class Analytics:
     """Stateless analytics read objects built once when an assembly root starts.
 
+    `period_lapses` and `period_stats` are the period aggregate collaborators
+    other contexts call inside their own transaction.
+
     The collaborators come from the assembly root (other contexts' bootstraps
     are not imported here).
     """
@@ -168,21 +175,37 @@ class Analytics:
             confirmations=confirmations,
             resolver=resolver,
         )
+        stored_stats = StoredStatsLookup(
+            markers=RecomputeMarkerRepository(),
+            stored_stats=DailyStatsRepository(),
+        )
+        analyzer = SessionAnalyzer(resolver)
         self.get_daily_stats = GetDailyStats(
             accounts=accounts,
             loader=self.source_loader,
             calculator=self.calculator,
-            stored_stats=StoredStatsLookup(
-                markers=RecomputeMarkerRepository(),
-                stored_stats=DailyStatsRepository(),
-            ),
+            stored_stats=stored_stats,
             clock=clock,
         )
         self.get_focus_session_analysis = GetFocusSessionAnalysis(
             accounts=accounts,
             focus_sessions=focus_sessions,
             loader=self.source_loader,
-            analyzer=SessionAnalyzer(resolver),
+            analyzer=analyzer,
+            clock=clock,
+        )
+        self.period_lapses = PeriodLapseReader(
+            accounts=accounts,
+            focus_sessions=focus_sessions,
+            loader=self.source_loader,
+            analyzer=analyzer,
+            clock=clock,
+        )
+        self.period_stats = PeriodStatsReader(
+            accounts=accounts,
+            loader=self.source_loader,
+            calculator=self.calculator,
+            stored_stats=stored_stats,
             clock=clock,
         )
 
