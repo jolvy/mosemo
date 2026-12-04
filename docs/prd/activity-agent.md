@@ -309,4 +309,5 @@ status: accepted
 - [공개 JSON ADR](../adr/0009-define-public-json-timestamps-and-responses.md)
 - [오류 코드 소유 ADR](../adr/0014-align-public-identifiers-and-error-codes-with-contexts.md)
 - [계정 데이터 삭제 ADR](../adr/0017-delete-account-data-in-a-retention-context.md)
+- [에이전트 BC와 모델 호출 ADR](../adr/0018-run-the-activity-agent-in-an-agent-context.md)
 - [도메인 용어집](../ubiquitous-language.md)
