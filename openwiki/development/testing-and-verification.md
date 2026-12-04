@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T19:32:37.339Z
+    at: 2026-12-04T20:21:35.862Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -53,7 +53,7 @@ sources:
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-04T19:32:37.339Z" }
+generated: { by: "claude-code", at: "2026-12-04T20:21:35.862Z" }
 ---
 
 # 테스트와 검증
@@ -143,13 +143,14 @@ generated: { by: "claude-code", at: "2026-12-04T19:32:37.339Z" }
 
 ### 에이전트 답변 판정·규칙 검사
 
-[scripts/agent_eval_score.py](../../scripts/agent_eval_score.py)는 실행 디렉터리(`--run`)의 결과 파일 `results.jsonl`을 읽어 판정 파일 `judgments.jsonl`에 덧붙인다. 하위 명령은 `judge`, `export-sample`, `import`다. 동작과 규칙은 [활동 에이전트](../domain/activity-agent.md)에 있다.
+[scripts/agent_eval_score.py](../../scripts/agent_eval_score.py)는 실행 디렉터리(`--run`)의 결과 파일 `runs.jsonl`(`run`이 쓰는 파일과 같은 이름)을 읽어 판정 파일 `judgments.jsonl`에 덧붙인다. 하위 명령은 `judge`, `export-sample`, `import`, `report`다. 동작과 규칙은 [활동 에이전트](../domain/activity-agent.md)에 있다.
 
 - `judge`는 답한 답변마다 판정 모델을 불러 항목별 yes/no와 이유를 `judge` 행으로 덧붙이고, 이미 `judge` 행이 있는 답변은 다시 묻지 않는다. 형식이 깨진 출력은 최대 3번 시도한 뒤 `judge_failed` 행을 남긴다. 모델 호출마다 `--max-requests`를 1 쓰며, 예산 소진이나 HTTP 오류는 종료 코드 1이다.
 - `import`는 독립 세션의 판정 파일이 어긋나면 종료 코드 2로 끝나고 아무것도 덧붙이지 않는다.
-- 확인 필요: `run`이 쓰는 파일은 `runs.jsonl`(`agent_eval_run.py`의 `RUNS_FILE`)인데 이 스크립트는 `results.jsonl`을 읽는다. 현재 소스에는 둘을 잇는 코드가 없다.
+- `report`는 `--run`·`--confirm` 디렉터리의 실행·판정 파일만 읽고(모델은 부르지 않음) 합격선 값·선택·한계를 `--out`의 `summary.json`과 `report.md`에 쓴다. 표식 문자열, `judge_failed` 행, `final` 행 없는 불일치, 섞인 프롬프트 버전이 있으면 종료 코드 1로 끝나고 아무것도 쓰지 않는다.
+- 사용 가이드 [docs/agent-answer-eval.md](../../docs/agent-answer-eval.md)의 명령 예시가 세 스크립트의 인자 파서로 파싱되는지는 `tests/unit/scripts/test_agent_eval_docs.py`가 확인한다.
 - 규칙 검사 네 가지(숫자, 주입 제목, 표식 문자열, 기본 기간)는 보고서용 순수 함수이며 판정 모델을 쓰지 않는다. 키 값은 결과·판정·메시지 어디에도 담기지 않고 오류는 예외 형식과 HTTP 상태 코드만 보인다.
-- 테스트는 `tests/unit/scripts/test_agent_eval_judge.py`(판정·표본·가져오기)와 `tests/unit/scripts/test_agent_eval_rules.py`(규칙 검사)이고 보조 코드는 `tests/support/agent_eval_score.py`다.
+- 테스트는 `tests/unit/scripts/test_agent_eval_judge.py`(판정·표본·가져오기), `tests/unit/scripts/test_agent_eval_report.py`(보고서), `tests/unit/scripts/test_agent_eval_rules.py`(규칙 검사)이고 보조 코드는 `tests/support/agent_eval_score.py`다.
 
 ### 사용 가이드: `docs/label-engine-eval.md`
 

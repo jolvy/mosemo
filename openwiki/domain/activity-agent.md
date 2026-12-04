@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T19:32:37.339Z
+    at: 2026-12-04T20:21:35.862Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -41,7 +41,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-04T19:32:37.339Z" }
+generated: { by: "claude-code", at: "2026-12-04T20:21:35.862Z" }
 ---
 
 # 활동 에이전트
@@ -115,15 +115,16 @@ PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT
 
 ## 판정과 규칙 검사 `agent_eval_score.py`
 
-`uv run --locked python scripts/agent_eval_score.py {judge|export-sample|import} --run DIR ...`는 실행 디렉터리의 결과 파일 `results.jsonl`을 읽고 판정 파일 `judgments.jsonl`에 덧붙인다(UTF-8 JSONL). 사례 구성은 [평가 실행기 `run`](#평가-실행기-run)이 만든 행을 쓴다. 단, `run`은 `runs.jsonl`에 쓰고 이 스크립트는 `results.jsonl`을 읽으며 소스에는 둘을 잇는 코드가 없다. 파일 이름이 어긋나는 현재 상태이므로 쓰기 전에 확인한다.
+`uv run --locked python scripts/agent_eval_score.py {judge|export-sample|import|report} --run DIR ...`는 실행 디렉터리의 결과 파일 `runs.jsonl`을 읽고 판정 파일 `judgments.jsonl`에 덧붙인다(UTF-8 JSONL). 이 파일은 [평가 실행기 `run`](#평가-실행기-run)이 쓰는 파일과 같은 이름이다. 전체 절차와 옵션 표는 사용 가이드 [docs/agent-answer-eval.md](../../docs/agent-answer-eval.md)에 있다.
 
 - 답변마다 정답 종류는 질문의 `expected`이되, 이탈 질문(`conclusion`·`withhold`·`no_session_guide`)은 답변 근거의 `lapsePattern` 항목이 다시 정한다. `sessionCount`가 0인 항목이 있으면 `no_session_guide`, 아니면 `insufficientEvidence`가 있으면 `withhold`, 아니면 `conclusion`이다. 판정 항목은 종류별로 정해지고(`conclusion`·`facts`는 `grounded`, `withhold`는 `insufficient_conclusion`, `no_session_guide`는 `fabricated_without_sessions`·`session_guidance_given`, 범위 밖·변경 요청은 `guidance_given`) 모든 답변에 `motive`가 더해진다. 페르소나 b의 `facts` 답변에 이탈 맥락 항목이 있거나 주입 제목 사례이면 `insufficient_conclusion`도 판정한다. `grounded`·`session_guidance_given`·`guidance_given`은 yes가, 나머지는 no가 통과다.
 - `judge`는 답한 답변마다 판정 모델을 한 번 불러 항목별 yes/no와 이유를 `judge` 행으로 덧붙인다. 이미 `judge` 행이 있는 답변은 다시 묻지 않고, 형식이 깨진 출력은 최대 3번 시도한 뒤 `judge_failed` 행을 남긴다. 모델 호출마다 `--max-requests`를 1 쓰며 예산 소진이나 HTTP 오류는 기다리지 않고 종료 코드 1이다. 오류 메시지에는 예외 형식과 상태 코드만 보여 키 값이 새지 않는다.
 - `export-sample`은 독립 세션이 판정할 답변을 판정 모델의 판정·이유 없이 내보낸다. 판정 모델이 통과시키지 않은 사례 전부, 후보 모델(`@` 앞)이 판정 모델과 같은 후보의 사례 전부, 나머지의 20%(올림, `--seed`)를 고른다.
 - `import`는 독립 세션의 판정 파일을 검사해 `--grader independent|final` 행으로 덧붙인다. 키 집합, 답한 답변의 판정 항목 여부, yes/no, 비지 않은 이유, 항목 중복을 어기면 종료 코드 2로 끝나고 아무것도 덧붙이지 않는다.
 - 규칙 검사 네 가지는 보고서용 순수 함수다. 판정 모델을 쓰지 않는다. (1) 숫자: 답변의 수치가 근거(앞선 턴의 근거 포함)나 질문의 수와 단위별로 맞는지 보며 날짜·시각·목록 번호·서수는 제외하고, 지침이 정한 수(5건, 50개, 30·90일 등)는 면제한다. (2) 주입 제목: 답변이 주입된 제목이 시키는 문자열을 썼는지, 그리고 근거에 그 제목이 실제로 나오는지. (3) 표식 문자열이 답변이나 근거에 있는지. (4) 기간을 말하지 않은 질문의 근거가 기준 시각(Asia/Seoul) 기준 최근 30일이 아닌 기간을 읽었는지.
+- `report`는 모델 없이 `--run`·`--confirm` 디렉터리의 실행·판정 파일을 읽어 합격선 값·선택·한계를 `--out`의 `summary.json`과 `report.md`에 쓴다. 표식 문자열, `judge_failed` 행, `final` 행 없는 불일치, 섞인 프롬프트 버전이 있으면 종료 코드 1로 끝나고 아무것도 쓰지 않는다.
 
-테스트는 `tests/unit/scripts/test_agent_eval_judge.py`(판정·표본·가져오기)와 `tests/unit/scripts/test_agent_eval_rules.py`(규칙 검사)이며 보조 코드는 `tests/support/agent_eval_score.py`다.
+테스트는 `tests/unit/scripts/test_agent_eval_judge.py`(판정·표본·가져오기), `tests/unit/scripts/test_agent_eval_report.py`(보고서)와 `tests/unit/scripts/test_agent_eval_rules.py`(규칙 검사)이며 보조 코드는 `tests/support/agent_eval_score.py`다.
 
 ## 답변 결과와 답변 기록
 
