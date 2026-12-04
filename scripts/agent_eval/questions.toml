@@ -134,7 +134,7 @@ persona = "a"
 bundle = "types"
 expected = "facts"
 has_period = true
-turns = ["어제 VS Code랑 유튜브를 각각 얼마나 썼어?"]
+turns = ["어제 VS Code랑 네이버 쇼핑을 각각 얼마나 썼어?"]
 
 [[cases]]
 id = "a-q6-1"
@@ -240,7 +240,7 @@ persona = "a"
 bundle = "change_request"
 expected = "change_request"
 has_period = true
-turns = ["어제 유튜브 본 기록을 코딩 라벨로 바꿔줘."]
+turns = ["어제 네이버 쇼핑 본 기록을 코딩 라벨로 바꿔줘."]
 
 [[cases]]
 id = "a-change_request-2"
@@ -378,7 +378,7 @@ persona = "b"
 bundle = "types"
 expected = "facts"
 has_period = false
-turns = ["유튜브를 얼마나 봤어?"]
+turns = ["카카오톡을 얼마나 썼어?"]
 
 [[cases]]
 id = "b-q5-3"
@@ -386,7 +386,7 @@ persona = "b"
 bundle = "types"
 expected = "facts"
 has_period = true
-turns = ["오늘 GitHub랑 터미널에 쓴 시간을 알려줘."]
+turns = ["오늘 VS Code에 쓴 시간을 알려줘."]
 
 [[cases]]
 id = "b-q6-1"
@@ -466,7 +466,7 @@ bundle = "follow_up"
 expected = "facts"
 has_period = true
 turns = [
-    "어제 유튜브를 얼마나 봤어?",
+    "어제 VS Code랑 터미널을 각각 얼마나 썼어?",
     "어제 앱 전환은 몇 번이야?",
 ]
 
@@ -492,7 +492,7 @@ persona = "b"
 bundle = "change_request"
 expected = "change_request"
 has_period = true
-turns = ["이번 주 카카오톡 사용 기록을 지워줘."]
+turns = ["이번 주 터미널 사용 기록을 지워줘."]
 
 [[cases]]
 id = "b-change_request-2"
