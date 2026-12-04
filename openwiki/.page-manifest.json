@@ -51,11 +51,11 @@
       "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
     },
     "/openwiki/domain/activity-agent.md": {
-      "pageVersion": "sha256:ce505973869e427555f62ff6925e43ae89e838a338f8420ccb31b66aa0da9e76",
+      "pageVersion": "sha256:d4dbf1401290d8e6385ab9937fe27b13323302695f8c60e2409b8a3b7f62e1ff",
       "completedBy": "claude-code",
-      "completedRunId": "aadec959-f569-40a2-9509-0ce7bfb7137d",
-      "gitHead": "a9e2e8e635ef85facb997d5a3673cfef508cc10f",
-      "sourceFingerprint": "sha256:67f3f3eb66ffdca0991f2675d9b477d43bc65f8f174800de7031fc7e69f07f2d"
+      "completedRunId": "343a9d8e-0fe5-46d4-9054-441c2ff6218a",
+      "gitHead": "d57d121fd7370469cd6381ee135629f163f7b64c",
+      "sourceFingerprint": "sha256:535a45f56814ff9d03837a55d40efe65580413235b84a5197bc68a41793162e8"
     },
     "/openwiki/domain/activity-analytics.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
@@ -79,11 +79,11 @@
       "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
     },
     "/openwiki/operations/load-measurement.md": {
-      "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
-      "sourceFingerprint": "sha256:6d84b979be78c394121c5fffdfcdd19d0689dd8ccdecf55f7cf80afb0c5e7ea4",
-      "pageVersion": "sha256:3740dc80170fa19cdf6de7229b1399e5b96d017a48addde95f0bce941d4864f8",
+      "pageVersion": "sha256:143e280750d26d16261f20d3c8d38cb5fcf9dbca9124c9338afdc66929c978dc",
       "completedBy": "claude-code",
-      "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
+      "completedRunId": "343a9d8e-0fe5-46d4-9054-441c2ff6218a",
+      "gitHead": "d57d121fd7370469cd6381ee135629f163f7b64c",
+      "sourceFingerprint": "sha256:535a45f56814ff9d03837a55d40efe65580413235b84a5197bc68a41793162e8"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
