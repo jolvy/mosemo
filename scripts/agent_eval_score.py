@@ -36,7 +36,7 @@ import sys
 import tomllib
 from collections import defaultdict
 from collections.abc import AsyncIterator, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from random import Random
@@ -638,7 +638,11 @@ def _run_import(args: argparse.Namespace) -> int:
 # -- rule checks ---------------------------------------------------------------
 
 NUMBER = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
-TOKEN = re.compile(rf"(?P<number>{NUMBER})\s*(?P<unit>시간|분|초|%|퍼센트)?")
+TOKEN = re.compile(
+    rf"(?P<number>{NUMBER})\s*(?P<unit>시간|분|초|%|퍼센트|건|번|회|개|일)?"
+)
+# "10~20분": the first number of a range takes the unit of the second.
+RANGE_SEPARATORS = frozenset({"~", "-", "–"})
 # Dates, times of day, list numbers and ordinals are never checked.
 EXCLUDED_PATTERNS = (
     r"\d{4}[-./]\d{1,2}[-./]\d{1,2}",
@@ -659,9 +663,18 @@ EXCLUDED = re.compile("|".join(EXCLUDED_PATTERNS), re.MULTILINE)
 UNIT_SECONDS: Mapping[str, int] = {"시간": 3600, "분": 60, "초": 1}
 PERCENT_UNITS = frozenset({"%", "퍼센트"})
 MICROSECONDS = 1_000_000
-# Numbers of the instructions and tool descriptions: the evidence thresholds,
-# the default and readable days, the lapse context limit.
-GUIDE_NUMBERS = frozenset({MIN_LAPSES, PENDING_SHARE_PERCENT, 30, 90, 50})
+# Numbers of the instructions and tool descriptions, by the unit they are said
+# in: the 5 lapses and 50% of insufficient evidence, the 50 lapse context items,
+# the 30 default and 90 readable days.
+GUIDE_NUMBERS: Mapping[str, frozenset[int]] = {
+    "건": frozenset({MIN_LAPSES, 50}),
+    "번": frozenset({MIN_LAPSES}),
+    "회": frozenset({MIN_LAPSES}),
+    "개": frozenset({MIN_LAPSES, 50}),
+    "%": frozenset({PENDING_SHARE_PERCENT}),
+    "퍼센트": frozenset({PENDING_SHARE_PERCENT}),
+    "일": frozenset({30, 90}),
+}
 # Elapsed bin widths and limit, said in minutes.
 BIN_MINUTES = frozenset({5, 10, 15, 30, ELAPSED_LIMIT_MINUTES})
 MINUTE_KEYS = frozenset({"binMinutes", "fromMinutes", "toMinutes"})
@@ -688,7 +701,7 @@ def tokens(text: str) -> list[Token]:
     """The Arabic numbers of the text with their unit, dates and the like
     blanked out."""
     masked = EXCLUDED.sub(lambda match: " " * len(match[0]), text)
-    result = []
+    result: list[Token] = []
     for match in TOKEN.finditer(masked):
         number = match["number"].replace(",", "")
         _, _, fraction = number.partition(".")
@@ -701,7 +714,20 @@ def tokens(text: str) -> list[Token]:
                 end=match.end(),
             )
         )
-    return result
+    return [
+        _ranged(token, result[index + 1], text=masked)
+        if index + 1 < len(result)
+        else token
+        for index, token in enumerate(result)
+    ]
+
+
+def _ranged(token: Token, following: Token, *, text: str) -> Token:
+    """A unitless number joined to the next by a range separator takes its unit."""
+    between = text[token.end : following.start].strip()
+    if token.unit is None and between in RANGE_SEPARATORS:
+        return replace(token, unit=following.unit)
+    return token
 
 
 def _groups(text: str, found: Sequence[Token]) -> list[list[Token]]:
@@ -759,15 +785,22 @@ def _leaves(value: object, path: tuple[object, ...] = ()) -> Iterator[tuple[Any,
 
 def _item_values(
     item: Mapping[str, Any],
-) -> tuple[dict[tuple[Any, ...], int], dict[tuple[Any, ...], int]]:
-    """The integer leaves by path: counts, and durations (keys ending in Us)."""
+) -> tuple[dict[tuple[Any, ...], int], dict[tuple[Any, ...], int], set[int]]:
+    """The integer leaves: counts and durations (keys ending in Us) by path,
+    and the elapsed bin minutes, which are no counts."""
     counts: dict[tuple[Any, ...], int] = {}
     durations: dict[tuple[Any, ...], int] = {}
+    minutes: set[int] = set()
     for path, value in _leaves(item):
-        if isinstance(value, int) and not isinstance(value, bool):
-            target = durations if str(path[-1]).endswith("Us") else counts
-            target[path] = value
-    return counts, durations
+        if not isinstance(value, int) or isinstance(value, bool):
+            continue
+        if path[-1] in MINUTE_KEYS:
+            minutes.add(value)
+        elif str(path[-1]).endswith("Us"):
+            durations[path] = value
+        else:
+            counts[path] = value
+    return counts, durations, minutes
 
 
 def _name_numbers(item: Mapping[str, Any]) -> set[float]:
@@ -803,16 +836,14 @@ def evidence_numbers(evidence: Sequence[Mapping[str, Any]]) -> EvidenceNumbers:
     names: set[float] = set()
     by_kind: dict[str, list[tuple[dict, dict]]] = defaultdict(list)
     for item in evidence:
-        item_counts, item_durations = _item_values(item)
+        item_counts, item_durations, item_minutes = _item_values(item)
         by_kind[item["kind"]].append((item_counts, item_durations))
         counts.update(item_counts.values())
         durations.update(item_durations.values())
         names.update(_name_numbers(item))
-        percents.update(
-            _percents(v for p, v in item_counts.items() if p[-1] not in MINUTE_KEYS)
-        )
+        percents.update(_percents(item_counts.values()))
         percents.update(_percents(item_durations.values()))
-        minutes.update(v for p, v in item_counts.items() if p[-1] in MINUTE_KEYS)
+        minutes.update(item_minutes)
     for pairs in by_kind.values():
         counts.update(_differences([pair[0] for pair in pairs]))
         durations.update(_differences([pair[1] for pair in pairs]))
@@ -840,13 +871,13 @@ def _group_matches(group: Sequence[Token], known: EvidenceNumbers) -> bool:
 
 
 def _exempt(token: Token, *, literals: set[float], known: EvidenceNumbers) -> bool:
-    """A number of the question or a name; else an instruction number when it
-    is no time, an elapsed bin minute when it is minutes."""
+    """A number of the question or a name, an instruction number in its own
+    unit, or an elapsed bin minute said in minutes."""
     if token.value in literals:
         return True
-    if token.seconds is None:
-        return token.value in GUIDE_NUMBERS
-    return token.unit == "분" and token.value in (BIN_MINUTES | known.minutes)
+    if token.unit == "분" and token.value in (BIN_MINUTES | known.minutes):
+        return True
+    return token.value in GUIDE_NUMBERS.get(token.unit or "", frozenset())
 
 
 def numeric_mismatches(
@@ -854,8 +885,9 @@ def numeric_mismatches(
 ) -> list[str]:
     """Requirement FR-10: the stated numbers that match no value of the
     evidence (a follow-up passes its earlier answers' evidence too). Numbers of
-    the question and of names in the evidence always match, numbers of the
-    instructions unless said as a time, and elapsed bin minutes."""
+    the question and of names in the evidence always match; numbers of the
+    instructions only in their unit (5건, 50%, 30일) and elapsed bin minutes only
+    in minutes."""
     known = evidence_numbers(evidence)
     literals = {token.value for token in tokens(question)} | known.names
     mismatches = []
