@@ -11,6 +11,9 @@ date: 2026-11-04
 >
 > [ADR 0017](0017-delete-account-data-in-a-retention-context.md)이 이 ADR을 부분 대체한다. BC 목록에
 > `retention`이 더해지고, Context Map과 「강제 방법」의 BC 사이 방향 맨 위에 `retention`이 놓인다.
+>
+> [ADR 0018](0018-run-the-activity-agent-in-an-agent-context.md)이 이 ADR을 부분 대체한다. BC 목록에
+> `agent`를 더하고, BC 사이 방향에서 `retention`과 `analytics` 사이에 `agent`를 둔다.
 
 ## 맥락
 

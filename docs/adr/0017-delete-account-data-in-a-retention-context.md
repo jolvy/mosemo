@@ -4,6 +4,10 @@ date: 2026-12-02
 ---
 # 계정 데이터의 삭제는 analytics 위의 retention BC가 맡는다
 
+> [ADR 0018](0018-run-the-activity-agent-in-an-agent-context.md)이 이 ADR을 부분 대체한다. BC 사이
+> 방향에서 `retention`과 `analytics` 사이에 `agent`가 들어가고, 삭제 순서에 agent의 대화와 답변
+> 기록이 더해진다.
+
 ## 맥락
 
 계정 삭제 기능을 만든다([#394](https://github.com/jolvy/mosemo/issues/394)). 삭제를 요청하면 계정을

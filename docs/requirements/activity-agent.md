@@ -324,4 +324,5 @@ youtube.com의 강의 영상을 보고 있었습니다. 코딩 세션 중에는 
 - [활동 관찰과 개인정보 보호 PRD](../prd/activity-capture.md)
 - [분석 계산·저장 ADR](../adr/0016-compute-activity-analytics-on-read-and-store-daily-stats.md)
 - [계정 데이터 삭제 ADR](../adr/0017-delete-account-data-in-a-retention-context.md)
+- [에이전트 BC와 모델 호출 ADR](../adr/0018-run-the-activity-agent-in-an-agent-context.md)
 - [도메인 용어집](../ubiquitous-language.md)
