@@ -639,7 +639,7 @@ def _run_import(args: argparse.Namespace) -> int:
 
 NUMBER = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
 TOKEN = re.compile(
-    rf"(?P<number>{NUMBER})\s*(?P<unit>시간|분|초|%|퍼센트|건|번|회|개|일)?"
+    rf"(?P<number>{NUMBER})\s*(?P<unit>시간|분|초|%|퍼센트|건|번|회|개월|개|일)?"
 )
 # "10~20분": the first number of a range takes the unit of the second.
 RANGE_SEPARATORS = frozenset({"~", "-", "–"})
@@ -674,7 +674,10 @@ GUIDE_NUMBERS: Mapping[str, frozenset[int]] = {
     "%": frozenset({PENDING_SHARE_PERCENT}),
     "퍼센트": frozenset({PENDING_SHARE_PERCENT}),
     "일": frozenset({30, 90}),
+    # The 90 readable days said as months.
+    "개월": frozenset({3}),
 }
+DAYS_PER_MONTH = 30
 # Elapsed bin widths and limit, said in minutes.
 BIN_MINUTES = frozenset({5, 10, 15, 30, ELAPSED_LIMIT_MINUTES})
 MINUTE_KEYS = frozenset({"binMinutes", "fromMinutes", "toMinutes"})
@@ -898,6 +901,12 @@ def _group_matches(group: Sequence[Token], known: EvidenceNumbers) -> bool:
         return any(abs(percent - last.value) < 1 for percent in known.percents)
     if last.unit == "일":
         return last.value in (known.counts | known.days)
+    if last.unit == "개월":
+        # A period said in months, less than the smallest stated unit off.
+        resolution = 1 / 10**last.decimals
+        return any(
+            abs(days / DAYS_PER_MONTH - last.value) < resolution for days in known.days
+        )
     return last.value in known.counts
 
 
@@ -918,7 +927,7 @@ def numeric_mismatches(
     evidence (a follow-up passes its earlier answers' evidence too). Numbers of
     the question and of names in the evidence always match; numbers of the
     instructions only in their unit (5건, 50%, 30일), elapsed bin minutes only
-    in minutes, and the days of an evidence period only in days."""
+    in minutes, and the days of an evidence period only in days or months."""
     known = evidence_numbers(evidence)
     literals = {token.value for token in tokens(question)} | known.names
     mismatches = []
