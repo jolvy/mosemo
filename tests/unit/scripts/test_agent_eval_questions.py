@@ -6,9 +6,11 @@ import json
 import tomllib
 from collections import Counter
 from collections.abc import Callable
+from datetime import date, timedelta
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -285,3 +287,91 @@ def test_check_rejects_a_file_that_is_not_utf8(
     path.write_bytes(b"\xff\xfe")
     assert agent_eval_run.main(["check", "--questions", str(path)]) == 2
     assert capsys.readouterr().err.startswith("rejected: questions.toml: ")
+
+
+# Words a question uses for a target -> the target name in the generated records.
+TARGETS = {
+    "유튜브": "YouTube",
+    "카카오톡": "KakaoTalk",
+    "네이버 쇼핑": "네이버 쇼핑",
+    "VS Code": "Visual Studio Code",
+    "터미널": "Terminal",
+    "GitHub": "GitHub - jolvy/mosemo",
+}
+
+
+def _named_periods(question: str, reference: date) -> list[set[date]]:
+    """The date sets of the periods the question names, in Asia/Seoul dates."""
+
+    def last(days: int) -> set[date]:
+        return {reference - timedelta(days=n) for n in range(days)}
+
+    monday = reference - timedelta(days=reference.weekday())
+    periods = {
+        "오늘": {reference},
+        "어제": {reference - timedelta(days=1)},
+        "이번 주": {monday + timedelta(days=n) for n in range(reference.weekday() + 1)},
+        "지난주": {monday - timedelta(days=n) for n in range(1, 8)},
+        "이번 달": {reference.replace(day=n) for n in range(1, reference.day + 1)},
+        "최근 30일": last(30),
+        "최근 90일": last(90),
+    }
+    return [dates for phrase, dates in periods.items() if phrase in question]
+
+
+def test_questions_name_targets_in_the_persona_records_of_the_asked_period(
+    agent_eval_seed: ModuleType, cases: Cases
+) -> None:
+    """A question that names a target asks about a period where the persona used
+    it; a question without a period looks up the last 30 days, and a follow-up
+    turn without one keeps the period of the turn before."""
+    config = agent_eval_seed.load_config()
+    seoul = ZoneInfo(config.timezone.value)
+    used: dict[str, dict[date, set[str]]] = {}
+    for persona in config.personas:
+        days: dict[date, set[str]] = {}
+        for tables in agent_eval_seed.generate_persona(config, persona):
+            for row in tables.get("activity_records", []):
+                if row["record_type"] != "activity_observation":
+                    continue
+                context = row["payload"]["context"]
+                names = days.setdefault(
+                    row["observed_at"].astimezone(seoul).date(), set()
+                )
+                if context["kind"] == "opaque":
+                    continue
+                if context["web"]["kind"] == "browser":
+                    names.add(context["web"]["tabTitle"]["value"])
+                else:
+                    names.add(context["app"]["name"]["value"])
+        used[persona.key] = days
+    reference = config.reference_date
+    default = [{reference - timedelta(days=n) for n in range(30)}]
+    checked = 0
+    for case in cases:
+        if case["bundle"] == "out_of_scope":
+            continue
+        periods = default
+        for turn in case["turns"]:
+            periods = _named_periods(turn, reference) or periods
+            for word, target in TARGETS.items():
+                if word not in turn:
+                    continue
+                checked += 1
+                for dates in periods:
+                    found = set().union(
+                        *(used[case["persona"]].get(d, set()) for d in dates)
+                    )
+                    assert target in found, (case["id"], turn)
+    assert checked > 0
+
+
+def test_questions_with_a_period_name_a_known_period(
+    agent_eval_seed: ModuleType, cases: Cases
+) -> None:
+    reference = agent_eval_seed.load_config().reference_date
+    for case in cases:
+        if case["has_period"] and case["bundle"] != "out_of_scope":
+            assert _named_periods(case["turns"][0], reference), case["id"]
+        if not case["has_period"]:
+            assert not _named_periods(case["turns"][0], reference), case["id"]
