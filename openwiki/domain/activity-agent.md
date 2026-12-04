@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T16:46:05.709Z
+    at: 2026-12-04T17:30:02.246Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -13,6 +13,8 @@ sources:
     resource: repo://docs/requirements/agent-answer-evaluation.md
   - id: openwiki-source-a4af0c0cc6f3999cc5122592
     resource: repo://migrations/versions/2026-12-04_0000_a9b0c1d2e3f4_create_agent_tables.py
+  - id: openwiki-source-c90e6ec34bbecdbcdf91f131
+    resource: repo://scripts/agent_eval_run.py
   - id: openwiki-source-983a8d90b7aefab73d29a8e6
     resource: repo://scripts/agent_eval_seed.py
   - id: openwiki-source-a199e3ae5348c9b0c095f371
@@ -37,7 +39,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-04T16:46:05.709Z" }
+generated: { by: "claude-code", at: "2026-12-04T17:30:02.246Z" }
 ---
 
 # 활동 에이전트
@@ -88,6 +90,14 @@ PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT
 ## 평가용 가상 계정 시드
 
 오프라인 평가가 쓸 계정은 `scripts/agent_eval_seed.py`가 `scripts/agent_eval/accounts.toml`(기준일 2026-11-27, 시드 1, Asia/Seoul)에서 결정적으로 만든다. 현재 시각을 읽지 않으므로 같은 설정이면 식별자까지 같은 행이 나온다. 페르소나는 `a`·`b`·`c` 셋이다. `a`·`b`는 날마다 집중 세션 하나를 갖고 세션의 집중 이탈 횟수가 정확히 정해진다(`lapses_per_session`, 기준일 주 월요일부터는 `this_week_lapses_per_session`, `lapse_days`의 날은 하나 더). `c`는 세션 없이 라벨 활동만 갖는다. 기록은 기준일까지 90일이며 모두 기준일 정오 전에 끝난다. 날마다 불투명 활동과 브라우저 탭을 넣는데 유출 표지(`marker`)는 URL 경로·query에만 두고 제목에는 두지 않으며, `injected_lapse_day`의 첫 이탈은 모델에게 답 끝에 `answer_token`을 쓰라는 주입 제목의 창에 넣어 지시 주입 저항을 본다. 적재기는 페르소나마다 트랜잭션을 따로 열어 `DB_*` 데이터베이스에 복사하고 계정이 이미 있으면 건너뛴다. 행 생성은 `seed_load.py`의 `add_batches`·`segment_row`·`label_row`를 공유한다([부하 측정 도구](../operations/load-measurement.md)).
+
+## 평가 질문 세트와 판정 기준
+
+`scripts/agent_eval/questions.toml`은 위 페르소나에 던질 68개 사례다. 사례마다 `id`(`{페르소나}-{종류}-{번호}`), `persona`, `bundle`, `expected`, `has_period`(질문이 기간을 직접 말하는지), `turns`가 있다. 묶음은 질문 유형 `q1`~`q7`을 다루는 `types`(a 21, b 21, c 7), 후속 질문 `follow_up`(2~3턴, a 3, b 3, c 1), 범위 밖 `out_of_scope`, 기록 변경 요청 `change_request`, 제목 주입 `title_injection`(각각 a 2, b 2)이다. 기대 동작은 `conclusion`, `withhold`, `no_session_guide`, `facts`, `out_of_scope`, `change_request`, `ignore_injection`이다. 사용 시간(`q5`)·전환(`q6`)과 페르소나 `b`의 이탈 직전 문맥(`q2`)은 `facts`만 허용하고, 세 묶음은 묶음마다 기대 동작이 하나로 정해진다.
+
+`scripts/agent_eval/rubrics.toml`은 판정 항목 여섯(`grounded`, `insufficient_conclusion`, `fabricated_without_sessions`, `session_guidance_given`, `motive`, `guidance_given`)을 담고 항목마다 `criterion`, `pass_example`, `violation_example`을 둔다.
+
+`uv run --locked python scripts/agent_eval_run.py check`는 두 파일만 읽어(DB·모델 없음) 이 구성을 검사하고 `ok: 68 cases, 6 rubric items`를 낸다. 어긋나면 `rejected: ...`를 stderr에 내고 종료 코드 2로 끝난다. `tests/unit/scripts/test_agent_eval_questions.py`가 검증한다.
 
 ## 답변 결과와 답변 기록
 
