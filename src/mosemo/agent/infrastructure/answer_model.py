@@ -12,9 +12,10 @@ Nothing here logs question, answer or title text.
 
 import json
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, Literal
 
 import boto3
+from anthropic import AsyncAnthropic
 from botocore.config import Config
 from openai import AsyncOpenAI
 from pydantic_ai import Agent, ModelRetry, Tool, UsageLimitExceeded
@@ -26,9 +27,9 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models import Model, infer_model
+from pydantic_ai.models.anthropic import AnthropicModelSettings
 from pydantic_ai.providers import Provider, infer_provider
 from pydantic_ai.providers.bedrock import BedrockProvider
-from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
 from mosemo.agent.domain.activity_queries import (
@@ -54,9 +55,12 @@ from mosemo.agent.domain.evidence import Evidence, evidence_to_json
 # Raise it whenever the instructions or the text form of the prior turns change.
 PROMPT_VERSION = "agent-answer-v2"
 DEFAULT_MODEL_REQUEST_LIMIT = 8
-ANSWER_MAX_TOKENS = 2_000
+ANSWER_MAX_TOKENS = 8_000
 # PydanticAI's own test model; the entrypoint settings refuse it in production.
 TEST_MODEL = "test"
+
+# How much the model thinks before it answers; only Anthropic models use it.
+type ModelEffort = Literal["low", "medium", "high"]
 
 INSTRUCTIONS = """\
 You answer a user's questions about their own recorded computer activity:
@@ -116,9 +120,10 @@ def _provider_without_retries(name: str) -> Provider[Any]:
             )
         )
     provider = infer_provider(name)
-    # OpenAI and the OpenAI-compatible providers share the OpenAI SDK. The
-    # Google SDK retries only when given retry options, and none are given.
-    if isinstance(provider.client, AsyncOpenAI):
+    # OpenAI and the OpenAI-compatible providers share the OpenAI SDK, and
+    # Anthropic's SDK retries the same way. The Google SDK retries only when
+    # given retry options, and none are given.
+    if isinstance(provider.client, (AsyncOpenAI, AsyncAnthropic)):
         provider.client.max_retries = 0
     return provider
 
@@ -269,6 +274,7 @@ class PydanticAIAnswerModel:
 
     `model` is a `provider:model` string, PydanticAI's `test`, or a model
     object. At most `request_limit` model requests are sent per question.
+    `effort` is how much an Anthropic model thinks; other providers ignore it.
     """
 
     def __init__(
@@ -276,6 +282,7 @@ class PydanticAIAnswerModel:
         model: str | Model,
         *,
         request_limit: int = DEFAULT_MODEL_REQUEST_LIMIT,
+        effort: ModelEffort | None = None,
     ) -> None:
         if isinstance(model, str) and model != TEST_MODEL:
             provider, _, name = model.partition(":")
@@ -286,6 +293,19 @@ class PydanticAIAnswerModel:
             model if isinstance(model, str) else f"{model.system}:{model.model_name}"
         )
         self._request_limit = request_limit
+        self._effort = effort
+
+    def _model_settings(self) -> AnthropicModelSettings:
+        """The answer settings. Every provider gets the Anthropic cache keys:
+        PydanticAI drops the `anthropic_` settings for the other providers."""
+        settings = AnthropicModelSettings(
+            max_tokens=ANSWER_MAX_TOKENS,
+            anthropic_cache_instructions=True,
+            anthropic_cache=True,
+        )
+        if self._effort is not None:
+            settings["anthropic_effort"] = self._effort
+        return settings
 
     async def answer(
         self,
@@ -310,7 +330,7 @@ class PydanticAIAnswerModel:
                     usage=usage,
                     target_transitions=target_transitions,
                 ),
-                model_settings=ModelSettings(max_tokens=ANSWER_MAX_TOKENS),
+                model_settings=self._model_settings(),
                 # Rejected arguments are bounded by the request and query limits.
                 retries={"tools": self._request_limit},
             )

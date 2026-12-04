@@ -14,7 +14,7 @@ from pydantic import (
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mosemo.agent import bootstrap as agent_bootstrap
-from mosemo.agent.bootstrap import AgentConfig
+from mosemo.agent.bootstrap import AgentConfig, ModelEffort
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 
@@ -79,6 +79,9 @@ class AgentSettings(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     model: str = Field(validation_alias="MODEL")
+    model_effort: ModelEffort | None = Field(
+        default=None, validation_alias="MODEL_EFFORT"
+    )
     questions_enabled: bool = Field(default=True, validation_alias="QUESTIONS_ENABLED")
     answer_timeout_seconds: float = Field(
         default=45, gt=0, validation_alias="ANSWER_TIMEOUT_SECONDS"
@@ -125,6 +128,7 @@ class ApiConfig(BaseSettings):
         agent = self.agent
         return AgentConfig(
             model=agent.model,
+            model_effort=agent.model_effort,
             questions_enabled=agent.questions_enabled,
             answer_timeout_seconds=agent.answer_timeout_seconds,
             model_request_limit=agent.model_request_limit,

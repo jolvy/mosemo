@@ -384,6 +384,7 @@ def test_agent_settings_default_to_the_plan_values(environment) -> None:
 
     assert config == AgentConfig(
         model="openai:fake-model",
+        model_effort=None,
         questions_enabled=True,
         answer_timeout_seconds=45,
         model_request_limit=8,
@@ -399,6 +400,7 @@ def test_agent_settings_read_their_variables(environment) -> None:
         API_ENVIRONMENT
         | {
             "AGENT_MODEL": "google:gemini-3.1-flash-lite",
+            "AGENT_MODEL_EFFORT": "high",
             "AGENT_QUESTIONS_ENABLED": "false",
             "AGENT_ANSWER_TIMEOUT_SECONDS": "30",
             "AGENT_MODEL_REQUEST_LIMIT": "4",
@@ -410,13 +412,16 @@ def test_agent_settings_read_their_variables(environment) -> None:
 
     assert config == AgentConfig(
         model="google:gemini-3.1-flash-lite",
+        model_effort="high",
         questions_enabled=False,
         answer_timeout_seconds=30,
         model_request_limit=4,
         query_limit=6,
     )
     assert config.question_settings().acceptance_expiry == timedelta(seconds=60)
-    assert isinstance(config.answer_model(), PydanticAIAnswerModel)
+    answer_model = config.answer_model()
+    assert isinstance(answer_model, PydanticAIAnswerModel)
+    assert answer_model._effort == "high"
 
 
 @pytest.mark.parametrize(
@@ -425,6 +430,17 @@ def test_agent_settings_read_their_variables(environment) -> None:
 )
 def test_agent_limits_must_be_positive(environment, variable: str) -> None:
     environment(API_ENVIRONMENT | {variable: "0"})
+
+    with pytest.raises(ValidationError):
+        ApiConfig()
+
+
+@pytest.mark.parametrize("effort", ["", "none", "max", "xhigh", "HIGH", "1"])
+def test_agent_model_effort_must_be_low_medium_or_high(
+    environment, effort: str
+) -> None:
+    """AC-9309."""
+    environment(API_ENVIRONMENT | {"AGENT_MODEL_EFFORT": effort})
 
     with pytest.raises(ValidationError):
         ApiConfig()
