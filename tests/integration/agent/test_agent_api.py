@@ -194,6 +194,8 @@ async def make_api(
 
 
 def error_status(response: httpx2.Response) -> tuple[int, str]:
+    """The error and its status; an agent error is not stored either."""
+    assert response.headers["Cache-Control"] == "no-store"
     return response.status_code, response.json()["error"]["status"]
 
 
@@ -582,3 +584,36 @@ async def test_an_answer_is_stored_after_the_client_disconnects(
     assert resent["answer"]["text"] == "끊긴 뒤의 답변입니다."
     assert ok(await api.conversation(resent["conversationId"]))["questions"] == [resent]
     assert len(api.model.requests) == 1
+
+
+async def test_an_invalid_token_keeps_its_response_and_is_not_stored(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """Authentication failures keep the existing 401 and its challenge."""
+    seed = await world.account()
+    api = await make_api(seed)
+
+    response = await api.client.get(
+        CONVERSATIONS, headers={"Authorization": "Bearer not-a-token"}
+    )
+
+    assert error_status(response) == (401, "AUTH_INVALID_ACCESS_TOKEN")
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+async def test_a_deleted_account_keeps_its_response_and_is_not_stored(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    seed = await world.account()
+    api = await make_api(seed)
+    await world.delete_account(seed)
+
+    for response in (
+        await api.ask(),
+        await api.conversations(),
+        await api.conversation(uuid4()),
+        await api.delete(uuid4()),
+    ):
+        assert error_status(response) == (401, "AUTH_INVALID_ACCESS_TOKEN")
+        assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert api.model.requests == []

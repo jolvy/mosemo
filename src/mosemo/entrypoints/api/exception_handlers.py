@@ -16,6 +16,18 @@ from mosemo.shared.presentation.schemas import ValidationDetail
 logger = logging.getLogger(__name__)
 
 _MAX_HTTP_ERROR_STATUS = 599
+# The API whose every response, errors too, must not be stored (activity agent PRD).
+NO_STORE_PATH = "/api/v1/agent"
+
+
+def is_no_store_path(path: str) -> bool:
+    return path == NO_STORE_PATH or path.startswith(f"{NO_STORE_PATH}/")
+
+
+def _with_cache_policy(request: Request, response: Response) -> Response:
+    if is_no_store_path(request.scope["path"]):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def _validation_details(exc: RequestValidationError) -> list[ValidationDetail]:
@@ -39,9 +51,9 @@ def _unexpected_exception_response(exc: Exception) -> JSONResponse:
 
 
 async def api_exception_handler(
-    _request: Request,
+    request: Request,
     exc: ApiException,
-) -> JSONResponse:
+) -> Response:
     headers = None
     if exc.spec is CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN:
         headers = {"WWW-Authenticate": "Bearer"}
@@ -51,16 +63,21 @@ async def api_exception_handler(
         ObservationErrorCode.ACTIVITY_DELIVERY_UNAVAILABLE,
     }:
         headers = {"Retry-After": "1"}
-    return error_response(exc.spec, details=exc.details, headers=headers)
+    return _with_cache_policy(
+        request, error_response(exc.spec, details=exc.details, headers=headers)
+    )
 
 
 async def request_validation_exception_handler(
-    _request: Request,
+    request: Request,
     exc: RequestValidationError,
-) -> JSONResponse:
-    return error_response(
-        CommonErrorCode.INVALID_ARGUMENT,
-        details=_validation_details(exc),
+) -> Response:
+    return _with_cache_policy(
+        request,
+        error_response(
+            CommonErrorCode.INVALID_ARGUMENT,
+            details=_validation_details(exc),
+        ),
     )
 
 
@@ -74,6 +91,13 @@ def _is_invalid_encoding(exc: StarletteHTTPException) -> bool:
 
 
 async def http_exception_handler_for_public_api(
+    request: Request,
+    exc: StarletteHTTPException,
+) -> Response:
+    return _with_cache_policy(request, await _http_error_response(request, exc))
+
+
+async def _http_error_response(
     request: Request,
     exc: StarletteHTTPException,
 ) -> Response:
@@ -105,10 +129,10 @@ async def http_exception_handler_for_public_api(
 
 
 async def unexpected_exception_handler(
-    _request: Request,
+    request: Request,
     exc: Exception,
-) -> JSONResponse:
-    return _unexpected_exception_response(exc)
+) -> Response:
+    return _with_cache_policy(request, _unexpected_exception_response(exc))
 
 
 def register_exception_handlers(app: FastAPI) -> None:

@@ -8,6 +8,7 @@ from mosemo.agent import bootstrap as agent_bootstrap
 from mosemo.agent.public import AgentErrorCode
 from mosemo.analytics import bootstrap as analytics_bootstrap
 from mosemo.analytics.public import AnalyticsErrorCode
+from mosemo.entrypoints.api.exception_handlers import is_no_store_path
 from mosemo.identity import bootstrap as identity_bootstrap
 from mosemo.identity.public import IdentityErrorCode
 from mosemo.labeling import bootstrap as labeling_bootstrap
@@ -104,6 +105,25 @@ def _remove_framework_validation_responses(schema: dict[str, Any]) -> None:
     schemas.pop("ValidationError", None)
 
 
+_NO_STORE_HEADER = {
+    "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+    "schema": {"type": "string", "const": "no-store"},
+}
+
+
+def document_no_store(schema: dict[str, Any]) -> None:
+    """Every response of a no-store path, errors too, documents the header
+    that the routes and the exception handlers set."""
+    for path, path_item in schema["paths"].items():
+        if not is_no_store_path(path):
+            continue
+        for operation in path_item.values():
+            if not isinstance(operation, dict):
+                continue
+            for response in operation.get("responses", {}).values():
+                response.setdefault("headers", {})["Cache-Control"] = _NO_STORE_HEADER
+
+
 def public_openapi(app: FastAPI) -> dict[str, Any]:
     if app.openapi_schema is not None:
         return app.openapi_schema
@@ -116,5 +136,6 @@ def public_openapi(app: FastAPI) -> dict[str, Any]:
     )
     _remove_framework_validation_responses(schema)
     fill_error_examples(schema, merge_error_docs(REGISTERED_ERROR_DOCS.values()))
+    document_no_store(schema)
     app.openapi_schema = schema
     return schema
