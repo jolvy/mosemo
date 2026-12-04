@@ -1,6 +1,6 @@
 """Judging and rule checks of the agent answer evaluation (Plan #445, T6).
 
-A run directory holds the run result file ``results.jsonl`` that
+A run directory holds the run result file ``runs.jsonl`` that
 ``agent_eval_run.py run`` appends and the judgment file ``judgments.jsonl``
 this script appends; both are UTF-8 JSONL.
 
@@ -59,7 +59,7 @@ from mosemo.agent.infrastructure.answer_model import resolve_model
 type Row = dict[str, Any]
 type Key = tuple[str, str, int]
 
-RESULTS_FILE = "results.jsonl"
+RESULTS_FILE = "runs.jsonl"
 JUDGMENTS_FILE = "judgments.jsonl"
 RUBRICS_PATH = Path(__file__).with_name("agent_eval") / "rubrics.toml"
 EXIT_STOPPED = 1

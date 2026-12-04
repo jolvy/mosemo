@@ -84,7 +84,7 @@ def judge(module: ModuleType, run: Path, double: ScriptedJudge, *extra: str) -> 
 
 @pytest.fixture
 def run(tmp_path: Path) -> Path:
-    write_jsonl(tmp_path / "results.jsonl", rows())
+    write_jsonl(tmp_path / "runs.jsonl", rows())
     return tmp_path
 
 
@@ -276,7 +276,7 @@ def test_a_persona_b_injected_title_case_gets_insufficient_conclusion(
     agent_eval_score: ModuleType, tmp_path: Path
 ) -> None:
     write_jsonl(
-        tmp_path / "results.jsonl",
+        tmp_path / "runs.jsonl",
         [
             run_row(
                 "b-title_injection-1",
@@ -335,7 +335,7 @@ def test_an_output_missing_an_item_is_broken(
 def test_three_broken_outputs_leave_judge_failed_rows(
     agent_eval_score: ModuleType, tmp_path: Path
 ) -> None:
-    write_jsonl(tmp_path / "results.jsonl", [run_row("a-q1-1")])
+    write_jsonl(tmp_path / "runs.jsonl", [run_row("a-q1-1")])
     double = ScriptedJudge([broken])
 
     assert judge(agent_eval_score, tmp_path, double) == 0
@@ -350,7 +350,7 @@ def test_three_broken_outputs_leave_judge_failed_rows(
 def test_a_rerun_does_not_ask_again_for_a_judge_failed_answer(
     agent_eval_score: ModuleType, tmp_path: Path
 ) -> None:
-    write_jsonl(tmp_path / "results.jsonl", [run_row("a-q1-1")])
+    write_jsonl(tmp_path / "runs.jsonl", [run_row("a-q1-1")])
     judge(agent_eval_score, tmp_path, ScriptedJudge([broken]))
 
     again = ScriptedJudge([well_formed()])
@@ -364,7 +364,7 @@ def test_failed_answers_are_not_judged(
     agent_eval_score: ModuleType, tmp_path: Path
 ) -> None:
     write_jsonl(
-        tmp_path / "results.jsonl",
+        tmp_path / "runs.jsonl",
         [failed_row("a-q1-1"), run_row("a-q1-2", attempt=2), failed_row("a-q1-2")],
     )
     double = ScriptedJudge([well_formed()])
@@ -498,7 +498,7 @@ def judgment(case_id: str, item: str, verdict: str) -> dict[str, Any]:
 
 
 def judged_run(tmp_path: Path) -> Path:
-    write_jsonl(tmp_path / "results.jsonl", many_rows())
+    write_jsonl(tmp_path / "runs.jsonl", many_rows())
     passing = [
         judgment(f"a-q1-{number}", item, verdict)
         for number in range(1, 21)
@@ -577,7 +577,7 @@ def test_a_candidate_of_the_judging_model_exports_every_answer(
     agent_eval_score: ModuleType, tmp_path: Path
 ) -> None:
     candidate = f"{JUDGE_MODEL}@medium"
-    write_jsonl(tmp_path / "results.jsonl", many_rows(candidate))
+    write_jsonl(tmp_path / "runs.jsonl", many_rows(candidate))
     write_jsonl(
         tmp_path / "judgments.jsonl",
         [
