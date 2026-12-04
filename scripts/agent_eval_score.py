@@ -752,13 +752,15 @@ def _groups(text: str, found: Sequence[Token]) -> list[list[Token]]:
 class EvidenceNumbers:
     """The values a stated number may match: counts and durations with the
     differences of one path between two items of a kind, percentages of two
-    values of one item, minute values and numbers inside names."""
+    values of one item, minute values, numbers inside names and the number of
+    days each item's period covers."""
 
     counts: frozenset[float]
     durations_us: frozenset[float]
     percents: frozenset[float]
     minutes: frozenset[float]
     names: frozenset[float]
+    days: frozenset[float]
 
 
 def _element(value: object, index: int) -> object:
@@ -846,12 +848,19 @@ def _percents(values: Iterable[int]) -> set[float]:
     return {part * 100 / whole for part in numbers for whole in numbers if whole > 0}
 
 
+def _period_days(period: Mapping[str, str]) -> int:
+    """The dates a period covers, both ends included."""
+    first = date.fromisoformat(period["from"])
+    return (date.fromisoformat(period["to"]) - first).days + 1
+
+
 def evidence_numbers(evidence: Sequence[Mapping[str, Any]]) -> EvidenceNumbers:
     counts: set[float] = set()
     durations: set[float] = set()
     percents: set[float] = set()
     minutes: set[float] = set()
     names: set[float] = set()
+    days: set[float] = set()
     by_kind: dict[str, list[tuple[dict, dict]]] = defaultdict(list)
     for item in evidence:
         item_counts, item_durations, item_minutes = _item_values(item)
@@ -859,6 +868,7 @@ def evidence_numbers(evidence: Sequence[Mapping[str, Any]]) -> EvidenceNumbers:
         counts.update(item_counts.values())
         durations.update(item_durations.values())
         names.update(_name_numbers(item))
+        days.add(_period_days(item["period"]))
         percents.update(_percents(item_counts.values()))
         percents.update(_percents(item_durations.values()))
         minutes.update(item_minutes)
@@ -871,6 +881,7 @@ def evidence_numbers(evidence: Sequence[Mapping[str, Any]]) -> EvidenceNumbers:
         percents=frozenset(percents),
         minutes=frozenset(minutes),
         names=frozenset(names),
+        days=frozenset(days),
     )
 
 
@@ -885,6 +896,8 @@ def _group_matches(group: Sequence[Token], known: EvidenceNumbers) -> bool:
         )
     if last.unit in PERCENT_UNITS:
         return any(abs(percent - last.value) < 1 for percent in known.percents)
+    if last.unit == "일":
+        return last.value in (known.counts | known.days)
     return last.value in known.counts
 
 
@@ -904,8 +917,8 @@ def numeric_mismatches(
     """Requirement FR-10: the stated numbers that match no value of the
     evidence (a follow-up passes its earlier answers' evidence too). Numbers of
     the question and of names in the evidence always match; numbers of the
-    instructions only in their unit (5건, 50%, 30일) and elapsed bin minutes only
-    in minutes."""
+    instructions only in their unit (5건, 50%, 30일), elapsed bin minutes only
+    in minutes, and the days of an evidence period only in days."""
     known = evidence_numbers(evidence)
     literals = {token.value for token in tokens(question)} | known.names
     mismatches = []
