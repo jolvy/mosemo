@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from mosemo.agent import bootstrap as agent_bootstrap
 from mosemo.analytics import bootstrap as analytics_bootstrap
 from mosemo.analytics.bootstrap import AnalyticsBatchConfig
 from mosemo.identity import bootstrap as identity_bootstrap
@@ -47,6 +48,7 @@ def build_jobs(
     observation_bootstrap.map_tables()
     labeling_bootstrap.map_tables()
     analytics_bootstrap.map_tables()
+    agent_bootstrap.map_tables()
     retention_bootstrap.map_tables()
     register_analytics_handlers(get_event_dispatcher())
     jobs = [
@@ -85,9 +87,11 @@ def build_jobs(
             session_factory,
             accounts=identity_bootstrap.create_account_directory(),
             eraser=retention_bootstrap.create_account_data_eraser(
-                devices=identity_bootstrap.create_device_directory(),
-                observation=observation_bootstrap.create_observation_purger(),
+                observation=observation_bootstrap.create_observation_purger(
+                    devices=identity_bootstrap.create_device_directory()
+                ),
                 labeling=labeling_bootstrap.create_labeling_purger(),
+                agent=agent_bootstrap.create_agent_purger(),
                 analytics=analytics_bootstrap.create_analytics_purger(),
                 labels=labels_bootstrap.create_label_purger(),
             ),

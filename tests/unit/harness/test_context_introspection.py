@@ -37,6 +37,8 @@ COMPOSITE_PK_TABLES = {
     # One row per (account, account timezone date) (ADR 0016, issue #285).
     "analytics_daily_markers",
     "analytics_daily_stats",
+    # The question ID is made by the client and unique per account (Plan #423).
+    "agent_questions",
 }
 NATURAL_PRIMARY_KEYS = {
     ("activity_records", "event_id"),  # 클라이언트가 만든 식별자
@@ -50,6 +52,8 @@ COLUMN_FOREIGN_KEYS = {
     ("activity_timeline_segments", "last_event_id"),
     # AI가 제안한 라벨(`labels`)을 가리키는 역할 참조
     ("activity_label_proposals", "suggested_label_id"),
+    # 질문이 속한 대화(`agent_conversations`), Plan #423 영속성 모델의 이름
+    ("agent_questions", "conversation_id"),
 }
 # ADR 0011: 현재 계정 provider를 받지 않는 공개 엔드포인트(로그인 전 호출).
 PUBLIC_ENDPOINTS = {

@@ -67,8 +67,10 @@ __all__ = [
 ]
 
 
-def create_observation_purger() -> ObservationPurger:
+def create_observation_purger(*, devices: DeviceDirectory) -> ObservationPurger:
+    """The device directory comes from the assembly root."""
     return ObservationPurger(
+        devices=devices,
         segments=TimelineSegmentRepository(),
         records=ActivityRecordRepository(),
         focus_sessions=FocusSessionRepository(),
