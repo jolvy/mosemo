@@ -23,11 +23,11 @@
       "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
     },
     "/openwiki/decisions/active-prds.md": {
-      "pageVersion": "sha256:05bfb80ae831127d975df8240429024f0076894f9e90878af15ad985d0724172",
+      "pageVersion": "sha256:2208cc2b168a0cb3bbf79d67b14abda1c9975176cfe7251623d9f87e662edf6f",
       "completedBy": "claude-code",
-      "completedRunId": "de95b561-f2dd-4693-930c-7b11a42cccfc",
-      "gitHead": "cd1674f48ea6fa5367b03eb019853a5e299b898c",
-      "sourceFingerprint": "sha256:4c8bdc64f4416fee714eca19ac3f65efaf8298aff060bcf0d72550b8181eace8"
+      "completedRunId": "4b139bbf-cf64-4d5a-b1e3-81cbdfbe8bc3",
+      "gitHead": "e0004be2b89ee967679470fbc4fd98a05536bb27",
+      "sourceFingerprint": "sha256:80f4a702a6ae49b8601d4600f35d6db823fa75d8e12e42caee450a3c3882b565"
     },
     "/openwiki/development/engineering-harness.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
@@ -51,11 +51,11 @@
       "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
     },
     "/openwiki/domain/activity-agent.md": {
-      "pageVersion": "sha256:1650300d6d3db6f4c4ff4a7708b614adb1a053367443642dcdfde4f12d4cd8a9",
+      "pageVersion": "sha256:c151eca37b08a92c0a3bcfaaca7ab1c9d6a5419e58923bfc91cc4fcb1915dd4b",
       "completedBy": "claude-code",
-      "completedRunId": "de95b561-f2dd-4693-930c-7b11a42cccfc",
-      "gitHead": "cd1674f48ea6fa5367b03eb019853a5e299b898c",
-      "sourceFingerprint": "sha256:4c8bdc64f4416fee714eca19ac3f65efaf8298aff060bcf0d72550b8181eace8"
+      "completedRunId": "4b139bbf-cf64-4d5a-b1e3-81cbdfbe8bc3",
+      "gitHead": "e0004be2b89ee967679470fbc4fd98a05536bb27",
+      "sourceFingerprint": "sha256:80f4a702a6ae49b8601d4600f35d6db823fa75d8e12e42caee450a3c3882b565"
     },
     "/openwiki/domain/activity-analytics.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",

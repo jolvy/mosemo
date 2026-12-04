@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1650300d6d3db6f4c4ff4a7708b614adb1a053367443642dcdfde4f12d4cd8a9",
+  "pageVersion": "sha256:c151eca37b08a92c0a3bcfaaca7ab1c9d6a5419e58923bfc91cc4fcb1915dd4b",
   "claims": [
     {
       "id": "claim_d59d421553df4570b6e86d5f9fe3b75a",
@@ -122,21 +122,21 @@
     },
     {
       "id": "claim_f298bf190f3343248b5b8f7b8e57c1ce",
-      "statement": "명세는 기본 조회 기간을 오늘을 포함한 최근 30일로, 이탈 직전 문맥 5건 미만이면 결론·조언을 보류하도록 정하고, 그 지침 반영을 답변 평가 요구사항의 실행 전 운영 코드 변경으로 계획한다.",
+      "statement": "명세는 기본 조회 기간을 오늘을 포함한 최근 30일(조회의 기간 종류로 두어 날짜를 조회가 계산)로, 이탈 직전 문맥 5건 미만이면 결론·조언을 보류하도록 정하고, 그 지침 반영·기간 종류 추가·답변 모델 설정을 답변 평가 요구사항의 실행 전 운영 코드 변경 셋으로 계획한다.",
       "evidence": [
         {
-          "resource": "repo://docs/requirements/activity-agent.md#L112-L115",
-          "version": "repo-lines-v1:sha256:59efd0e745b663dbc1dfe723599530163d568f530b35ef88956216c73d4e3d51:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRhOTVmYWYxZDQ0OWNiZTg0NWZkOTg3MmYwZjY0Nzc1ZGY3NTA4ODBlZDY1ZjM2NjYwYmI1MTEzYzY3MjQyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRkYzZjYzNjMDE0ZWQ2ZWM4ZjIzN2U0YjgxYzFlMDJlNmM4ODA2ZWQ4NTU4MGI5MzExY2FiNmExNWYyM2UwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThhZDRlOTlkOGNlMDQxYTRkMTA5OTIyNjQ0NjA3MTA1NTJlMzI3Y2ExNWJkNjVkYzI0YjlkYmFlY2ZkMWQyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTdhYzc3MDE4ZmQwMWI5MGU1Mjc2MzM2ZTljMzhhMzI3MzI5NWIxMTAxNDIyYjNkMjk0YWFmNmUwY2E3OWRmZCJ9"
+          "resource": "repo://docs/requirements/activity-agent.md#L112-L116",
+          "version": "repo-lines-v1:sha256:212656337ebee401611bd33d261f4fc53f17747ede9c385754ee29cf90fddd40:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRhOTVmYWYxZDQ0OWNiZTg0NWZkOTg3MmYwZjY0Nzc1ZGY3NTA4ODBlZDY1ZjM2NjYwYmI1MTEzYzY3MjQyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM2NzIxYmNjYWE4ZmZhNzFmZGM2MzIxZmNiMzdkMmFmMzg5ZjlhMjVkN2E1NDI5ZTAzMDUzODE3MTJhNjFjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThhZDRlOTlkOGNlMDQxYTRkMTA5OTIyNjQ0NjA3MTA1NTJlMzI3Y2ExNWJkNjVkYzI0YjlkYmFlY2ZkMWQyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTdhYzc3MDE4ZmQwMWI5MGU1Mjc2MzM2ZTljMzhhMzI3MzI5NWIxMTAxNDIyYjNkMjk0YWFmNmUwY2E3OWRmZCJ9"
         },
         {
-          "resource": "repo://docs/requirements/agent-answer-evaluation.md#L1-L30",
-          "version": "repo-lines-v1:sha256:d3561ef1196c569e113cb6b3a7285809ff9a08f5d2697023502acffd2bec60a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2ODZmYjdmZGY3MTY0YTc3MGZmNjVkNWE2YmE3ZTk5OTQ4ZDYwMjM5YTA1OTE3MjA5YWM1MWM0NTZjZmNhMTQifQ"
+          "resource": "repo://docs/requirements/agent-answer-evaluation.md#L1-L35",
+          "version": "repo-lines-v1:sha256:5aed2a88a916671225d496e450dbed9f5b0b676c74da51a17f3bfa3821a1f1a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2NDhhZDJkNGEwNGE0OTk4Y2UwYjJhM2U0NWIyNThjZWVkY2RmMWY0YjQ0NDkzM2U4ZjI5ZWU3MjJiNTEzOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzMWNkMzI1NTk1YWIyNjJkYjc3YTk0Y2Q2MDcwYzJkMWQ4OTcyMWQ2OTZjM2E2NTUxNDU5NDViNTUxOTFmODcifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T14:04:33.066Z"
+    "at": "2026-12-04T15:19:03.446Z"
   }
 }
