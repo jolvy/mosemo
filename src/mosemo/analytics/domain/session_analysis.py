@@ -152,7 +152,8 @@ def ranked_distractions(totals: Mapping[LapseTarget, list[int]]) -> list[Distrac
 
 @dataclass(frozen=True, kw_only=True)
 class LapseEvidence:
-    """C6 row for one focus lapse."""
+    """C6 row for one focus lapse; the previous focus piece's context and label
+    serve the period lapse context."""
 
     start: datetime
     end: datetime | None
@@ -161,6 +162,8 @@ class LapseEvidence:
     entry_label_id: str | None
     entry_context: Mapping[str, object] | None
     previous_focus_target: LapseTarget | None
+    previous_focus_context: Mapping[str, object] | None
+    previous_focus_label_id: str | None
     elapsed_us: int
     lapse_us: int
     transitions: int
@@ -340,6 +343,9 @@ class SessionAnalyzer:
         entry = lapse.first.segment
         confirmation = snapshot.confirmation(entry)
         previous = lapse.previous_focus
+        previous_confirmation = (
+            snapshot.confirmation(previous.segment) if previous else None
+        )
         return LapseEvidence(
             start=lapse.first.start,
             end=lapse.end,
@@ -349,6 +355,10 @@ class SessionAnalyzer:
             entry_context=entry.context,
             previous_focus_target=self._resolver.lapse_target(previous.segment)
             if previous
+            else None,
+            previous_focus_context=previous.segment.context if previous else None,
+            previous_focus_label_id=previous_confirmation.label_id
+            if previous_confirmation
             else None,
             elapsed_us=elapsed_us(measured.intervals, lapse.first.start),
             lapse_us=sum(piece.length_us for piece in lapse.pieces),
