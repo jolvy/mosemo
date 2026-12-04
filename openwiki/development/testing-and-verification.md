@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-04T17:30:02.246Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -21,6 +21,8 @@ sources:
     resource: repo://docs/label-engine-eval.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
+  - id: openwiki-source-c90e6ec34bbecdbcdf91f131
+    resource: repo://scripts/agent_eval_run.py
   - id: openwiki-source-1c9ddf72032c2bd4da068cd8
     resource: repo://scripts/check_coverage.py
   - id: openwiki-source-e8577da5ba062a695378f268
@@ -43,11 +45,13 @@ sources:
     resource: repo://tests/support/acceptance.py
   - id: openwiki-source-7963bb1002d4efe2b24fef6a
     resource: repo://tests/unit/harness/test_tests_layout.py
+  - id: openwiki-source-e41df683c50a9472f928a391
+    resource: repo://tests/unit/scripts/test_agent_eval_questions.py
   - id: openwiki-source-3a7152c9aed17d92a34fc06a
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-04T17:30:02.246Z" }
 ---
 
 # 테스트와 검증
@@ -127,6 +131,10 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 - `--decision`을 주면 기준에 정한 primary 엔진마다 batch 1 비교로 판정한다. 판정 순서는 reject(정확도 차 신뢰구간 상한이 `min_accuracy_diff` 미만이거나 p95 지연·정답당 비용이 상한 초과) → adopt(신뢰구간 하한이 `min_accuracy_diff` 이상이고 비용과 p95가 모두 있음) → inconclusive다. 비용이나 p95가 비어 있으면 adopt만 막는다.
 - 결론은 adopt된 엔진 중 신뢰구간 하한이 가장 높은(동률이면 정답당 비용이 낮은) 엔진 이름이다. adopt가 없으면 inconclusive가 하나라도 있을 때 `판단 불가`, 아니면 `A 유지`다. primary가 여러 개면 신뢰 수준을 `1 − 0.05 / primary 수`로 보정한다.
 - 테스트는 `tests/unit/scripts/test_label_eval_score_metrics.py`(지표·비교)와 `test_label_eval_score_decision.py`(판정·CLI)이고 보조 코드는 `tests/support/label_eval_score.py`다.
+
+### 에이전트 답변 평가 질문 세트 검사
+
+[scripts/agent_eval_run.py](../../scripts/agent_eval_run.py)의 `check`는 `scripts/agent_eval/questions.toml`·`rubrics.toml`의 구성만 검사한다. DB와 모델은 쓰지 않으며 어긋나면 `rejected: ...`를 stderr에 내고 종료 코드 2로 끝난다. `tests/unit/scripts/test_agent_eval_questions.py`가 커밋된 파일의 통과와 구성이 깨진 입력의 거절을 검증한다. 자세한 구성은 [활동 에이전트](../domain/activity-agent.md)에 있다.
 
 ### 사용 가이드: `docs/label-engine-eval.md`
 
