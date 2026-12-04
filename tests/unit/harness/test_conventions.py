@@ -439,6 +439,21 @@ ALLOWED_BROAD_EXCEPTS = {
         "        except Exception:\n"
         "            log()\n"
     ),
+    "src/mosemo/agent/application/questions.py": (
+        "class AnswerWriter:\n"
+        "    async def write(self):\n"
+        "        try:\n"
+        "            pass\n"
+        "        except Exception:\n"
+        "            log()\n"
+        "class _QueryWatch:\n"
+        "    def watch(self):\n"
+        "        async def run():\n"
+        "            try:\n"
+        "                pass\n"
+        "            except Exception:\n"
+        "                raise\n"
+    ),
 }
 
 

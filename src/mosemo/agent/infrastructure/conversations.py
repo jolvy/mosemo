@@ -13,6 +13,17 @@ from mosemo.agent.infrastructure.tables import agent_conversations, agent_questi
 
 
 class ConversationRepository:
+    async def find(
+        self, db_session: AsyncSession, *, account_id: UUID, conversation_id: UUID
+    ) -> Conversation | None:
+        """The account's conversation without a lock, for a read-only snapshot."""
+        return await db_session.scalar(
+            select(Conversation).where(
+                agent_conversations.c.account_id == account_id,
+                agent_conversations.c.id == conversation_id,
+            )
+        )
+
     async def find_locked(
         self, db_session: AsyncSession, *, account_id: UUID, conversation_id: UUID
     ) -> Conversation | None:

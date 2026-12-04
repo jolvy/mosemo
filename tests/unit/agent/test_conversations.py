@@ -298,3 +298,12 @@ def test_a_question_without_an_answer_has_none_to_give() -> None:
 def test_a_resend_of_an_unknown_question_is_a_caller_error() -> None:
     with pytest.raises(ValueError, match="no such question"):
         resend(new_conversation(), uuid4(), conversation_id=None)
+
+
+def test_answered_questions_leave_out_the_pending_one() -> None:
+    conversation = new_conversation()
+    first = accept_and_answer(conversation, START)
+    second = accept_and_answer(conversation, START + timedelta(minutes=1))
+    accept(conversation, START + timedelta(minutes=2))
+
+    assert conversation.answered_questions() == [first, second]
