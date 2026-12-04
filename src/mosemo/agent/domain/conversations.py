@@ -38,6 +38,17 @@ class Answer:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class NewQuestion:
+    """A question as the account sends it; `conversation_id` None starts a
+    conversation."""
+
+    account_id: UUID
+    id: UUID
+    conversation_id: UUID | None
+    text: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ConversationSummary:
     """A listed conversation: one with an answered question."""
 
@@ -123,6 +134,10 @@ class Conversation(AggregateRoot):
 
     def is_empty(self) -> bool:
         return not self.questions
+
+    def answered_questions(self) -> list[Question]:
+        """The answered questions in the order they were accepted."""
+        return [question for question in self.questions if not question.is_pending()]
 
     def accept(
         self,

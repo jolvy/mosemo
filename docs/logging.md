@@ -31,7 +31,11 @@ The activity Consumer (`operation="activity_batch_consume"`) adds the Kafka
 message position `topic`, `partition` and `offset` to each skipped, retrying or
 failed batch line so the message can be found again in Kafka. The skipped batch
 replay (`operation="skipped_batch_replay"`) logs `replayed` (records put back)
-and `unread` (records gone before they could be read) on success. Do not put user activity URLs, window or activity
+and `unread` (records gone before they could be read) on success.
+Each accepted agent question logs one line when its answer making ends
+(`operation="agent_answer"`) with its `outcome` and `duration_ms`; a failed
+answer adds a line with the exception class name as `error_code`. Neither
+carries question, answer or title text. Do not put user activity URLs, window or activity
 titles, account or device identifiers, tokens, cookies, authorization data, or
 request and response bodies in log messages or fields. Uvicorn access logging is
 disabled because its raw request target can contain authentication values in URL
