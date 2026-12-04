@@ -15,6 +15,7 @@ class PurgeStep(StrEnum):
     TIMELINE_SEGMENTS = "timeline_segments"
     LABEL_CONFIRMATIONS = "label_confirmations"
     LABEL_PROPOSALS = "label_proposals"
+    LABEL_SUGGESTION_THRESHOLDS = "label_suggestion_thresholds"
     ACTIVITY_RECORDS = "activity_records"
     FOCUS_SESSIONS = "focus_sessions"
     BATCH_RECEIPTS = "batch_receipts"

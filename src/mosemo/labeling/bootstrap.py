@@ -27,6 +27,7 @@ from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
 from mosemo.labeling.infrastructure.suggestions import JevLabelSuggester
 from mosemo.labeling.infrastructure.tables import map_tables
+from mosemo.labeling.infrastructure.thresholds import ThresholdRepository
 from mosemo.labeling.presentation.error_docs import ERROR_DOCS
 from mosemo.labeling.presentation.router import create_router
 from mosemo.labels.public import LabelCatalog
@@ -56,7 +57,9 @@ def create_label_confirmation_directory() -> LabelConfirmationDirectory:
 
 def create_labeling_purger() -> LabelingPurger:
     return LabelingPurger(
-        confirmations=ConfirmationRepository(), proposals=ProposalRepository()
+        confirmations=ConfirmationRepository(),
+        proposals=ProposalRepository(),
+        thresholds=ThresholdRepository(),
     )
 
 

@@ -130,7 +130,9 @@ def test_account_user_uses_given_labels_without_account_or_label_rows(
 # only when both agree.
 # Updated in #456 for the confirmations' `activity` and `place`: without those
 # two keys the hash still equals 55ce4767… computed at 1103a5c.
-HEAVY_SHA256 = "49791bc658b942f78d193065d2ad162e1f8edb7c8fd62b35eb08906f9f8aaea2"
+# Updated in #457 for the proposals' `strength`, `threshold` and `basis`: without
+# those three keys the hash still equals 49791bc6… computed at 6e23e3a.
+HEAVY_SHA256 = "18a01d80475e06c9e54eb20670135c05827fa399b21501cf70db67c3ac6f4c0e"
 
 
 def test_heavy_default_output_is_unchanged(seed_load: ModuleType) -> None:

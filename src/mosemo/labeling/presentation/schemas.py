@@ -123,6 +123,12 @@ class ReadyLabelProposalResponse(ApiResponseModel):
         description="AI가 제안한 활성 라벨 또는 미분류입니다."
     )
     suggested_at: PublicTimestamp = Field(description="제안 생성 시각입니다.")
+    strength: Literal["strong", "weak"] | None = Field(
+        description=(
+            "라벨 제안의 강도입니다. 일반 제안은 strong, 약한 제안은 weak이고 "
+            "미분류 제안이면 null입니다."
+        )
+    )
 
 
 ActivityLabelProposalResponse = Annotated[

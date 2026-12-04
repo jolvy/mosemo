@@ -30,6 +30,7 @@ ACCOUNT_PURGE_REVISION = "f8a9b0c1d2e3"
 AGENT_REVISION = "a9b0c1d2e3f4"
 CONFIDENCE_REVISION = "b0c1d2e3f4a5"
 CONFIRMATION_ACTIVITY_REVISION = "c1d2e3f4a5b6"
+THRESHOLD_REVISION = "d2e3f4a5b6c7"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -260,9 +261,7 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [
-        CONFIRMATION_ACTIVITY_REVISION
-    ]
+    assert ScriptDirectory.from_config(config).get_heads() == [THRESHOLD_REVISION]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -1460,3 +1459,183 @@ def test_confirmation_activity_migration_adds_columns_and_index_and_drops_them(
         "ON public.activity_label_confirmations "
         "USING btree (account_id, place, updated_at DESC)"
     )
+
+
+async def insert_ready_proposals(database_url: str) -> dict[str, UUID]:
+    """One ready proposal with a label and one unclassified, in a new account."""
+    ids = {
+        "account_id": uuid4(),
+        "device_id": uuid4(),
+        "label_id": uuid4(),
+        "labeled_event": uuid4(),
+        "unclassified_event": uuid4(),
+        "labeled": uuid4(),
+        "unclassified": uuid4(),
+    }
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            for statement in (
+                (
+                    "INSERT INTO accounts (id, provider, provider_subject) "
+                    "VALUES (:account_id, 'KAKAO', :subject)"
+                ),
+                (
+                    "INSERT INTO devices (id, account_id, idempotency_key) "
+                    "VALUES (:device_id, :account_id, :device_id)"
+                ),
+                (
+                    "INSERT INTO labels (id, account_id, display_name) "
+                    "VALUES (:label_id, :account_id, 'migration')"
+                ),
+                (
+                    "INSERT INTO activity_records (event_id, device_id, sequence, "
+                    "record_type, observed_at, timezone_id, utc_offset_minutes, "
+                    "payload) VALUES (:labeled_event, :device_id, 1, "
+                    "'activity_observation', '2026-11-01T00:00:00Z', 'UTC', 0, '{}'), "
+                    "(:unclassified_event, :device_id, 2, 'activity_observation', "
+                    "'2026-11-01T00:01:00Z', 'UTC', 0, '{}')"
+                ),
+                (
+                    "INSERT INTO activity_label_proposals (id, account_id, "
+                    "first_event_id, segment_version, status, suggested_label_id, "
+                    "attempt_count, suggested_at) VALUES "
+                    "(:labeled, :account_id, :labeled_event, 'v', 'ready', "
+                    ":label_id, 1, '2026-11-01T00:05:00Z'), "
+                    "(:unclassified, :account_id, :unclassified_event, 'v', "
+                    "'ready', NULL, 1, '2026-11-01T00:05:00Z')"
+                ),
+            ):
+                await connection.execute(
+                    text(statement), {**ids, "subject": f"migration-{uuid4()}"}
+                )
+    finally:
+        await engine.dispose()
+    return ids
+
+
+async def proposal_personalization_values(
+    database_url: str, ids: dict[str, UUID]
+) -> dict[UUID, tuple[Any, ...]]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            rows = (
+                await connection.execute(
+                    text(
+                        "SELECT id, strength, threshold, basis "
+                        "FROM activity_label_proposals WHERE account_id = :account_id"
+                    ),
+                    ids,
+                )
+            ).all()
+    finally:
+        await engine.dispose()
+    return {row.id: tuple(row)[1:] for row in rows}
+
+
+async def threshold_schema(database_url: str) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            columns = (
+                await connection.execute(
+                    text(
+                        "SELECT table_name, column_name, data_type, "
+                        "character_maximum_length, is_nullable "
+                        "FROM information_schema.columns WHERE "
+                        "(table_name = 'activity_label_proposals' AND column_name "
+                        "IN ('threshold', 'strength', 'basis')) "
+                        "OR table_name = 'label_suggestion_thresholds' "
+                        "ORDER BY table_name, column_name"
+                    )
+                )
+            ).all()
+            checks = (
+                await connection.execute(
+                    text(
+                        "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint "
+                        "WHERE conname IN ("
+                        "'activity_label_proposals_strength_check', "
+                        "'label_suggestion_thresholds_value_check', "
+                        "'label_suggestion_thresholds_account_id_fkey') "
+                        "ORDER BY conname"
+                    )
+                )
+            ).all()
+    finally:
+        await engine.dispose()
+    return {
+        "columns": [tuple(row) for row in columns],
+        "checks": [tuple(row) for row in checks],
+    }
+
+
+def test_threshold_migration_marks_labeled_ready_proposals_strong_and_drops_back(
+    integration_database_url: str,
+) -> None:
+    """AC-2015: ready rows with a label become strong; unclassified stays NULL."""
+    config = alembic_config(integration_database_url)
+    command.downgrade(config, CONFIRMATION_ACTIVITY_REVISION)
+    try:
+        downgraded = asyncio.run(threshold_schema(integration_database_url))
+        ids = asyncio.run(insert_ready_proposals(integration_database_url))
+        command.upgrade(config, THRESHOLD_REVISION)
+        upgraded = asyncio.run(threshold_schema(integration_database_url))
+        values = asyncio.run(
+            proposal_personalization_values(integration_database_url, ids)
+        )
+        asyncio.run(delete_accounts_by_id(integration_database_url, ids["account_id"]))
+    finally:
+        command.upgrade(config, "head")
+
+    assert downgraded == {"columns": [], "checks": []}
+    assert values == {
+        ids["labeled"]: ("strong", None, None),
+        ids["unclassified"]: (None, None, None),
+    }
+    assert upgraded["columns"] == [
+        ("activity_label_proposals", "basis", "character varying", 16, "YES"),
+        ("activity_label_proposals", "strength", "character varying", 8, "YES"),
+        ("activity_label_proposals", "threshold", "double precision", None, "YES"),
+        ("label_suggestion_thresholds", "account_id", "uuid", None, "NO"),
+        (
+            "label_suggestion_thresholds",
+            "created_at",
+            "timestamp with time zone",
+            None,
+            "NO",
+        ),
+        (
+            "label_suggestion_thresholds",
+            "evaluated_at",
+            "timestamp with time zone",
+            None,
+            "NO",
+        ),
+        (
+            "label_suggestion_thresholds",
+            "updated_at",
+            "timestamp with time zone",
+            None,
+            "NO",
+        ),
+        ("label_suggestion_thresholds", "value", "double precision", None, "NO"),
+    ]
+    assert upgraded["checks"] == [
+        (
+            "activity_label_proposals_strength_check",
+            "CHECK (((strength IS NULL) OR (suggested_label_id IS NOT NULL)))",
+        ),
+        (
+            "label_suggestion_thresholds_account_id_fkey",
+            "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE",
+        ),
+        (
+            "label_suggestion_thresholds_value_check",
+            (
+                "CHECK (((value >= (0.50)::double precision) "
+                "AND (value <= (0.99)::double precision)))"
+            ),
+        ),
+    ]

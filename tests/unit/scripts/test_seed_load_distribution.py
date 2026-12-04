@@ -256,6 +256,9 @@ RESULT_COLUMNS = (
     "latency_ms",
     "input_tokens",
     "output_tokens",
+    "threshold",
+    "strength",
+    "basis",
     "suggested_at",
 )
 
@@ -268,6 +271,9 @@ def _assert_ready(row: dict[str, Any], *, examples: list[str]) -> None:
     assert 800 <= row["latency_ms"] <= 3000
     assert 1500 <= row["input_tokens"] <= 3000
     assert 20 <= row["output_tokens"] <= 60
+    # A suggested label is strong without a recorded threshold or basis.
+    assert row["strength"] == (None if row["suggested_label_id"] is None else "strong")
+    assert (row["threshold"], row["basis"]) == (None, None)
     assert row["suggested_at"] == row["created_at"] == row["updated_at"]
 
 
