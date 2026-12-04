@@ -238,3 +238,33 @@ def test_lapse_context_items_count_as_lapses(
     )
 
     assert found == expected
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("이번 주 5일 동안 이탈이 31건 있었습니다.", []),
+        ("이번 주 6일 동안 이탈이 31건 있었습니다.", ["6일"]),
+    ],
+)
+def test_a_period_length_in_days_matches_the_evidence_period(
+    agent_eval_score: ModuleType, answer: str, expected: list[str]
+) -> None:
+    assert mismatches(agent_eval_score, answer) == expected
+
+
+def test_a_period_length_is_no_count(agent_eval_score: ModuleType) -> None:
+    two_weeks = EvidencePeriod(first=date(2026, 11, 14), last=date(2026, 11, 27))
+    evidence = [usage(18_000_000_000, period=two_weeks)]
+
+    found = [
+        agent_eval_score.numeric_mismatches(
+            answer, question="뭘 썼어?", evidence=evidence
+        )
+        for answer in (
+            "최근 14일 동안 VS Code를 썼습니다.",
+            "VS Code를 14번 열었습니다.",
+        )
+    ]
+
+    assert found == [[], ["14번"]]
