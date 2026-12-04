@@ -614,6 +614,23 @@ def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
         "targetTransitions": "#/components/schemas/TargetTransitionsEvidenceResponse",
     }
     assert len(evidence["oneOf"]) == 4
+    for method, path in agent:
+        responses = paths[path][method]["responses"]
+        assert {"401", "404", "405", "500"} <= set(responses), (method, path)
+        for code, response in responses.items():
+            assert response["headers"]["Cache-Control"]["schema"]["const"] == (
+                "no-store"
+            ), (method, path, code)
+    assert (
+        "WWW-Authenticate"
+        in paths["/api/v1/agent/conversations"]["get"]["responses"]["401"]["headers"]
+    )
+    assert (
+        "Allow"
+        in paths["/api/v1/agent/conversations"]["get"]["responses"]["405"]["headers"]
+    )
+    other = paths["/api/v1/labels"]["get"]["responses"]["401"]["headers"]
+    assert "Cache-Control" not in other
     request = schemas["QuestionRequest"]
     assert request["required"] == ["id", "conversationId", "text"]
     assert request["properties"]["text"]["maxLength"] == 2_000

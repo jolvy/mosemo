@@ -376,3 +376,57 @@ def test_controlled_exceptions_are_not_logged_as_unexpected(caplog) -> None:
         for record in caplog.records
         if record.name == "mosemo.entrypoints.api.exception_handlers"
     ]
+
+
+def _agent_app() -> FastAPI:
+    app = FastAPI()
+    register_exception_handlers(app)
+
+    @app.get("/api/v1/agent/conversations/{conversation_id}")
+    def conversation(conversation_id: int) -> None:
+        raise ApiException(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN)
+
+    @app.get("/api/v1/agent/busy")
+    def busy() -> None:
+        raise ApiException(ObservationErrorCode.ACTIVITY_TIMELINE_BUSY)
+
+    @app.get("/api/v1/agent/broken")
+    def broken() -> None:
+        raise RuntimeError("boom")
+
+    @app.get("/api/v1/other")
+    def other() -> None:
+        raise ApiException(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN)
+
+    return app
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "status", "headers"),
+    [
+        ("GET", "/api/v1/agent/conversations/1", 401, {"www-authenticate": "Bearer"}),
+        ("GET", "/api/v1/agent/busy", 503, {"retry-after": "1"}),
+        ("GET", "/api/v1/agent/conversations/x", 422, {}),
+        ("GET", "/api/v1/agent/missing", 404, {}),
+        ("GET", "/api/v1/agent", 404, {}),
+        ("POST", "/api/v1/agent/busy", 405, {"allow": "GET"}),
+        ("GET", "/api/v1/agent/broken", 500, {}),
+    ],
+)
+def test_agent_error_responses_are_not_stored_and_keep_their_headers(
+    method: str, path: str, status: int, headers: dict[str, str]
+) -> None:
+    with TestClient(_agent_app(), raise_server_exceptions=False) as client:
+        response = client.request(method, path)
+
+    assert response.status_code == status
+    assert response.headers["cache-control"] == "no-store"
+    assert {name: response.headers[name] for name in headers} == headers
+
+
+def test_other_error_responses_get_no_cache_policy() -> None:
+    with TestClient(_agent_app()) as client:
+        response = client.get("/api/v1/other")
+
+    assert response.status_code == 401
+    assert "cache-control" not in response.headers
