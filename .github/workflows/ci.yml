@@ -204,7 +204,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      # BATCH_*, ports, LABEL_MODEL and AGENT_MODEL are decided by the test for its processes.
+      # BATCH_*, ports, TYPESAFE_API_KEY and AGENT_MODEL are decided by the test for its processes.
       - name: E2E tests
         env:
           MOSEMO_ENV: test

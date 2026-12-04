@@ -1504,6 +1504,7 @@ class FixedSuggester:
             prompt_version="v1",
             input_tokens=10,
             output_tokens=2,
+            confidence=0.83,
         )
 
 
@@ -1522,6 +1523,7 @@ class RecoveringSuggester:
             prompt_version="v1",
             input_tokens=None,
             output_tokens=None,
+            confidence=0.6,
         )
 
 

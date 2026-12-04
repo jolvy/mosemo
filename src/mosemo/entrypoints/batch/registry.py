@@ -39,7 +39,7 @@ def register_analytics_handlers(dispatcher: EventDispatcher) -> None:
 def build_jobs(
     session_factory: async_sessionmaker[AsyncSession],
     *,
-    label_model: str,
+    typesafe_api_key: str,
     analytics: AnalyticsBatchConfig,
 ) -> list[BatchJob]:
     # Every context that owns tables maps them before a job touches the database.
@@ -54,7 +54,7 @@ def build_jobs(
     jobs = [
         labeling_bootstrap.create_label_proposal_job(
             session_factory,
-            model=label_model,
+            typesafe_api_key=typesafe_api_key,
             labeling=labeling_bootstrap.Labeling(
                 accounts=identity_bootstrap.create_account_directory(),
                 labels=labels_bootstrap.create_label_catalog(),

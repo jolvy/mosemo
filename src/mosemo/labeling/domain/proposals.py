@@ -33,6 +33,7 @@ class ProposalCompletion:
     latency_ms: int
     input_tokens: int | None
     output_tokens: int | None
+    confidence: float
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
@@ -56,6 +57,7 @@ class ActivityLabelProposal(AggregateRoot):
     latency_ms: int | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    confidence: float | None = None
     suggested_at: datetime | None = None
     created_at: datetime = field(init=False)
     updated_at: datetime = field(init=False)
@@ -144,6 +146,7 @@ class ActivityLabelProposal(AggregateRoot):
         self.latency_ms = completion.latency_ms
         self.input_tokens = completion.input_tokens
         self.output_tokens = completion.output_tokens
+        self.confidence = completion.confidence
         self.suggested_at = now
         self._clear_lease()
         return True

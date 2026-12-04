@@ -42,7 +42,7 @@ async def run(args: argparse.Namespace) -> int:
     try:
         jobs = build_jobs(
             session_factory,
-            label_model=config.label_model,
+            typesafe_api_key=config.typesafe_api_key.get_secret_value(),
             analytics=config.analytics(),
         )
         if args.command == "serve":

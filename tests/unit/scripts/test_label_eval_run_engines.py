@@ -356,11 +356,10 @@ def test_a_engines_record_a_timeout_row(
 
     model = FunctionModel(slow)
     if engine_name == "a":
-        # The operational adapter's own 30-second timeout, shortened.
+        # The copied adapter's own 30-second timeout, shortened.
         real_timeout = asyncio.timeout
         monkeypatch.setattr(
-            "mosemo.labeling.infrastructure.suggestions.asyncio.timeout",
-            lambda _seconds: real_timeout(0.05),
+            label_eval_run.asyncio, "timeout", lambda _seconds: real_timeout(0.05)
         )
         engine = label_eval_run.SingleEngine(model, max_attempts=9)
     else:

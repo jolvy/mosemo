@@ -170,6 +170,7 @@ def test_completion_records_result_and_releases_current_lease() -> None:
         latency_ms=123,
         input_tokens=45,
         output_tokens=6,
+        confidence=0.83,
     )
 
     assert proposal.complete_attempt(token=token, completion=completion, now=NOW)
@@ -183,6 +184,7 @@ def test_completion_records_result_and_releases_current_lease() -> None:
     assert proposal.latency_ms == 123
     assert proposal.input_tokens == 45
     assert proposal.output_tokens == 6
+    assert proposal.confidence == 0.83
     assert proposal.suggested_at == NOW
     assert proposal.lease_token is None
     assert proposal.lease_expires_at is None
@@ -205,6 +207,7 @@ def test_stale_attempt_cannot_finish_after_a_new_lease_was_claimed() -> None:
         latency_ms=1,
         input_tokens=None,
         output_tokens=None,
+        confidence=0.5,
     )
 
     assert not proposal.complete_attempt(token=uuid4(), completion=completion, now=NOW)

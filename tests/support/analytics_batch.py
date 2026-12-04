@@ -510,7 +510,7 @@ class BatchProcess:
         }
         environment.update(
             MOSEMO_ENV="test",
-            LABEL_MODEL="openai:fake-model",
+            TYPESAFE_API_KEY="fake-typesafe-api-key",
             DB_DATABASE=str(self.url.database),
             DB_USER=str(self.url.username),
             DB_PASSWORD=str(self.url.password),

@@ -28,9 +28,9 @@ KAKAO_REDIRECT_URI=http://localhost:8000/api/v1/auth/kakao/callback
 AUTH_JWT_SECRET_KEY=test-jwt-secret-key-that-is-at-least-32-bytes
 AUTH_MACOS_CALLBACK_URI=io.mosemo.app:/auth/callback
 PGSSLMODE=disable
-LABEL_MODEL=google:gemini-3.1-flash-lite
 AGENT_MODEL=openai:fake-model
 GOOGLE_API_KEY=test-google-api-key
+TYPESAFE_API_KEY=test-typesafe-api-key
 ENV
 
 docker buildx build --platform linux/amd64 --load -t "$image" .
