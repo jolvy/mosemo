@@ -1,9 +1,15 @@
-"""Values exchanged with the AI label suggester (`application/ports.py`)."""
+"""Values exchanged with the AI label suggester (`application/ports.py`) and
+the choice of the confirmations shown to it as examples."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-PROMPT_VERSION = "v2"
+from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
+
+PROMPT_VERSION = "v3"
+MAX_RELATED_EXAMPLES = 6
+MAX_RECENT_EXAMPLES = 2
 
 
 @dataclass(frozen=True)
@@ -13,17 +19,53 @@ class LabelCandidate:
 
 
 @dataclass(frozen=True)
+class PrecedingActivity:
+    """An activity observed right before another; `None` is a missing value."""
+
+    app: str | None
+    title: str | None
+
+
+@dataclass(frozen=True)
 class ConfirmedExample:
     confirmation_id: UUID
     activity: str
     label_id: UUID | None
+    preceding_activities: tuple[PrecedingActivity, ...] = ()
+
+
+@dataclass(frozen=True)
+class LabelCount:
+    """How many past decisions chose `label_id`; `None` is unclassified."""
+
+    label_id: UUID | None
+    count: int
 
 
 @dataclass(frozen=True)
 class SuggestionInput:
+    """The `v3` input.
+
+    The app or site was seen before when `same_app_or_site_label_counts` is
+    not empty (R5); only then are the counts and related examples used.
+    """
+
     activity: str
     labels: tuple[LabelCandidate, ...]
-    examples: tuple[ConfirmedExample, ...]
+    same_activity_label_counts: tuple[LabelCount, ...] = ()
+    same_app_or_site_label_counts: tuple[LabelCount, ...] = ()
+    related_examples: tuple[ConfirmedExample, ...] = ()
+    recent_examples: tuple[ConfirmedExample, ...] = ()
+    preceding_activities: tuple[PrecedingActivity, ...] = ()
+
+    @property
+    def seen_app_or_site(self) -> bool:
+        return bool(self.same_app_or_site_label_counts)
+
+    @property
+    def examples(self) -> tuple[ConfirmedExample, ...]:
+        """Every example in the input, related ones first."""
+        return self.related_examples + self.recent_examples
 
 
 @dataclass(frozen=True)
@@ -37,3 +79,66 @@ class SuggestionResult:
     input_tokens: int | None
     output_tokens: int | None
     confidence: float
+
+
+@dataclass(frozen=True)
+class ExampleChoice:
+    """The confirmations chosen for one input, each list most recent first."""
+
+    same_activity_label_counts: tuple[LabelCount, ...]
+    same_app_or_site_label_counts: tuple[LabelCount, ...]
+    related: tuple[ActivityLabelConfirmation, ...]
+    recent: tuple[ActivityLabelConfirmation, ...]
+
+
+def label_counts(
+    confirmations: Sequence[ActivityLabelConfirmation],
+) -> tuple[LabelCount, ...]:
+    """Counts per choice, most first; on a tie the choice whose oldest
+    confirmation is older comes first. `confirmations` are most recent first."""
+    counts: dict[UUID | None, int] = {}
+    for confirmation in reversed(confirmations):
+        counts[confirmation.label_id] = counts.get(confirmation.label_id, 0) + 1
+    ordered = sorted(counts.items(), key=lambda item: -item[1])
+    return tuple(LabelCount(label_id, count) for label_id, count in ordered)
+
+
+def choose_examples(
+    *,
+    activity: str,
+    same_activity: Sequence[ActivityLabelConfirmation],
+    same_app_or_site: Sequence[ActivityLabelConfirmation],
+    recent: Sequence[ActivityLabelConfirmation],
+) -> ExampleChoice:
+    """Related (R7) and recent (R9) examples from valid confirmations.
+
+    Each sequence holds the valid confirmations of one range, most recent
+    first. Related examples and counts are chosen only when the app or site
+    was seen before (R5).
+    """
+    related: list[ActivityLabelConfirmation] = []
+    if same_app_or_site:
+        choices: set[UUID | None] = set()
+        for confirmation in same_activity:
+            if confirmation.label_id not in choices:
+                choices.add(confirmation.label_id)
+                related.append(confirmation)
+        activities = {activity}
+        for confirmation in same_app_or_site:
+            if confirmation.activity not in activities:
+                activities.add(confirmation.activity)
+                related.append(confirmation)
+        related = related[:MAX_RELATED_EXAMPLES]
+    related_ids = {confirmation.id for confirmation in related}
+    return ExampleChoice(
+        same_activity_label_counts=(
+            label_counts(same_activity) if same_app_or_site else ()
+        ),
+        same_app_or_site_label_counts=label_counts(same_app_or_site),
+        related=tuple(related),
+        recent=tuple(
+            confirmation
+            for confirmation in recent
+            if confirmation.id not in related_ids
+        )[:MAX_RECENT_EXAMPLES],
+    )

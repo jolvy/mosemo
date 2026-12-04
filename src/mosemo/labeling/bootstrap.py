@@ -13,9 +13,9 @@ from mosemo.labeling.application.confirmations import (
 )
 from mosemo.labeling.application.ports import LabelSuggester
 from mosemo.labeling.application.proposals import (
+    ConfirmedExampleSelector,
     ProposalAttempts,
     ProposeLabel,
-    RecentConfirmedExampleRetriever,
     ScanLabelProposals,
     SuggestionInputs,
     SweepLabelProposals,
@@ -129,7 +129,7 @@ class Labeling:
             ),
             inputs=SuggestionInputs(
                 labels=self._labels,
-                examples=RecentConfirmedExampleRetriever(
+                examples=ConfirmedExampleSelector(
                     confirmations=confirmations, timeline=self._timeline
                 ),
             ),

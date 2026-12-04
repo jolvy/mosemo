@@ -23,8 +23,9 @@ from mosemo.identity.domain.devices import Device
 from mosemo.identity.infrastructure.tables import accounts
 from mosemo.labeling.application.ports import LabelSuggester
 from mosemo.labeling.application.proposals import (
+    ConfirmedExampleSelector,
     NoProposalWorkError,
-    RecentConfirmedExampleRetriever,
+    ProposalClaim,
 )
 from mosemo.labeling.bootstrap import Labeling, LabelProposals
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
@@ -33,7 +34,7 @@ from mosemo.labeling.domain.proposals import (
     ActivityLabelProposalStatus,
 )
 from mosemo.labeling.domain.suggestions import (
-    ConfirmedExample,
+    LabelCandidate,
     SuggestionInput,
     SuggestionResult,
 )
@@ -2314,7 +2315,6 @@ async def test_proposal_examples_skip_stale_and_archived_confirmations(
         httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI
     ],
     identity_config: IdentityConfig,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client, session_factory, _ = label_api_client
     async with session_factory() as session:
@@ -2413,7 +2413,6 @@ async def test_proposal_examples_skip_stale_and_archived_confirmations(
             assert label is not None
             label.archived_at = ARCHIVED_AT
 
-        monkeypatch.setattr(RecentConfirmedExampleRetriever, "PAGE_SIZE", 2)
         suggester = FixedSuggester(active_label_id)
         processor = ProposalProcessor(
             session_factory,
@@ -2442,7 +2441,6 @@ async def test_proposal_examples_skip_confirmations_whose_segment_is_gone(
         httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI
     ],
     identity_config: IdentityConfig,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client, session_factory, _ = label_api_client
     async with session_factory() as session:
@@ -2501,7 +2499,6 @@ async def test_proposal_examples_skip_confirmations_whose_segment_is_gone(
                 {"id": examples[1][1]},
             )
 
-        monkeypatch.setattr(RecentConfirmedExampleRetriever, "PAGE_SIZE", 2)
         suggester = FixedSuggester(label_id)
         processor = ProposalProcessor(
             session_factory,
@@ -2668,31 +2665,23 @@ async def test_confirmation_and_activity_collection_continue_during_example_look
 
         lookup_started = asyncio.Event()
         release_lookup = asyncio.Event()
-        original_find = RecentConfirmedExampleRetriever.find
+        original_select = ConfirmedExampleSelector.select
 
         async def pause_example_lookup(
-            retriever: RecentConfirmedExampleRetriever,
+            selector: ConfirmedExampleSelector,
             db_session: AsyncSession,
             *,
-            account_id: UUID,
-            exclude_first_event_id: UUID,
-            active_label_ids: set[UUID],
+            claim: ProposalClaim,
+            labels: tuple[LabelCandidate, ...],
             now: datetime,
-        ) -> list[ConfirmedExample]:
+        ) -> SuggestionInput:
             lookup_started.set()
             await release_lookup.wait()
-            return await original_find(
-                retriever,
-                db_session,
-                account_id=account_id,
-                exclude_first_event_id=exclude_first_event_id,
-                active_label_ids=active_label_ids,
-                now=now,
+            return await original_select(
+                selector, db_session, claim=claim, labels=labels, now=now
             )
 
-        monkeypatch.setattr(
-            RecentConfirmedExampleRetriever, "find", pause_example_lookup
-        )
+        monkeypatch.setattr(ConfirmedExampleSelector, "select", pause_example_lookup)
         processor = ProposalProcessor(
             session_factory,
             suggester=FixedSuggester(label_id),

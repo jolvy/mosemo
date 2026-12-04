@@ -128,7 +128,9 @@ def test_account_user_uses_given_labels_without_account_or_label_rows(
 # projection and batch code: if a legitimate src change moves it, compute it with
 # this same serialization at the base commit and after the change, and update it
 # only when both agree.
-HEAVY_SHA256 = "55ce4767e3c2f0e8e7d46fdde1758c7ed8d1845de80e97004bcb65f450ed55b0"
+# Updated in #456 for the confirmations' `activity` and `place`: without those
+# two keys the hash still equals 55ce4767… computed at 1103a5c.
+HEAVY_SHA256 = "49791bc658b942f78d193065d2ad162e1f8edb7c8fd62b35eb08906f9f8aaea2"
 
 
 def test_heavy_default_output_is_unchanged(seed_load: ModuleType) -> None:
