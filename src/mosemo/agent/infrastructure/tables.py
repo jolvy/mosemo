@@ -15,8 +15,10 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import relationship
 
 from mosemo.agent.domain.answer_records import AnswerOutcome, AnswerRecord
+from mosemo.agent.domain.conversations import Conversation, Question, QuestionStatus
 from mosemo.platform.database.persistence import ORM_METADATA, mapper_registry
 
 
@@ -63,11 +65,24 @@ agent_questions = Table(
     # question deleted before the one it points from must not fail a batch.
     Column("previous_question_id", Uuid, nullable=True),
     Column("text", Text, nullable=False),
-    Column("status", String(16), nullable=False),
+    Column(
+        "status",
+        # Unknown strings reach the `answer` CHECK, which rejects them.
+        Enum(
+            QuestionStatus,
+            values_callable=lambda members: [member.value for member in members],
+            native_enum=False,
+            create_constraint=False,
+            validate_strings=False,
+            length=16,
+        ),
+        nullable=False,
+    ),
     Column("accepted_at", DateTime(timezone=True), nullable=False),
     Column("answer_text", Text, nullable=True),
     Column("insufficient_evidence", Boolean, nullable=True),
-    Column("evidence", JSONB, nullable=True),
+    # None is SQL NULL, not JSON null, so a pending row meets the CHECK.
+    Column("evidence", JSONB(none_as_null=True), nullable=True),
     Column("answered_at", DateTime(timezone=True), nullable=True),
     PrimaryKeyConstraint("account_id", "id"),
     CheckConstraint(
@@ -130,5 +145,23 @@ agent_answer_records = Table(
 
 def map_tables() -> None:
     """Map the agent entities to their tables once per process."""
-    if AnswerRecord not in {mapper.class_ for mapper in mapper_registry.mappers}:
+    mapped = {mapper.class_ for mapper in mapper_registry.mappers}
+    if AnswerRecord not in mapped:
         mapper_registry.map_imperatively(AnswerRecord, agent_answer_records)
+    if Question not in mapped:
+        mapper_registry.map_imperatively(Question, agent_questions)
+    if Conversation not in mapped:
+        # The aggregate loads and saves its questions as a whole (ADR 0013).
+        mapper_registry.map_imperatively(
+            Conversation,
+            agent_conversations,
+            properties={
+                "questions": relationship(
+                    Question,
+                    order_by=agent_questions.c.accepted_at,
+                    cascade="all, delete-orphan",
+                    passive_deletes=True,
+                    lazy="selectin",
+                )
+            },
+        )
