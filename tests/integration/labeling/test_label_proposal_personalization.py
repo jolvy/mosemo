@@ -1,6 +1,7 @@
 """The proposal flow with the suggester port double: input examples and the
-stored probability of the answer (#455), and the confirmations' activity
-context, app or site and preceding activities in the `v3` input (#456)."""
+stored probability of the answer (#455), the confirmations' activity
+context, app or site and preceding activities in the `v3` input (#456), and
+the account threshold, strength, copied selections and basis (#457)."""
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -9,7 +10,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import select, update
+from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from mosemo.identity.bootstrap import create_account_directory, create_device_directory
@@ -23,7 +24,10 @@ from mosemo.labeling.infrastructure.suggestions import JevLabelSuggester
 from mosemo.labeling.infrastructure.tables import (
     activity_label_confirmations,
     activity_label_proposals,
+    label_suggestion_thresholds,
 )
+from mosemo.labeling.infrastructure.thresholds import ReviewedSuggestionQuery
+from mosemo.labeling.presentation.mappers import LabelStateMapper
 from mosemo.labels.bootstrap import create_label_catalog
 from mosemo.labels.domain.labels import default_labels
 from mosemo.labels.infrastructure.labels import LabelRepository
@@ -42,7 +46,7 @@ T = datetime(2026, 9, 14, tzinfo=UTC)
 
 
 class RecordingSuggester:
-    def __init__(self, label_id: UUID, confidence: float) -> None:
+    def __init__(self, label_id: UUID | None, confidence: float) -> None:
         self.label_id = label_id
         self.confidence = confidence
         self.inputs: list[SuggestionInput] = []
@@ -331,6 +335,54 @@ class PersonalAccount:
         (request,) = suggester.inputs
         return request
 
+    async def propose_with(
+        self,
+        first_event_id: UUID,
+        suggester: RecordingSuggester,
+        *,
+        now: datetime = LATER,
+    ) -> None:
+        processor = ProposalProcessor(
+            self.session_factory,
+            suggester=suggester,
+            clock=FakeClock(now),
+            labels=create_label_catalog(),
+            timeline=create_observation_timeline(),
+        )
+        assert await processor.process_candidate(self.id, first_event_id)
+
+    async def proposals(self) -> dict[UUID, Any]:
+        """The account's proposal rows by first event ID."""
+        async with self.session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(activity_label_proposals).where(
+                        activity_label_proposals.c.account_id == self.id
+                    )
+                )
+            ).all()
+        return {row.first_event_id: row for row in rows}
+
+    async def threshold(self) -> Any:
+        async with self.session_factory() as session:
+            return (
+                await session.execute(
+                    select(label_suggestion_thresholds).where(
+                        label_suggestion_thresholds.c.account_id == self.id
+                    )
+                )
+            ).one_or_none()
+
+    async def proposal_json(self, first_event_id: UUID) -> dict[str, Any]:
+        """The `proposal` of the segment label state response."""
+        segment = await self.segment(first_event_id)
+        async with self.session_factory() as session:
+            state = await self.labeling().get_segment_label_state.execute(
+                session, account_id=self.id, segment_id=segment.id
+            )
+        response = LabelStateMapper().to_response(state).model_dump(mode="json")
+        return response["proposal"]
+
     async def proposal(self) -> Any:
         async with self.session_factory() as session:
             return (
@@ -608,3 +660,312 @@ async def test_an_unseen_app_or_site_gets_recent_examples_and_preceding_only(
     proposal = await account.proposal()
     assert proposal.status == "ready"
     assert proposal.retrieved_example_ids == [str(rows[third].id), str(rows[second].id)]
+
+
+def app(index: int) -> dict[str, object]:
+    """A context of its own activity and app."""
+    return detailed(
+        bundle_id=f"com.example.app{index}", name=f"App {index}", title=f"t{index}"
+    )
+
+
+@pytest.mark.asyncio
+async def test_the_strength_follows_the_threshold_when_recorded_and_stays(
+    account: PersonalAccount,
+) -> None:
+    """AC-2015: 0.80 is strong, 0.60 weak and unclassified has none, also after
+    the threshold changes; every row records the threshold it was given."""
+    strong, weak, unclassified, _ = await account.record(
+        (0, app(1)), (10, app(2)), (20, app(3)), (30, OPAQUE)
+    )
+    label_id = account.labels[0].id
+    await account.propose_with(strong, RecordingSuggester(label_id, 0.80))
+    await account.propose_with(weak, RecordingSuggester(label_id, 0.60))
+    await account.propose_with(unclassified, RecordingSuggester(None, 0.95))
+
+    async def strengths() -> list[Any]:
+        return [
+            (await account.proposal_json(first_event_id))["strength"]
+            for first_event_id in (strong, weak, unclassified)
+        ]
+
+    assert await strengths() == ["strong", "weak", None]
+    await account.execute(
+        update(label_suggestion_thresholds)
+        .where(label_suggestion_thresholds.c.account_id == account.id)
+        .values(value=0.50)
+    )
+    assert await strengths() == ["strong", "weak", None]
+    rows = await account.proposals()
+    assert [rows[key].threshold for key in (strong, weak, unclassified)] == [0.70] * 3
+    assert [rows[key].strength for key in (strong, weak, unclassified)] == [
+        "strong",
+        "weak",
+        None,
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("confidence", "strength"), [(0.70, "strong"), (0.69, "weak")])
+async def test_an_account_without_confirmations_starts_at_seventy_percent(
+    account: PersonalAccount, confidence: float, strength: str
+) -> None:
+    """AC-2019 (T6 share), AC-2021: the threshold row is made at 0.70 and the
+    proposal without examples rests on `general`."""
+    target, _ = await account.record((0, app(1)), (10, OPAQUE))
+    assert await account.threshold() is None
+
+    await account.propose_with(
+        target, RecordingSuggester(account.labels[0].id, confidence)
+    )
+
+    row = (await account.proposals())[target]
+    assert (row.strength, row.threshold, row.basis) == (strength, 0.70, "general")
+    assert (await account.proposal_json(target))["strength"] == strength
+    threshold = await account.threshold()
+    assert (threshold.value, threshold.evaluated_at) == (0.70, LATER)
+
+
+# 2026-09-15 04:00 in Seoul, the account's timezone.
+DAY_BOUNDARY = datetime(2026, 9, 14, 19, tzinfo=UTC)
+
+
+async def seed_reviewed_suggestions(
+    account: PersonalAccount, count: int, *, misses: int
+) -> None:
+    """`count` strong suggestions with a threshold, confirmed at `LATER`;
+    the first `misses` confirmed with another label."""
+    first_event_ids = await account.record(
+        *((index * 10, app(100 + index)) for index in range(count)),
+        (count * 10, OPAQUE),
+    )
+    suggested, other = account.labels[0].id, account.labels[1].id
+    for index, first_event_id in enumerate(first_event_ids[:count]):
+        segment = await account.segment(first_event_id)
+        await account.execute(
+            insert(activity_label_proposals).values(
+                id=uuid4(),
+                account_id=account.id,
+                first_event_id=first_event_id,
+                segment_version=segment.version,
+                status="ready",
+                suggested_label_id=suggested,
+                attempt_count=1,
+                threshold=0.70,
+                strength="strong",
+                basis="general",
+                confidence=0.9,
+                suggested_at=T,
+            )
+        )
+        await account.confirm(first_event_id, other if index < misses else suggested)
+
+
+@pytest.mark.asyncio
+async def test_the_threshold_is_evaluated_once_after_the_account_day_boundary(
+    account: PersonalAccount,
+) -> None:
+    """AC-2016: 2 misses in 20 (10%) raise it by 0.03 on the first record after
+    04:00 local, and a later record on that day changes nothing."""
+    await seed_reviewed_suggestions(account, 20, misses=2)
+    await account.execute(
+        insert(label_suggestion_thresholds).values(
+            account_id=account.id, value=0.70, evaluated_at=T
+        )
+    )
+    before, at_boundary, same_day, _ = await account.record(
+        (1000, app(1)), (1010, app(2)), (1020, app(3)), (1030, OPAQUE)
+    )
+    suggester = RecordingSuggester(account.labels[0].id, 0.72)
+
+    await account.propose_with(
+        before, suggester, now=DAY_BOUNDARY - timedelta(minutes=1)
+    )
+    assert (await account.threshold()).value == 0.70
+
+    await account.propose_with(at_boundary, suggester, now=DAY_BOUNDARY)
+    threshold = await account.threshold()
+    assert (threshold.value, threshold.evaluated_at) == (0.73, DAY_BOUNDARY)
+
+    await account.propose_with(
+        same_day, suggester, now=DAY_BOUNDARY + timedelta(hours=3)
+    )
+    threshold = await account.threshold()
+    assert (threshold.value, threshold.evaluated_at) == (0.73, DAY_BOUNDARY)
+
+    rows = await account.proposals()
+    assert [
+        (rows[key].threshold, rows[key].strength)
+        for key in (before, at_boundary, same_day)
+    ] == [(0.70, "strong"), (0.73, "weak"), (0.73, "weak")]
+
+
+@pytest.mark.asyncio
+async def test_reviewed_suggestions_are_confirmed_strong_ones_with_a_threshold(
+    account: PersonalAccount,
+) -> None:
+    """AC-2017: right and wrong by the latest confirmation; unconfirmed, weak,
+    unclassified, other-version and old proposals are left out; copies count."""
+    keys = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
+    event_ids = dict(
+        zip(
+            keys,
+            await account.record(*((index, app(index)) for index in range(10))),
+            strict=True,
+        )
+    )
+    study, work = account.labels[0].id, account.labels[1].id
+    proposals = {
+        # key: (suggested label, strength, threshold, basis)
+        "a": (study, "strong", 0.7, "general"),
+        "b": (study, "strong", 0.7, "personal"),
+        "c": (study, "strong", 0.7, "general"),
+        "d": (study, "strong", 0.7, "general"),
+        "e": (study, "weak", 0.7, "general"),
+        "f": (None, None, 0.7, "general"),
+        "g": (study, "strong", 0.7, "general"),
+        "h": (study, "strong", None, None),
+        "i": (study, "strong", 0.7, "copy"),
+        "j": (study, "strong", 0.7, "general"),
+    }
+    for key, (label_id, strength, threshold, basis) in proposals.items():
+        await account.execute(
+            insert(activity_label_proposals).values(
+                id=uuid4(),
+                account_id=account.id,
+                first_event_id=event_ids[key],
+                segment_version="v1",
+                status="ready",
+                suggested_label_id=label_id,
+                attempt_count=1,
+                threshold=threshold,
+                strength=strength,
+                basis=basis,
+                suggested_at=T,
+            )
+        )
+    confirmations = {
+        # key: (confirmed label, version, minutes after T)
+        "a": (study, "v1", 1),
+        "b": (work, "v1", 2),
+        "c": (None, "v1", 3),
+        "e": (study, "v1", 7),
+        "f": (None, "v1", 8),
+        "g": (study, "v2", 9),
+        "h": (study, "v1", 10),
+        "i": (study, "v1", 4),
+        "j": (study, "v1", 5),
+    }
+    for key, (label_id, version, minutes) in confirmations.items():
+        await account.execute(
+            insert(activity_label_confirmations).values(
+                id=uuid4(),
+                account_id=account.id,
+                first_event_id=event_ids[key],
+                segment_version=version,
+                label_id=label_id,
+                confirmed_at=T + timedelta(minutes=minutes),
+                updated_at=T + timedelta(minutes=minutes),
+            )
+        )
+    # `j` is corrected to another label after its first confirmation.
+    await account.execute(
+        update(activity_label_confirmations)
+        .where(activity_label_confirmations.c.first_event_id == event_ids["j"])
+        .values(label_id=work, updated_at=T + timedelta(minutes=6))
+    )
+
+    async with account.session_factory() as session:
+        reviewed = await ReviewedSuggestionQuery().list_latest(
+            session, account.id, limit=100
+        )
+
+    assert [(item.correct, item.reviewed_at) for item in reviewed] == [
+        (False, T + timedelta(minutes=6)),
+        (True, T + timedelta(minutes=4)),
+        (False, T + timedelta(minutes=3)),
+        (False, T + timedelta(minutes=2)),
+        (True, T + timedelta(minutes=1)),
+    ]
+
+
+async def confirm_repeatedly(
+    account: PersonalAccount, *choices: UUID | None
+) -> tuple[list[UUID], UUID]:
+    """Confirm one NOTES segment per choice, then record a NOTES target;
+    return the confirmed segments' first events and the target's."""
+    contexts: list[tuple[int, dict[str, object]]] = []
+    for index in range(len(choices) + 1):
+        contexts += [(index * 20, NOTES), (index * 20 + 10, MAIL)]
+    first_event_ids = await account.record(*contexts)
+    notes = first_event_ids[::2]
+    for first_event_id, label_id in zip(notes, choices, strict=False):
+        await account.confirm(first_event_id, label_id)
+    return notes[: len(choices)], notes[-1]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("unclassified", [False, True])
+async def test_three_same_choices_for_the_activity_are_copied_without_the_suggester(
+    account: PersonalAccount, *, unclassified: bool
+) -> None:
+    """AC-2018, AC-2021: no call, `copy` basis, no probability or model values."""
+    label_id = None if unclassified else account.labels[0].id
+    confirmed, target = await confirm_repeatedly(account, label_id, label_id, label_id)
+    suggester = RecordingSuggester(account.labels[1].id, 0.9)
+
+    await account.propose_with(target, suggester)
+
+    assert suggester.inputs == []
+    row = (await account.proposals())[target]
+    assert row.status == "ready"
+    assert row.suggested_label_id == label_id
+    assert (row.basis, row.strength, row.threshold) == (
+        "copy",
+        None if unclassified else "strong",
+        0.70,
+    )
+    assert (
+        row.confidence,
+        row.provider,
+        row.model,
+        row.prompt_version,
+        row.input_tokens,
+        row.output_tokens,
+        row.latency_ms,
+    ) == (None, None, None, None, None, None, 0)
+    rows = await account.confirmations()
+    assert sorted(row.retrieved_example_ids) == sorted(
+        str(rows[first_event_id].id) for first_event_id in confirmed
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["two", "mixed", "archived"])
+async def test_the_suggester_is_asked_without_three_valid_same_choices(
+    account: PersonalAccount, case: str
+) -> None:
+    """AC-2018, AC-2021: two, mixed or archived-label confirmations go to the
+    suggester, and its input with examples rests on `personal`."""
+    study, work = account.labels[0].id, account.labels[1].id
+    choices = {
+        "two": (study, study),
+        "mixed": (study, work, study),
+        "archived": (study, study, study),
+    }[case]
+    _, target = await confirm_repeatedly(account, *choices)
+    if case == "archived":
+        await account.execute(
+            update(label_table)
+            .where(label_table.c.id == study)
+            .values(archived_at=T + timedelta(minutes=5))
+        )
+    suggester = RecordingSuggester(work, 0.9)
+
+    await account.propose_with(target, suggester)
+
+    (request,) = suggester.inputs
+    row = (await account.proposals())[target]
+    assert row.basis == ("personal" if request.examples else "general")
+    assert case == "archived" or request.examples
+    assert (row.strength, row.confidence) == ("strong", 0.9)

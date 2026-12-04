@@ -3174,6 +3174,22 @@
             "title": "Status",
             "type": "string"
           },
+          "strength": {
+            "anyOf": [
+              {
+                "enum": [
+                  "strong",
+                  "weak"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "라벨 제안의 강도입니다. 일반 제안은 strong, 약한 제안은 weak이고 미분류 제안이면 null입니다.",
+            "title": "Strength"
+          },
           "suggestedAt": {
             "description": "제안 생성 시각입니다.",
             "format": "date-time",
@@ -3185,7 +3201,8 @@
         "required": [
           "status",
           "selection",
-          "suggestedAt"
+          "suggestedAt",
+          "strength"
         ],
         "title": "ReadyLabelProposalResponse",
         "type": "object"

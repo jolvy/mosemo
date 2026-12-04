@@ -19,6 +19,7 @@ from mosemo.labeling.domain.proposals import ActivityLabelProposalStatus
 from mosemo.labeling.infrastructure.tables import (
     activity_label_confirmations,
     activity_label_proposals,
+    label_suggestion_thresholds,
 )
 from mosemo.labels.infrastructure.tables import labels
 from mosemo.observation.domain.timeline import SegmentType
@@ -40,6 +41,7 @@ TABLE_OF_STEP = {
     PurgeStep.TIMELINE_SEGMENTS: "activity_timeline_segments",
     PurgeStep.LABEL_CONFIRMATIONS: "activity_label_confirmations",
     PurgeStep.LABEL_PROPOSALS: "activity_label_proposals",
+    PurgeStep.LABEL_SUGGESTION_THRESHOLDS: "label_suggestion_thresholds",
     PurgeStep.ACTIVITY_RECORDS: "activity_records",
     PurgeStep.FOCUS_SESSIONS: "focus_sessions",
     PurgeStep.BATCH_RECEIPTS: "activity_batch_receipts",
@@ -138,6 +140,11 @@ async def _seed_labeling(
             status=ActivityLabelProposalStatus.FAILED,
             suggested_label_id=label_id,
             attempt_count=3,
+        )
+    )
+    await session.execute(
+        insert(label_suggestion_thresholds).values(
+            account_id=account_id, value=0.7, evaluated_at=START
         )
     )
 

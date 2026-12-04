@@ -6,10 +6,13 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
+from mosemo.labeling.domain.proposals import SuggestionBasis
 
 PROMPT_VERSION = "v3"
 MAX_RELATED_EXAMPLES = 6
 MAX_RECENT_EXAMPLES = 2
+# Valid same-activity confirmations, all with one choice, that make a copy (R6).
+MIN_REPEATED_SELECTIONS = 3
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,20 @@ class SuggestionInput:
     def examples(self) -> tuple[ConfirmedExample, ...]:
         """Every example in the input, related ones first."""
         return self.related_examples + self.recent_examples
+
+    @property
+    def basis(self) -> SuggestionBasis:
+        """`personal` with a confirmed example in the input, else `general`."""
+        return SuggestionBasis.PERSONAL if self.examples else SuggestionBasis.GENERAL
+
+
+@dataclass(frozen=True)
+class RepeatedSelection:
+    """The choice to propose without the suggester (R6); `label_id` `None` is
+    unclassified. `confirmation_ids` are the same-activity confirmations."""
+
+    label_id: UUID | None
+    confirmation_ids: tuple[UUID, ...]
 
 
 @dataclass(frozen=True)
@@ -141,4 +158,19 @@ def choose_examples(
             for confirmation in recent
             if confirmation.id not in related_ids
         )[:MAX_RECENT_EXAMPLES],
+    )
+
+
+def repeated_selection(
+    same_activity: Sequence[ActivityLabelConfirmation],
+) -> RepeatedSelection | None:
+    """R6: the one choice of three or more valid same-activity confirmations,
+    or `None` when there are fewer or their choices differ."""
+    choices = {confirmation.label_id for confirmation in same_activity}
+    if len(same_activity) < MIN_REPEATED_SELECTIONS or len(choices) != 1:
+        return None
+    (label_id,) = choices
+    return RepeatedSelection(
+        label_id=label_id,
+        confirmation_ids=tuple(confirmation.id for confirmation in same_activity),
     )

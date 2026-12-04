@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -8,6 +8,8 @@ from mosemo.labeling.domain.proposals import (
     ActivityLabelProposalStatus,
     ProposalClaimResult,
     ProposalCompletion,
+    SuggestionBasis,
+    SuggestionStrength,
 )
 
 NOW = datetime(2026, 9, 24, tzinfo=UTC)
@@ -171,6 +173,9 @@ def test_completion_records_result_and_releases_current_lease() -> None:
         input_tokens=45,
         output_tokens=6,
         confidence=0.83,
+        threshold=0.7,
+        strength=SuggestionStrength.STRONG,
+        basis=SuggestionBasis.PERSONAL,
     )
 
     assert proposal.complete_attempt(token=token, completion=completion, now=NOW)
@@ -185,6 +190,9 @@ def test_completion_records_result_and_releases_current_lease() -> None:
     assert proposal.input_tokens == 45
     assert proposal.output_tokens == 6
     assert proposal.confidence == 0.83
+    assert proposal.threshold == 0.7
+    assert proposal.strength is SuggestionStrength.STRONG
+    assert proposal.basis is SuggestionBasis.PERSONAL
     assert proposal.suggested_at == NOW
     assert proposal.lease_token is None
     assert proposal.lease_expires_at is None
@@ -208,6 +216,9 @@ def test_stale_attempt_cannot_finish_after_a_new_lease_was_claimed() -> None:
         input_tokens=None,
         output_tokens=None,
         confidence=0.5,
+        threshold=0.7,
+        strength=None,
+        basis=SuggestionBasis.GENERAL,
     )
 
     assert not proposal.complete_attempt(token=uuid4(), completion=completion, now=NOW)
@@ -275,3 +286,47 @@ def test_needs_worker_attention_tracks_retry_and_lease_deadlines(
     )
 
     assert proposal.needs_worker_attention(NOW) is expected
+
+
+def completion(
+    *,
+    label_id: UUID | None,
+    strength: SuggestionStrength | None,
+    basis: SuggestionBasis = SuggestionBasis.GENERAL,
+    confidence: float | None = 0.8,
+) -> ProposalCompletion:
+    return ProposalCompletion(
+        label_id=label_id,
+        provider=None,
+        model=None,
+        prompt_version=None,
+        retrieved_example_ids=(),
+        latency_ms=0,
+        input_tokens=None,
+        output_tokens=None,
+        confidence=confidence,
+        threshold=0.7,
+        strength=strength,
+        basis=basis,
+    )
+
+
+def test_a_label_answer_needs_a_strength_and_unclassified_has_none() -> None:
+    with pytest.raises(ValueError, match="strength"):
+        completion(label_id=uuid4(), strength=None)
+    with pytest.raises(ValueError, match="strength"):
+        completion(label_id=None, strength=SuggestionStrength.WEAK)
+
+
+def test_a_copied_selection_has_no_probability() -> None:
+    with pytest.raises(ValueError, match="probability"):
+        completion(
+            label_id=uuid4(),
+            strength=SuggestionStrength.STRONG,
+            basis=SuggestionBasis.COPY,
+            confidence=0.9,
+        )
+    copied = completion(
+        label_id=None, strength=None, basis=SuggestionBasis.COPY, confidence=None
+    )
+    assert copied.confidence is None

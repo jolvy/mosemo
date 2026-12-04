@@ -16,17 +16,28 @@ from mosemo.labeling.domain.proposals import (
     ActivityLabelProposalStatus,
     ProposalClaimResult,
     ProposalCompletion,
+    SuggestionBasis,
 )
 from mosemo.labeling.domain.suggestions import (
     ConfirmedExample,
     LabelCandidate,
     PrecedingActivity,
+    RepeatedSelection,
     SuggestionInput,
     SuggestionResult,
     choose_examples,
+    repeated_selection,
+)
+from mosemo.labeling.domain.thresholds import (
+    MAX_REVIEWED_SUGGESTIONS,
+    SuggestionThreshold,
 )
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
+from mosemo.labeling.infrastructure.thresholds import (
+    ReviewedSuggestionQuery,
+    ThresholdRepository,
+)
 from mosemo.labels.public import LabelCatalog
 from mosemo.observation.public import (
     ActivityTimelineBusyError,
@@ -46,6 +57,7 @@ from mosemo.platform.database.transactions import (
 from mosemo.shared.application.clock import Clock
 from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.application.use_case import UseCase
+from mosemo.shared.domain.timezones import Timezone
 
 # The latest confirmations read for recent examples (R4).
 MAX_EXAMPLES = 8
@@ -146,6 +158,15 @@ class NoProposalWorkError(Exception):
 
 
 @dataclass(frozen=True)
+class SuggesterAnswer:
+    """The suggester's result for `request`, with its latency in milliseconds."""
+
+    request: SuggestionInput
+    result: SuggestionResult
+    latency_ms: int
+
+
+@dataclass(frozen=True)
 class ProposalClaim:
     account_id: UUID
     first_event_id: UUID
@@ -210,8 +231,9 @@ class ConfirmedExampleSelector:
         claim: ProposalClaim,
         labels: tuple[LabelCandidate, ...],
         now: datetime,
-    ) -> SuggestionInput:
-        """The `v3` input for the claimed segment from the R4 ranges."""
+    ) -> SuggestionInput | RepeatedSelection:
+        """The repeated selection to copy (R6), else the `v3` input for the
+        claimed segment from the R4 ranges."""
         ranges = await self._read_ranges(db_session, claim=claim)
         segments = await self._timeline.find_by_first_events(
             db_session,
@@ -236,6 +258,9 @@ class ConfirmedExampleSelector:
             ]
             for confirmations in ranges
         )
+        copied = repeated_selection(same_activity)
+        if copied is not None:
+            return copied
         choice = choose_examples(
             activity=claim.activity,
             same_activity=same_activity,
@@ -347,7 +372,7 @@ class SuggestionInputs:
 
     async def build(
         self, db_session: AsyncSession, *, claim: ProposalClaim, now: datetime
-    ) -> SuggestionInput:
+    ) -> SuggestionInput | RepeatedSelection:
         labels = await self._labels.list_active(db_session, claim.account_id)
         return await self._examples.select(
             db_session,
@@ -378,6 +403,8 @@ class ProposalAttempts:
         self._accounts = accounts
         self._confirmations = confirmations
         self._proposals = proposals
+        self._thresholds = ThresholdRepository()
+        self._reviewed = ReviewedSuggestionQuery()
         self._labels = labels
         self._timeline = timeline
 
@@ -449,13 +476,14 @@ class ProposalAttempts:
         db_session: AsyncSession,
         *,
         claim: ProposalClaim,
-        outcome: tuple[SuggestionInput, SuggestionResult, int] | None,
+        outcome: SuggesterAnswer | RepeatedSelection | None,
         now: datetime,
     ) -> None:
         """Record the attempt's outcome if the claim still owns it.
 
-        `outcome` is the input, the result and the model latency in
-        milliseconds, or `None` when the suggestion failed.
+        `outcome` is the suggester's answer, the repeated selection copied
+        without it (R6), or `None` when the suggestion failed. A completion
+        records the account threshold, evaluated first when due (R12).
         """
         account_id = claim.account_id
         await self._timeline.lock(db_session, account_id)
@@ -476,44 +504,106 @@ class ProposalAttempts:
         ):
             proposal.supersede_attempt(token=claim.lease_token)
         elif outcome is None or not await self._suggests_a_candidate(
-            db_session, account_id=account_id, request=outcome[0], result=outcome[1]
+            db_session, account_id=account_id, outcome=outcome
         ):
             proposal.fail_attempt(token=claim.lease_token, now=now)
         else:
-            request, result, latency_ms = outcome
+            try:
+                timezone = await self._accounts.get_timezone(db_session, account_id)
+            except AccountNotFoundError:
+                # A deleted account's rows are purged; nothing more is written.
+                return
+            threshold = await self._current_threshold(
+                db_session, account_id=account_id, timezone=timezone, now=now
+            )
             proposal.complete_attempt(
                 token=claim.lease_token,
-                completion=ProposalCompletion(
-                    label_id=result.label_id,
-                    provider=result.provider,
-                    model=result.model,
-                    prompt_version=result.prompt_version,
-                    retrieved_example_ids=tuple(
-                        str(example.confirmation_id) for example in request.examples
-                    ),
-                    latency_ms=latency_ms,
-                    input_tokens=result.input_tokens,
-                    output_tokens=result.output_tokens,
-                    confidence=result.confidence,
-                ),
+                completion=_completion(outcome, threshold=threshold),
                 now=now,
             )
+
+    async def _current_threshold(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        timezone: Timezone,
+        now: datetime,
+    ) -> SuggestionThreshold:
+        """The account's threshold, made on first use and evaluated when due."""
+        threshold = await self._thresholds.get_or_create(
+            db_session, SuggestionThreshold.start(account_id, now=now)
+        )
+        if threshold.is_due(now=now, timezone=timezone):
+            threshold.evaluate(
+                await self._reviewed.list_latest(
+                    db_session, account_id, limit=MAX_REVIEWED_SUGGESTIONS
+                ),
+                now=now,
+                timezone=timezone,
+            )
+        return threshold
 
     async def _suggests_a_candidate(
         self,
         db_session: AsyncSession,
         *,
         account_id: UUID,
-        request: SuggestionInput,
-        result: SuggestionResult,
+        outcome: SuggesterAnswer | RepeatedSelection,
     ) -> bool:
         """Unclassified, or a label that was offered and is still active."""
-        return result.label_id is None or (
-            result.label_id in {label.label_id for label in request.labels}
-            and await self._labels.is_active(
-                db_session, account_id=account_id, label_id=result.label_id
-            )
+        if isinstance(outcome, RepeatedSelection):
+            label_id = outcome.label_id
+        else:
+            label_id = outcome.result.label_id
+            if label_id is not None and label_id not in {
+                label.label_id for label in outcome.request.labels
+            }:
+                return False
+        return label_id is None or await self._labels.is_active(
+            db_session, account_id=account_id, label_id=label_id
         )
+
+
+def _completion(
+    outcome: SuggesterAnswer | RepeatedSelection, *, threshold: SuggestionThreshold
+) -> ProposalCompletion:
+    if isinstance(outcome, RepeatedSelection):
+        return ProposalCompletion(
+            label_id=outcome.label_id,
+            provider=None,
+            model=None,
+            prompt_version=None,
+            retrieved_example_ids=tuple(
+                str(confirmation_id) for confirmation_id in outcome.confirmation_ids
+            ),
+            latency_ms=0,
+            input_tokens=None,
+            output_tokens=None,
+            confidence=None,
+            threshold=threshold.value,
+            strength=threshold.strength_of(label_id=outcome.label_id, confidence=None),
+            basis=SuggestionBasis.COPY,
+        )
+    result = outcome.result
+    return ProposalCompletion(
+        label_id=result.label_id,
+        provider=result.provider,
+        model=result.model,
+        prompt_version=result.prompt_version,
+        retrieved_example_ids=tuple(
+            str(example.confirmation_id) for example in outcome.request.examples
+        ),
+        latency_ms=outcome.latency_ms,
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
+        confidence=result.confidence,
+        threshold=threshold.value,
+        strength=threshold.strength_of(
+            label_id=result.label_id, confidence=result.confidence
+        ),
+        basis=outcome.request.basis,
+    )
 
 
 class ProposeLabel(UseCase):
@@ -537,7 +627,8 @@ class ProposeLabel(UseCase):
     async def execute(
         self, db_session: AsyncSession, *, account_id: UUID, first_event_id: UUID
     ) -> bool:
-        """Claim, ask the suggester outside any transaction, then save the outcome.
+        """Claim, copy a repeated selection or ask the suggester outside any
+        transaction, then save the outcome.
 
         Returns whether an attempt was made. Raises observation's
         `ActivityTimelineBusyError` when the timeline lock is not acquired.
@@ -549,38 +640,35 @@ class ProposeLabel(UseCase):
         except NoProposalWorkError:
             return False
 
-        request: SuggestionInput | None = None
-        model_started: float | None = None
         try:
-            reset_session(db_session)
-            async with read_snapshot(db_session):
-                request = await self._inputs.build(
-                    db_session, claim=claim, now=self._clock()
-                )
-            model_started = perf_counter()
-            result = await self._suggester.suggest(request)
+            outcome = await self._outcome(db_session, claim=claim)
         except Exception:
             logger.exception("label proposal generation failed")
-            result = None
-        latency_ms = (
-            round((perf_counter() - model_started) * 1000)
-            if model_started is not None
-            else 0
-        )
+            outcome = None
         now = self._clock()
         reset_session(db_session)
         async with unit_of_work(db_session, self._dispatcher):
             await self._attempts.finish(
-                db_session,
-                claim=claim,
-                outcome=(
-                    None
-                    if request is None or result is None
-                    else (request, result, latency_ms)
-                ),
-                now=now,
+                db_session, claim=claim, outcome=outcome, now=now
             )
         return True
+
+    async def _outcome(
+        self, db_session: AsyncSession, *, claim: ProposalClaim
+    ) -> SuggesterAnswer | RepeatedSelection:
+        """The copied selection or the suggester's answer."""
+        reset_session(db_session)
+        async with read_snapshot(db_session):
+            built = await self._inputs.build(db_session, claim=claim, now=self._clock())
+        if isinstance(built, RepeatedSelection):
+            return built
+        model_started = perf_counter()
+        result = await self._suggester.suggest(built)
+        return SuggesterAnswer(
+            request=built,
+            result=result,
+            latency_ms=round((perf_counter() - model_started) * 1000),
+        )
 
     async def _claim(
         self, db_session: AsyncSession, *, account_id: UUID, first_event_id: UUID
