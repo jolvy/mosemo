@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eb1b3788008f4f6e606c5a02bb9dc9b4640652bf48ff73e216779797861f1267",
+  "pageVersion": "sha256:757a1ff9237a945fe2692725c5babe64f8e17b8a93b01bb04f196b9b1a5863bc",
   "claims": [
     {
       "id": "claim_1b31fb9b8154423c92e223a89142f304",
@@ -119,7 +119,7 @@
       "statement": "일간 통계 배치는 정의 행이 코드 정의와 다르면 선점 없이 끝나고, 표시를 50개씩 선점하며, 120초 예산을 날짜 사이에서 확인해 다 쓰면 처리하지 못한 선점을 되돌린다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/analytics/application/daily_stats_batch.py#L380-L428",
+          "resource": "repo://src/mosemo/analytics/application/daily_stats_batch.py#L385-L433",
           "version": "repo-lines-v1:sha256:95bb5d86151435d08582d2a0f0fc7bc015fc82feb7cf11ce1cd18bc4c5cb8e65:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZDE3NTA4NmQ1NGU3OTljMWNiYzhlMDQ0YmRlZmJmY2M0NDcwMTUyY2U2MjZiODljZTAxM2ZkZmQ5ZmI3YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhNGVjNDc3MzgxOWU2YzkyNDNlOGJkOTMwYmU4ZjkyYzIwOGMxNGM3NWM1MjZkMWQ4ZjdkNGNkNDEwYWFjOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3NDliNTE2YzU5MWZmZTAyYWE0ZTJmYTk3NmM0MDhkMDEwZTI5ZmMyMzI2YzhmMmQwNjZjNjdkODhhY2RkNWMifQ"
         },
         {
@@ -153,7 +153,7 @@
       "statement": "원천 스냅샷이 입력 계약을 어기면 SourceSnapshot이 InvalidSourceError를 내고, RefreshDailyStats가 이를 DateFailedError(COMPUTE_FAILURE)로 바꿔 그 날짜만 실패로 기록하므로 한 날짜의 잘못된 원천이 배치 실행 전체를 중단하지 않는다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/analytics/application/daily_stats_batch.py#L495-L505",
+          "resource": "repo://src/mosemo/analytics/application/daily_stats_batch.py#L502-L512",
           "version": "repo-lines-v1:sha256:6cc3ddd0c25c0a06a3d8c7014a3739af6b4c0a38a1ba9de3fab1094e09027c12:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzYjc2OWYyMGVkZjZiMGRhMDBkYmI3YWQ4YTIwNTdjNDZmOTI1NjY3MDVmODg0Y2I5NzJhZjJiMzkxMjJkMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMWU4MWNkZjM0N2M2MzI3YzRlZWZlYWI2ZmNjNDE4NTYxOTQ3NmJjMmM4N2JkNTJmYzNlNzMxYzY2MWQ0NTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlZGI1NTg4YTkzMzE4MzIzMGIwMDAxMmJjODMwYzJkNjdhMzU5NWUxYWIyNGY0MDZmYmM2YWUwMGNhYjRkODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZTBlZWYwZmE1ZmMzNzdjNWU3OGUyNWJlNTRmYzNkNWQzYWMxZWY2N2VlZTI5OGE4OWU5ZjIzN2NkNGUxN2QifQ"
         },
         {
@@ -171,14 +171,42 @@
       "statement": "ADR 0017은 일간 통계 배치가 삭제됨 계정의 다시 계산 표시를 저장 없이 지우고 다음 표시로 가도록 정한다. 표시를 남기면 선점 때마다 시도 횟수가 올라 격리되기 때문이다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L46-L57",
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L50-L61",
           "version": "repo-lines-v1:sha256:f6311cce7445d186827cb8150c6f155fd9cb5a24b6eb0fd88ab435dc559a56f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0OTkyMGI2NDEzMTkwZjFjY2Q0NmYyZmI1NTdkMmQwYjFmZWMzMjJlYmYzNzhiZjQyZWE0ODc3MjZjMjQ1NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3MGVmNDE1YzkyNzNlZmUzYWZiZjIzZTk2YjUyMDFjMGU1MjgwNzI1NDk0MTZjZDI3YjczMGZiMWIwMTQyMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlNzU2MGNlYzQ2M2Q4MGI1MzMyNTJjYWU4MWQxZjExZGUzMWI4NDU5OGI0MGY0MTg0ZGY4MmIxNGE1ZGY0ZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_735960257d9b4859a6953336ff398e5b",
+      "statement": "analytics는 PeriodLapseReader(이탈 패턴·이탈 직전 문맥)와 PeriodStatsReader(기간 사용 시간·전환)를 public.py로 공개하고, 이 협력자는 트랜잭션을 열지 않고 호출자의 트랜잭션 안에서 동작한다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/analytics/application/period_reads.py#L1-L8",
+          "version": "repo-lines-v1:sha256:2acca54c8e18f071ea9fff846a488e6e804f873add5b22452546ce3022ab16e6:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjcyNzdiZTZkMDYwNWJlZDRlY2MxMmJhODllODJlMDYyY2ZkNjE1N2YyNThhYmI1ZWY4ZjQyMThjYjEyYjBmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAzMDc3ZWZjODU2NTdmZjE2MjdkYTFiMzE1NjU4MDk3ZmI5Mjc3YjMwMDQyYzhlMTRiNTI1NzA1N2FhOTY1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGM3ODZlZjk4MGZmNmIzNmVmN2ExYjVlZWViOTliOGQ4NjZlMDJjMTAxOWI4MzUxZDNhOGFmNjI3MzVkOGY5ZiJ9"
+        },
+        {
+          "resource": "repo://src/mosemo/analytics/application/period_reads.py#L177-L218",
+          "version": "repo-lines-v1:sha256:a145df8a9b997cbbd41e322c820fd27a64b920582ec8ede9db5a01bfd4adfa6b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2MjhhYWZkY2JjYTg1NjQ4MzRkMjQ4MmJhMzZmN2M2YzVmMzYyYTM3ZmJmMmVlNWU0YmI0NjBlOTJhNzdkNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwY2JkM2ZmMTNjZjRhYTMxZWM1NTNkYzUwNmM0M2E4ZjA4ODA3ZjE1YmUwMDMxN2ZlNjBkZWRkYzc0NWQyZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNjRhZmU0MTdkYzcxMTI4NmY4ZGNjY2JhMTQ2MzFiMTFlZmVjNmQ3MTFlMThlODI1ZmI1MWYxNzFmYmI4MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3NDY3Y2U5ZjNjOTA2YWNhNDg5ZDFmYmFjZTkzZjRjMDg1NGZjMDY0NTE5NzFlOWU1N2MwODhjZmY2N2Y2M2MifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/analytics/application/period_reads.py#L69-L137",
+          "version": "repo-lines-v1:sha256:4b05823dfba735878f94830151a10c66e7337462e501107602007f9d70c83555:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjZjMxZjVhM2UyOWZmYTA2ZmNkYmJmMmU1N2VjNDYzZWIwYjZhZmE1NTA1ZmZkNTM0Mjg5Njc4MGUyOTQ4ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MTgxMzdiYTU1NDdiYTI2NDU4NjIzNTM0Mzk5ZTI1ZTNjNGVjMzlmYTU0OTQ5ZDc3MjJhMTE4NGM5YWE1MzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3NmQ5NTk0ZGU2YzNiMDRmZDRiNmE2OWQ0NTU1NTQxYTliZDk3MDQ4MmQ5MGRkZGQzMzVmYWMxMGI1MzA3MzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f01e1d1d0a8449128bb64a77dfab614b",
+      "statement": "PeriodStatsReader는 날짜마다 미래 날짜는 빈 값, 쓸 수 있는 저장 행이 있으면 그 행, 아니면 원천에서 계산해 일간 통계를 모아 기간 값을 만든다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/analytics/application/period_reads.py#L220-L262",
+          "version": "repo-lines-v1:sha256:f92647fe66fcd22f8f6e50c96b93fe0bd2d6dfab870befb31ecb3865157423f1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNzAwNTczYzg5ZjlkNDQ3NmY3ZGEyNDMxNmM4NzE4YzA2ZTg2MDhiYWM0NDExMGJlZjMxNWIyYTVlYTkzZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ODA3ZjkwMDVhMjAyY2RkY2ZiZjIzNWMxYjQwYzZhNGMyMjBlYTgxMmZiYTQ1NjQ2ZDBiMjg5ZWVjMTI5ZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4YTAxMTk2ZDBhMGQ4MmFhNGE5YjY0NGNkMTJlZGQ3MWJkODU5OTcwYjk3YzBkNzBhNjllZDBjYjMzMzVjYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T13:16:11.317Z"
+    "at": "2026-12-04T07:42:20.556Z"
   }
 }

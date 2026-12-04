@@ -5,12 +5,14 @@ description: 운영 복제 AWS 환경(Terraform root 3개, EKS·RDS·ALB, Kubern
 tags: [operations, aws, eks, terraform, kubernetes, deployment, measurement]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T13:16:11.317Z
+    at: 2026-12-04T07:42:20.556Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
   - id: openwiki-source-7b59c8a3b46cd6f5a5872a42
     resource: repo://infra/deployment/README.md
+  - id: openwiki-source-0ae89e0a083e2819c2401aa6
+    resource: repo://infra/kubernetes/configmap.yaml
   - id: openwiki-source-b6a4754a8297a5fd18338d0d
     resource: repo://infra/kubernetes/kafka-init-job.yaml
   - id: openwiki-source-2eb8882419ddc5236eb1b4ec
@@ -21,7 +23,7 @@ sources:
     resource: repo://infra/terraform/infrastructure/variables.tf
   - id: openwiki-source-a399ef57993632bd3c3ad8b3
     resource: repo://infra/terraform/README.md
-generated: { by: "claude-code", at: "2026-11-30T09:13:50.401Z" }
+generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 ---
 
 # AWS EKS 랩과 측정 세션
@@ -97,7 +99,8 @@ RDS 저장 공간은 terraform 변수 `db_allocated_storage`(기본 20GB, gp3, 2
 
 ## 로컬 검증
 
-- `bash infra/deployment/check-local.sh`: linux/amd64 이미지로 임시 PostgreSQL·Kafka·API·consumer를 띄워 migration, consumer group Stable, OpenAPI 200, 비인증 401, 비루트 실행을 확인한다. 메시지→DB 흐름이나 Kubernetes·RDS·OAuth는 검증하지 않는다.
+- `bash infra/deployment/check-local.sh`: linux/amd64 이미지로 임시 PostgreSQL·Kafka·API·consumer를 띄워 migration, consumer group Stable, OpenAPI 200, 비인증 401, 비루트 실행을 확인한다. 메시지→DB 흐름이나 Kubernetes·RDS·OAuth는 검증하지 않는다. 임시 환경 파일에 `AGENT_MODEL=openai:fake-model`을 넣어 API가 agent 설정을 읽게 하며 실제 모델은 부르지 않는다.
+- API Pod는 필수 설정 `AGENT_MODEL`이 있어야 뜬다. [infra/kubernetes/configmap.yaml](../../infra/kubernetes/configmap.yaml)은 `AGENT_MODEL: google:gemini-3.1-flash-lite`를 두되 `AGENT_QUESTIONS_ENABLED: "false"`로 질문 받기를 꺼 둔다. 이 상태에서 질문 API는 `AGENT_ANSWER_UNAVAILABLE`(503)을 돌려주므로 랩에서 에이전트 응답을 쓰려면 이 값을 바꿔야 한다([활동 에이전트](../domain/activity-agent.md)).
 - `bash infra/deployment/check-kafka-persistence.sh`: 같은 볼륨으로 broker 컨테이너를 교체해 메시지·offset이 이어지는지 확인한다.
 - `infra/deployment/tests/`에는 kind 기반 검사(`kind-check.sh`, `observe.sh`, `run.sh`)가 있다.
 - 무중단 배포 자동화 비교와 제안은 [AUTOMATION.md](../../infra/deployment/AUTOMATION.md)에 있다. 현재 API·consumer 업데이트는 maxSurge=0, maxUnavailable=1로 짧은 중단을 허용한다.

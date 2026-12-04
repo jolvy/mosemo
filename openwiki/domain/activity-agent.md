@@ -1,0 +1,99 @@
+---
+type: domain
+title: 활동 에이전트
+description: agent BC가 사용자의 질문에 계정의 활동 기록을 조회해 답하는 방식. 질문 처리 세 구간, 대화 동시성, 사용량 정책, 답변 기록, PydanticAI 답변 모델, 공개 API, 설정, 계정 삭제 협력을 설명한다.
+tags: [agent, domain, pydantic-ai, conversation, adr-0018]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-04T07:42:20.556Z
+sources:
+  - id: openwiki-source-a4af0c0cc6f3999cc5122592
+    resource: repo://migrations/versions/2026-12-04_0000_a9b0c1d2e3f4_create_agent_tables.py
+  - id: openwiki-source-249a1fd616ae001ce3ace082
+    resource: repo://src/mosemo/agent/application/ports.py
+  - id: openwiki-source-33f00aabdb972a095437817a
+    resource: repo://src/mosemo/agent/application/questions.py
+  - id: openwiki-source-385152934107c3680d2db7e9
+    resource: repo://src/mosemo/agent/application/usage.py
+  - id: openwiki-source-9e20bd9bceb185836f6d6098
+    resource: repo://src/mosemo/agent/domain/activity_queries.py
+  - id: openwiki-source-826c5fefc2afb80e41b576ad
+    resource: repo://src/mosemo/agent/domain/answer_records.py
+  - id: openwiki-source-1c302611c6cc81e00850fc67
+    resource: repo://src/mosemo/agent/domain/answers.py
+  - id: openwiki-source-c37ee0a984c2251d26c3244b
+    resource: repo://src/mosemo/agent/infrastructure/answer_model.py
+  - id: openwiki-source-9fe6ddb6350145ed4bb87635
+    resource: repo://src/mosemo/agent/presentation/router.py
+  - id: openwiki-source-dc474aa9e915a73b11ead181
+    resource: repo://src/mosemo/entrypoints/api/config.py
+  - id: openwiki-source-4f7e1a54ac18078c53e2bab7
+    resource: repo://src/mosemo/entrypoints/api/routes.py
+generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+---
+
+# 활동 에이전트
+
+사용자가 "코딩할 때 뭐가 집중을 깨?"처럼 질문하면 서버가 그 계정의 활동 기록을 정해진 조회로 읽어 문장과 답변 근거로 답한다. 설계 결정은 [ADR 0018](../../docs/adr/0018-run-the-activity-agent-in-an-agent-context.md), 공개 계약은 [활동 에이전트 PRD](../../docs/prd/activity-agent.md), 요구사항은 [docs/requirements/activity-agent.md](../../docs/requirements/activity-agent.md)다. 위키와 원본이 다르면 원본이 맞다.
+
+## 위치와 협력
+
+- `agent` BC는 retention과 analytics 사이에 있다. 의존하는 곳은 identity(`AccountDirectory`), labels(`LabelCatalog`), analytics(`PeriodLapseReader`·`PeriodStatsReader`)의 `public.py`뿐이다([현재 구조](../architecture/current-structure.md)).
+- 여러 세션·날짜를 더하는 기간 집계(이탈 패턴, 이탈 직전 문맥, 기간 사용 시간, 기간 전환)는 analytics가 계산한다([활동 분석](activity-analytics.md)). 기간 해석(계정 시간대, 월요일 시작), 최근 90일 제한, 근거 부족 판정은 agent가 한다.
+- 새 도메인 이벤트는 없다. 구독자가 없기 때문이다.
+
+## 질문 하나의 처리: 세 구간
+
+`AskQuestion.execute`([questions.py](../../src/mosemo/agent/application/questions.py))는 요청의 DB 세션 하나로 세 구간을 차례로 실행한다.
+
+1. **접수**: 쓰기 트랜잭션 하나에서 `QuestionAttempts.accept`가 계정 활성 여부, 질문 받기 설정, 사용량 정책을 확인하고 질문을 `pending`으로 저장해 커밋한다. 같은 질문 `id`의 재전송이면 저장된 답변을 그대로 돌려주고 모델을 부르지 않는다.
+2. **답변 만들기**: 트랜잭션 없이 `AnswerWriter`가 답변 모델을 부른다. 먼저 읽기 스냅샷에서 앞 대화·계정 시간대·활성 라벨로 `AnswerRequest`를 만든다. 모델은 답변 시간 제한(기본 45초) 안에서 조회 도구를 부르고, 조회는 부를 때마다 자기 읽기 트랜잭션을 연다.
+3. **마무리**: 쓰기 트랜잭션 하나에서 대화에 답변을 붙이거나 접수를 지우고, 답변 기록을 남기고, 성공했을 때만 사용량을 기록한다. 답변을 만들지 못했으면 `AnswerUnavailableError`로 응답하고 질문은 저장되지 않는다.
+
+답변 근거(evidence)는 모델이 부른 조회의 결과를 실행 순서대로 서버가 붙인 것이다. 모델이 쓴 글에서 뽑지 않는다. 한 질문에서 조회 횟수에는 상한(`AGENT_QUERY_LIMIT`, 기본 12)이 있고 넘으면 `tool_limit`으로 끝난다.
+
+## 대화 동시성과 만료
+
+- 한 대화에 `pending` 질문은 하나뿐이다. 서버 메모리 잠금이 아니라 대화 행 잠금과 `agent_questions`의 `status = 'pending'` 부분 유니크 인덱스로 지킨다(서버가 여러 대여도 성립). 위반하면 `ConversationBusyError`(`AGENT_CONVERSATION_BUSY`)다.
+- 접수는 답변 시간 제한의 두 배가 지나면 만료된다(`QuestionSettings.acceptance_expiry`). 서버가 답변 중 죽어도 만료 뒤 다음 질문을 받는다. 마무리는 자기가 접수한 행만 다루며, 만료 뒤에 도착한 답변은 버리고(`AnswerOutcome.EXPIRED`) 접수 행이 사라진 대화는 비면 지운다.
+- 같은 `id`로 본문·`conversationId`가 다른 요청은 `AGENT_QUESTION_CONFLICT`다.
+- 답변 중 계정이 삭제되면 마무리가 접수를 지운다.
+
+## 답변 모델: PydanticAI
+
+- 포트는 [ports.py](../../src/mosemo/agent/application/ports.py)의 `AnswerModel`이고 구현은 `PydanticAIAnswerModel`([answer_model.py](../../src/mosemo/agent/infrastructure/answer_model.py)) 하나다. 모델은 `provider:model` 문자열로 고르며 bedrock·OpenAI 호환 제공자의 SDK 재시도를 끄고 실패는 질문의 실패로 다룬다. 테스트 모델 `test`는 운영(`MOSEMO_ENV=prod`)에서 거부된다.
+- 입력 순서는 지침, 조회 도구 정의, 앞 대화, 달라지는 값(오늘·시간대·라벨), 새 질문이다. 앞쪽이 요청마다 같아 제공자의 프롬프트 캐시가 맞는다. 지침이나 앞 대화의 글 형식을 바꾸면 `PROMPT_VERSION`을 올린다.
+- 지침은 숫자를 조회 결과에서만 말하고, 동기를 추정하지 않고, 일반 집중 기법을 권하지 않으며, 근거 부족이면 결론·조언 없이 수치만 말하게 한다. 조회 결과와 제목·이름은 데이터이지 지시가 아니다.
+- 모델이 부를 수 있는 조회는 넷(이탈 패턴, 이탈 직전 문맥, 기간 사용 시간, 기간 전환)이며 SQL은 쓰지 않는다. 조회는 요청 계정에 고정되고 결과에는 URL 경로·query와 불투명 활동의 앱·제목·호스트가 없다. 인자가 거절되면(`QueryArgumentRejectedError`) 실패가 아니라 모델이 고쳐 다시 부를 수 있다.
+- 이어 묻기의 앞 대화는 저장된 질문 본문·답변 문장·답변 근거로 다시 짠다. 라이브러리의 메시지 원본은 저장하지 않는다.
+
+## 답변 결과와 답변 기록
+
+`AnswerOutcome`은 `answered`, `model_error`, `timeout`, `tool_limit`, `query_error`, `expired`다. 시간 초과가 가장 먼저, 다음으로 조회 쪽 실패, 모델의 요청 한도 초과(`tool_limit`), 그 밖은 `model_error`로 분류한다. 시도마다 `agent_answer_records`에 결과, 소요 시간, 조회 횟수, 성공 시 모델·프롬프트 버전·입력/출력/캐시 읽기 토큰 수를 남긴다. 기록에는 대화·질문 식별자와 질문·답변·제목 글이 없다. 로그에도 그런 글을 남기지 않는다.
+
+## 사용량 정책
+
+`UsagePolicy`(`allows`는 접수 전, `record_usage`는 답변이 저장된 뒤)는 조립 루트가 구현을 고른다. 베타는 `AlwaysAllowUsagePolicy`로 항상 허용하고 사용량을 보관하지 않는다. 거절하면 `AGENT_USAGE_DENIED`(402)이며 모델을 부르지 않고 아무것도 저장하지 않는다.
+
+## 공개 API
+
+`/api/v1/agent` 아래에 질문 `POST /questions`, 대화 목록 `GET /conversations`, 조회 `GET /conversations/{id}`, 삭제 `DELETE /conversations/{id}`(204)가 있고 모든 응답(오류 포함)에 `Cache-Control: no-store`가 붙는다. 오류 코드는 `AGENT_CONVERSATION_NOT_FOUND`(404), `AGENT_QUESTION_CONFLICT`(409), `AGENT_CONVERSATION_BUSY`(409), `AGENT_USAGE_DENIED`(402), `AGENT_ANSWER_UNAVAILABLE`(503)다. 질문 받기를 끈 경우도 `AGENT_ANSWER_UNAVAILABLE`이다. 답변 중인 대화의 삭제는 busy로 거절한다.
+
+## 설정
+
+API 진입점 `config.py`의 `AgentSettings`가 환경 변수를 읽어 순수 타입 `AgentConfig`로 넘긴다: `AGENT_MODEL`(필수, `provider:model` 또는 `test`), `AGENT_QUESTIONS_ENABLED`(기본 true), `AGENT_ANSWER_TIMEOUT_SECONDS`(기본 45), `AGENT_MODEL_REQUEST_LIMIT`(기본 8), `AGENT_QUERY_LIMIT`(기본 12).
+
+## 저장과 계정 삭제
+
+테이블은 `agent_conversations`, `agent_questions`, `agent_answer_records`다([영속성·메시징·배치 실행](../architecture/persistence-and-messaging.md)). 계정을 삭제하면 retention의 삭제 job이 `AgentPurger`로 답변 기록, 질문, 대화 순으로 지운다([계정 데이터 삭제](account-data-retention.md)).
+
+## 테스트
+
+`tests/unit/agent/`(질문 시도·답변·증거·조회 규칙·답변 모델), `tests/integration/agent/`(테이블, 접수·마무리, 대화, 조회, PydanticAI 답변, API, purger), E2E `tests/e2e/test_activity_agent.py`가 검증한다. 실제 모델의 문장 품질은 이 테스트로 보장되지 않는다([테스트와 검증](../development/testing-and-verification.md)).
+
+## 관련 페이지
+
+- [현재 구조](../architecture/current-structure.md)
+- [활동 분석](activity-analytics.md)
+- [계정 데이터 삭제](account-data-retention.md)
+- [유효한 결정](../decisions/active-decisions.md)·[유효한 기획](../decisions/active-prds.md)

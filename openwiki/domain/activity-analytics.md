@@ -5,7 +5,7 @@ description: 활동 분석 C1~C7의 범위, ADR 0016을 바탕으로 구현한 a
 tags: [analytics, domain, daily-stats, adr-0016, batch-jobs, reference-implementation, protocol-model]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T13:16:11.317Z
+    at: 2026-12-04T07:42:20.556Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
@@ -19,6 +19,8 @@ sources:
     resource: repo://src/mosemo/analytics/application/daily_stats_batch.py
   - id: openwiki-source-41b37a3a7fc5c266286c3c46
     resource: repo://src/mosemo/analytics/application/marking.py
+  - id: openwiki-source-d910fc00bd5a34a3d2c9f142
+    resource: repo://src/mosemo/analytics/application/period_reads.py
   - id: openwiki-source-4d051d3ec8f306ed16bf4202
     resource: repo://src/mosemo/analytics/application/reads.py
   - id: openwiki-source-f10716a075abdd3dd59d82c4
@@ -35,7 +37,7 @@ sources:
     resource: repo://tests/support/analytics_reference/__init__.py
   - id: openwiki-source-6d6144b7b2ba06f9c7310070
     resource: repo://tools/analytics_protocol_models/README.md
-generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
+generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 ---
 
 # 활동 분석
@@ -131,9 +133,18 @@ batch 프로세스에서만 돈다. API·consumer Pod에서 돌리지 않는 이
 - 연결 오류나 저장 중 정의 변경은 그 실행을 끝낸다(`aborted`). 선점 lease는 10분이라 그 뒤 다시 처리된다.
 - 시도 6회에 이르면 그 표시는 선점에서 빠진다(격리). 표시가 남으므로 조회는 그 날짜를 원천에서 계산한다. 격리 해제는 원인을 고친 뒤 SQL로 `attempts`를 0으로 되돌린다.
 
+## 기간 집계(agent용 공개 협력자)
+
+[ADR 0018](../../docs/adr/0018-run-the-activity-agent-in-an-agent-context.md)에 따라 analytics는 여러 세션·날짜를 더한 기간 집계를 `public.py`로 내놓는다. 소비자는 [활동 에이전트](activity-agent.md)다. 구현은 [period_reads.py](../../src/mosemo/analytics/application/period_reads.py)와 순수 계산 [period_insights.py](../../src/mosemo/analytics/domain/period_insights.py)다.
+
+- `PeriodLapseReader`(`lapse_pattern`, `lapse_context`): 기간(계정 시간대 날짜 범위, 양끝 포함)에 시작한 완료 세션을 선택(`SessionSelection`, 라벨로 거를 수 있음)해 각 세션을 세션 분석 조회와 같은 `SessionAnalyzer`로 분석한 결과를 합친다. 이탈 진입 대상별 건수, 경과 시간 구간(`bin_minutes`는 60의 약수), 복귀 합계가 이탈 패턴이고, 이탈 직전 문맥은 최근 `limit`개 이탈을 시작 시각 오름차순으로 준다.
+- `PeriodStatsReader`(`usage`, `target_transitions`): 날짜마다 일간 통계 조회와 같은 출처 선택(미래 날짜는 빈 값, 지난 날짜는 쓸 수 있는 저장 행, 아니면 원천에서 계산)을 따라 기간 사용 시간과 전환을 합친다.
+- 협력자는 트랜잭션을 열지 않는다. 호출자(agent의 조회마다 `consistent_snapshot` 하나)가 연다. 삭제된 계정이면 identity의 `AccountNotFoundError`가 난다.
+- 불변식: 집계는 세션별·날짜별 결과의 합과 같다. 이를 위해 정의를 가진 analytics가 집계를 맡는다. 조회마다 계정·날짜·URL·제목 없이 건수와 읽기·계산 시간만 로그 한 줄로 남긴다(`analytics period read`).
+
 ## 계정 삭제와의 관계
 
-[요구사항](../../docs/requirements/activity-analytics.md)과 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)에 따라 계정 삭제는 analytics의 일이 아니라 새 `retention` BC의 삭제 job이 한다. 일간 통계와 다시 계산 표시는 그 job이 지우는 대상일 뿐이다. 삭제를 요청한 "삭제됨 계정"은 분석 조회와 로그인이 모두 거절되므로, 일간 통계 배치는 삭제됨 계정의 다시 계산 표시를 저장 없이 지우고 다음 표시로 간다(「변경 표시」의 "저장과 표시 삭제는 같은 트랜잭션" 원칙의 예외). 표시를 남기면 선점할 때마다 시도 횟수가 올라 격리되기 때문이다. 이 시점에 `retention` BC와 삭제 API는 코드에 아직 없고 AC-8037~AC-8040은 참조 구현 범위 밖이다.
+[요구사항](../../docs/requirements/activity-analytics.md)과 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)(accepted)에 따라 계정 삭제는 analytics의 일이 아니라 새 `retention` BC의 삭제 job이 한다. 일간 통계와 다시 계산 표시는 그 job이 지우는 대상일 뿐이다. 삭제를 요청한 "삭제됨 계정"은 분석 조회와 로그인이 모두 거절되므로, 일간 통계 배치는 삭제됨 계정의 다시 계산 표시를 저장 없이 지우고 다음 표시로 간다(「변경 표시」의 "저장과 표시 삭제는 같은 트랜잭션" 원칙의 예외). 표시를 남기면 선점할 때마다 시도 횟수가 올라 격리되기 때문이다. `retention` BC와 삭제 job은 구현돼 있고([계정 데이터 삭제](account-data-retention.md)), AC-8037~AC-8040은 참조 구현 범위 밖이다. analytics는 `AnalyticsPurger`(일간 통계·다시 계산 표시 삭제)만 내놓는다.
 
 ## 운영
 
@@ -165,6 +176,8 @@ batch 프로세스에서만 돈다. API·consumer Pod에서 돌리지 않는 이
 - 부하 측정은 [부하 측정 도구](../operations/load-measurement.md)의 측정 B를 본다.
 
 ## 관련 페이지
+
+- [활동 에이전트](activity-agent.md)
 
 - [제품 기능과 도메인 용어](product-overview.md)
 - [영속성·메시징·배치 실행](../architecture/persistence-and-messaging.md)

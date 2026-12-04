@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5e4885cf15e70e3c030b0225b7f3f82f68ce8c6ecb41731a923a84b15b72d48f",
+  "pageVersion": "sha256:3a1fcc4be8f9597b4e4c1508f8d914279f72cd06a28617bc9ec60efd639e7a3a",
   "claims": [
     {
       "id": "claim_2d34ecd86f17470eb1d762380fe5a7af",
       "statement": "공개 API는 /api/v1 아래에서 identity가 인증·계정·Device 라우터를, observation이 활동·집중 세션 라우터를, labeling이 활동 라벨 라우터를, labels가 라벨 라우터를, analytics가 /analytics 아래 분석 라우터를 제공한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/routes.py#L14-L38",
+          "resource": "repo://src/mosemo/entrypoints/api/routes.py#L18-L42",
           "version": "repo-lines-v1:sha256:4cd57b423fe9b43c26f49eb9700c5eaa3b38150f1038eb9254f873f3968be6e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNzkwODlkNDE3OTU5ZWZiMDk2MTdkNGFkNWE5MjEyODFkNDAzYjg4MDZlNjkyMmQzNjJmOTVmNWFkN2M3MzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNGI0ZDUyMmZkZDk1YjViNzE4ZjllOTQxNzZiMjFjYzVlOTQyODdmOGQ0NzBlOGZiMmIyMWM5YjM0MTNkMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -111,7 +111,7 @@
       "statement": "계정 시간대 변경은 identity의 ChangeAccountTimezone UseCase가 계정 잠금과 UPDATE를 한 unit_of_work에서 수행하고 커밋 직전 handler가 지난 날짜를 표시한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/identity/application/accounts.py#L28-L50",
+          "resource": "repo://src/mosemo/identity/application/accounts.py#L31-L53",
           "version": "repo-lines-v1:sha256:315cb4918a4a0023c30f72b6cca0ea01e39ca2c744dd6d2bb5f69398b4fc43be:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkYzA2NjBkZGZkY2IwOTVjOWMzM2I1ZWIxODYzYjg4MzM2OGNmMjRjZmJiYjhmYTc4ZjlhOTg1YjAyYjcxMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiNTk5NjUzMjg3MzVjMzBhOGYxMmNlOTRhNWZmNTIyOTI0MTdkYzU5YzA1MTQ1MDY5ZTI4YjM0YjdhMzFiZGYifQ"
         }
       ]
@@ -125,10 +125,20 @@
           "version": "repo-lines-v1:sha256:e5bb911945d5ac4368012683a81ab08b51f4de7751ae0b43cde61332d0dadae2:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg0M2UyYzFjMDhjODNiMzJiNGU3MmEzMjZiYjgxMmQxMDVlMjY0NTM2ZDBiNjViOTI2M2I2YTQxMDUxZGEwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTg4MTIwNjZkZTNiNmE5MjBmMTg5YWIwOWZkYzkxMDg4ZGJjNDk4YTk2ZjE3ZDkyYWY0ZTJkYTNmYjk2YWMzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzBkYTYzYmMyOWY0NGQ0Y2QxN2JkYTk2ZWFkOTY4ZmRhY2NmOGY5M2Q2MmExYmU5OWRmMjBkZWRmOGMzODA2MCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_b66d177c7ac949be806ce0abeeb821bd",
+      "statement": "용어집은 에이전트를 데이터를 바꾸지 않고 관찰되지 않은 동기를 추정하지 않는 AI로, 답변 근거를 모델이 쓴 글이 아니라 조회한 값을 서버가 그대로 붙인 목록으로 정의한다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/ubiquitous-language.md",
+          "version": "repo-file-v1:sha256:3bd3f214121ae3e9ed2e8a9d8a8fabe8508f65d3b6f7f6b3fb5de99ffeff5db5"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T13:16:11.317Z"
+    "at": "2026-12-04T07:42:20.556Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:42398d689469a3c034481ffe9d7fd258b70671459942f3f7cbb116b1b7b913ff",
+  "pageVersion": "sha256:e83f0c82d49cf593b31de20350d983f32be2c33142fc23bc5b7dbd7118b0a08e",
   "claims": [
     {
       "id": "claim_3b1d76219d594211bbeb646bee3ba670",
@@ -32,11 +32,11 @@
     },
     {
       "id": "claim_6435f6224e6a4aa09ee635fb767059a2",
-      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증한다.",
+      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증하며, API는 AGENT_MODEL을 필수로 요구한다.",
       "evidence": [
         {
-          "resource": "repo://README.md#L40-L50",
-          "version": "repo-lines-v1:sha256:e6f63f0cd243e42cb8fce85024122532f2965f3cd68c99b5e497fccce75e4af3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYTJkMzBjMGNkZjkzZWI1NGUxNjFhOWIzODI1Mzc3ZGE2MzRhZjAwYzIxZGJjM2FhOTdmZDFhYTlkNDJhMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0OWRlYWMxYzhlMThkMDRkN2RhYmQ3NWViOGUyMjc3YjhmOWM0YzZjZmVhNGM0ZDFlZmQ3M2Q4MWRlNzRiZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0NjY3Nzg4ZDIxODBlMzA3ZjgxODgwYjIxOGYxYTZmODY2MDJlYTNjNjZjZDM3MTlmOGJkMjM1ZDk3YWM0OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzZTVjMzJhMDA2ZWNhYWNkNzk0M2MyMjMwMmE5MWFkNjFiMmM5OTgxNDRlY2Q5ZDJlZGY4MThiMTU0YzZjYmMifQ"
+          "resource": "repo://README.md#L38-L52",
+          "version": "repo-lines-v1:sha256:acc21e02a8c1e52feb5c00b83282181077ea05e8c12bc349f6a1999f5b5d85a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NDYyZTI0ODg4Nzc5Y2MyMDlmNGExNjIyZDBkZTllMDNkZDA0NzhhOTJlOTQ0MzNjMzUwODQ0NTBlMzFhMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwY2E5YzEzNmMzMmQ4ZjIwMzU2NWE1NDZiM2NmZDRkZjUwZmFiZmI2ZThkZjAzYmQxMTdmNTA1Nzg3YTQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTUxOTMyMTgyZjIyNGY4NDI2ZGMwMmIwZTI4N2UxZDc0NjA0ZjEzZWI1YjczZDU4OWE5ZDg4MTk3NWE1MjIifQ"
         }
       ]
     },
@@ -55,7 +55,7 @@
       "statement": "배치 Consumer와 배치 job은 poe batch-consumer와 poe batch-jobs로, 마이그레이션은 poe migration-dev로 실행한다.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L889-L932",
+          "resource": "repo://pyproject.toml#L1006-L1049",
           "version": "repo-lines-v1:sha256:fab60c51f287ff870feaed0217d59e6ba1b85ff89c077d9a3c81b9679d835dfc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNmQ4OTNlOWRkYmQzZWNkOTFiZjNiYjMyZWRkZWE3NGY0YTFiMDkyOGYwZWMyZTIwZjZmZGFiODBhZmUwZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OWQyODc0YjRhMGFiYTM1ZTBhNDZiYjU2ZjBhNTBmN2U2MWUwYzYxZDBhYWM5ZjJjNzY5MDkwZmMwMzgyZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4Mzk0OTlkZmY0MTM4MTJmOGMwYjIyZmVmODNhMWVhMDgzYmM4MjgzZWM2YzMzODZmMTkwY2NjZTU2NjM2MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -79,7 +79,7 @@
           "version": "repo-lines-v1:sha256:98a95817feea04f5541b8dd36cd405433b6a179ddbdff0aef3856dfe8da86d18:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOThhOTU4MTdmZWVhMDRmNTU0MWI4ZGQzNmNkNDA1NDMzYjZhMTc5ZGRiZGZmMGFlZjM4NTZkZmU4ZGE4NmQxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOThhOTU4MTdmZWVhMDRmNTU0MWI4ZGQzNmNkNDA1NDMzYjZhMTc5ZGRiZGZmMGFlZjM4NTZkZmU4ZGE4NmQxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE2NGNkOTM2MzJkZGIzNjQzODE3ZjZjYWJhZDE1NmFlYTAwNjk5Y2FjMDg4YjUyNzZiZDlhMzBmMDY3MjE0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E1NDk2YTY3YTIzZjk5NDI4NTFkNjljMjIzNGJmNjM2ZTMxNWJkNGFlNDFlZjMyMjVmNjk0MTBhMWRlMDI4NyJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L899-L908",
+          "resource": "repo://pyproject.toml#L1016-L1025",
           "version": "repo-lines-v1:sha256:320959c17db51e4c8cb7cd578eca2c2e0ff6f234d96a46dc5a829f11fdc6829b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMDAwMmVkYTM3NTRmYTg3NTZiZDdjNjJhNjhjMjc0OGQ0NDRjMmI1ODljNmY5NjkwODJlMTFhZGI5NTE5M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMDM2MjM2YjkzZDFjYTk4MTg0ZDc1NDU2ZmVjYTE5YzQ1ZTY5OTI0NWY3YzUyOTM0MDQ3M2E3NWYyMjMxNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYWVkZGJmOWY3MDQyMjNmNzUxOGZmY2U3YTBiMjhjNzZkMjk4MTdjZjM4OWY0MjdlYWY1ZTFjYmY1M2RmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkZTZkNDliMTlmM2RkZGY0NGZiOTRiZGMzNDU3ZDE5NTNkMDIzNGQzZmJjZTQyNzBhNmI3NjhkNzcwNzY2MWQifQ"
         }
       ]
@@ -97,6 +97,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T01:27:04.891Z"
+    "at": "2026-12-04T07:42:20.556Z"
   }
 }

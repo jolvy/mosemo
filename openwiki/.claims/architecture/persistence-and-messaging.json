@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:39f38f16d28af3b8cbaa909029987cb27250f76c8ad457b47d83f94e5c2baede",
+  "pageVersion": "sha256:d7983742bed0aacfba469225c5e69fe9aa9c69442b1da33e0172de128797ca03",
   "claims": [
     {
       "id": "claim_a8566894407046f1b480ac28882ee551",
@@ -38,11 +38,11 @@
     },
     {
       "id": "claim_13455f907b5d4a50a71a140ba0a1b473",
-      "statement": "Alembic 환경은 여섯 BC(identity·labels·observation·labeling·analytics·retention) bootstrap의 map_tables()만 호출해 ORM_METADATA를 채운다.",
+      "statement": "Alembic 환경은 일곱 BC(identity·labels·observation·labeling·analytics·agent·retention) bootstrap의 map_tables()만 호출해 ORM_METADATA를 채운다.",
       "evidence": [
         {
-          "resource": "repo://migrations/env.py#L9-L29",
-          "version": "repo-lines-v1:sha256:d356dfa871475a96c5187d7c0f49df17c7d754af1a2c1e3980fde0062ca83154:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YjJiYjg0ZGZlYzNmYTljMWYzOWM1NTIzYWYwM2Y2NzlmMWY2MjBkMmZkMjBjNDVlZWUwMzY2ZjJmMGQwNDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NDJiMzQ1Y2M2NjdiNTBkMjhkNWY2MDhiYjQwNjM3Y2NhODIzNzhiMjE2MGRiYTVmNWM5YzViYzhmMGRiMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2MjlhZDFiNmZmMzFlNGRiMDE5NWRiMWVlZGYyNWZhZWM5ZTk3ZmEyNDYyYTY4OGI3M2Y2NGMyN2QzZWU4NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiZTkxZDlhMDc4NGY4M2I2Y2VmMzQwM2NmMjQ3MzUxNmQ1OWM5NmI5ODhmNTY2NTY1OTRhMDQxNTgwNGRjOTMifQ"
+          "resource": "repo://migrations/env.py#L10-L26",
+          "version": "repo-lines-v1:sha256:94096e0672f217c0a768c793f7cc5b006a6735e37d1ca220c33c7d967bff83a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0ZDIzNGQ2OTE0ZGM1MTgwMzM1NzgxMjY2ZjViZWVmMDI5M2EwMjYxZjNkODAzNjI0NzJjM2JhNDY4ZTgwYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYjcyYWFiOTU5OGJiMTFjMmY2MTJhMmRjNjdlYjhiMDFhNWQ4MTVmOTdmNGI4OTMyYjQxOTdmYTE4NmZhZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMWIxYmJmNDdhMjNlMjU2MDc2YTAyYWZmMTkwNjFkNWM4OTQ1ODk5ODA4MmIwZGYzNGE2MmRhNzRjNjI1NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmNWIzMDA5NDQxMjQ4MmEyMzFjMjM4NDg5NWZhOWYzYzBhYTkyM2RhMGYyM2VkYjQ4YjhhYmFiYjc1ZGVmYWQifQ"
         }
       ]
     },
@@ -133,8 +133,8 @@
       "statement": "배치 job은 entrypoints/batch/registry.py의 build_jobs에 등록하고 이름 중복을 거부하며, 현재 라벨 제안 job, analytics-daily-stats, analytics-definition-mark, retention-account-purge 네 job이 등록된다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/batch/registry.py#L21-L98",
-          "version": "repo-lines-v1:sha256:7f303b2570f6c94bae115dae4f29fbc63eae7920003859aa225f2375f55515c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYTlhMGI1MGUxZGU2MTBhNjBjYTA0MzQ4ZTQzYTMwMTViZmUyNTViMWY1MmE5ZTA1NDE1Mjc0ZWE2YmZjYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNDE1MTQ1NWY5MGQ5NjBlZjI5MGFjYmZkZjNjMTI4MDQwOTlmM2I1NGE3NWVjMThjODRmYzhlNGZjYTAxMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwNjJlOWZhZmEyNTNmMTJmZTFiZjNiZDUwMDAzZDY2NDhjMDMxNzNjYTkxMTRiZTE0ZDQyZDdlOGQ0NDg3ZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhYTk2MGUyNGQ4MTVlNmM5OTkyMTkwYTlhMGFmOTgwOWYwZjRkMGI3ZGM0ZWRlY2M5MTQ3YzQ0N2NlOWJlZTgifQ"
+          "resource": "repo://src/mosemo/entrypoints/batch/registry.py#L21-L103",
+          "version": "repo-lines-v1:sha256:0da5ddd5683d0d00ff1619d1041e83d484b3c966ef7e51c96cd14332962fe4dc:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMjc2MWViZWUzMmFiY2M4NTQ3NDI2MmRkNGEwNTZiNDhhNmU2YWUwYzlkMzdlM2Y3YTdkMWUyNDcxNGFmNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYTk2MGUyNGQ4MTVlNmM5OTkyMTkwYTlhMGFmOTgwOWYwZjRkMGI3ZGM0ZWRlY2M5MTQ3YzQ0N2NlOWJlZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MGUyZDVhMDA2NGRhNDNmYTUyOGYxMTFlMGEyMmJjNmM5NmE1NmZjZjMwMWEyODUzZDM0NzUxMGNmZjkxOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -157,7 +157,7 @@
       "statement": "analytics-daily-stats job은 5분마다 시작 즉시 1회 실행되고, analytics-definition-mark job은 스케줄 없이 손으로 실행한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/analytics/bootstrap.py#L222-L271",
+          "resource": "repo://src/mosemo/analytics/bootstrap.py#L245-L294",
           "version": "repo-lines-v1:sha256:2908bfe2b61598ef6374d9b4c4f38da63d5f26d59bb7d7e5d48e5d6df2e31324:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0NGE3YzNhYjBkZWMxYTA3ODQ2ODM2YTdiZDRiZjE2ZjhmNmQ5NDgxM2RhMjA3NGUyYTg5Yzc4MDdkM2MxMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMzc1MWY4YzkyNWYwZWIwNzI3OGFhNjg2ZTFjMWFjNGUwOTY1NTc4OTE2ODU0NGNhNDM4YzkzMTNhY2Y0M2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZGYyYWNmMDZlOGMzZjAzYzcxMzVjNmU4YWM1YTljYTU0MzJhYmUwNmE3NGFjYTBmZGQ5YTUzYTAwOGY5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -181,7 +181,7 @@
           "version": "repo-lines-v1:sha256:8bf6ef0bd4f094c8a9d0a60c0874aa8b3828d608a73ad86d4a4e02c877ebde31:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2YWUwYjg5NzExMjUyMmUyMzhjMjYxNTE1M2FjNDM0MDAzMDc5ZTgyNTMzOWY5YmEwZDM1YjAzODkzNmI3ZDI4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1NTAzMmU5NjRkMDkzMjM1MWU1ZDE4NTI2OTI4MWIxNzFhM2EwOWIwOGIyODZlNjYxZWE0NzAzMjNjODJlYjRkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiOWIyMWYwYjNkYjA1ZGI4NDdkNTAwZWQxYjIyY2Y1ZGRmZGRjOGY2MzJhZjQwMDk2MmRiZGFiMDAyZTMwMDhlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
-          "resource": "repo://src/mosemo/analytics/bootstrap.py#L106-L137",
+          "resource": "repo://src/mosemo/analytics/bootstrap.py#L110-L141",
           "version": "repo-lines-v1:sha256:72814153900b3b3eddc68eefe5dbd9bdb55c7acf55770355ffeaec951ac16c86:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzM5NjVmZmRkNDUzNzFmNTA3MzBlMTllZTZmOTMzNDYyMWRhNjIwYzJmMWUzZjdkZWE4ZjkyYjM1OWYwNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZGYyYWNmMDZlOGMzZjAzYzcxMzVjNmU4YWM1YTljYTU0MzJhYmUwNmE3NGFjYTBmZGQ5YTUzYTAwOGY5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZWI2OTEyMTIyODRjNjk4YjlhNDhlYjgxNWNkYjIxYTk1ZGMxZjM4M2EzMDZkNGFiNWJiNzk5NzM2MmQ4MzcifQ"
         }
       ]
@@ -351,7 +351,7 @@
       "statement": "ADR 0017은 계정 삭제 job을 retention BC에 두고 삭제는 여러 트랜잭션에 걸쳐 진행하며 중단 시 다음 실행이 처음 단계부터 다시 하기로 결정했다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L58-L76",
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L62-L80",
           "version": "repo-lines-v1:sha256:0744d3e1dd329ac95a47f971f093de45f33f39d74a0a70e97e424d884eb58eed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZTQzNmQyYmFiZDYzOGFkZTg2NzkxZTE2MmU3ZGU1YTZiMWIzMTI4YzZhZTllZDkzNTA0ZmJmM2M1M2RjOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiM2YwNjI4MGM2NzhmMTI1YzRhZTdmNjhjMmYwODliMmQyYjhiNDEzNDUzZDViYjEwMzAyMTdjNjUxNWYwMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMzRmZDIwN2JhMDFkNmUxM2M0NzEzNjdlZTAxM2E2ZmFkNWRhN2NkOTExZmIyZTI2NTNjOWY0NDk2N2RjYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwOTU4ZWZlZjIyMDM4YWFkNTQ5ZmE1YjY2NWFlOGU1M2FlNjVhMWViMGY2NWUxZWQ3MTRhNWVjYmY1ODk0ZTIifQ"
         }
       ]
@@ -379,11 +379,11 @@
       "statement": "retention-account-purge job은 daily_at 스케줄로 매일 04:00 KST(UTC 19:00)에 돌고 시작 즉시 한 번 실행되며, account_purges 테이블은 account_id에 외래 키가 없어 계정 행 삭제 뒤에도 남는다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/retention/bootstrap.py#L34-L36",
+          "resource": "repo://src/mosemo/retention/bootstrap.py#L35-L37",
           "version": "repo-lines-v1:sha256:55a9b0dfce8e653501845447e0ec3a75db89c44c5097956aef091c0de55f95bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRiYWE1Nzg5ZWFmOTg3N2YyMzMzYjgwMTBmZjk3OGU0Y2ExMmFjOWQ2NjFiY2IwYzJkOWQ2M2U1YWRjMzZmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGU5NGQ5MDZlZDVhMjAyMTA5Y2E3MzQ0NzJhNWRjM2NjNGNkMGQwYzhmNWNmYTc0ZThhYzVmYWE5Nzk5NDBlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTczOTFhMDU5MGQzOTU2NWZlMjU3ODc1NGZhMWYwMGNkZTk0YjZkMGRhZDVhMzI2Nzg0MjhiZTAwMmM2MzEwNCJ9"
         },
         {
-          "resource": "repo://src/mosemo/retention/bootstrap.py#L72-L74",
+          "resource": "repo://src/mosemo/retention/bootstrap.py#L73-L75",
           "version": "repo-lines-v1:sha256:c7101f707394f419fe5d175298add1ba046f95e9a5c7d58fa6f44ea107ac0c44:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWIyYzM0Y2QwMmM4NjllOGY1YjVlOTE5MzE3NjJkNDM2YTA0MTQxOTlkYzE4NWMwMDliYzg2MTI0NmEyYjljMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGU5NzAxMWRiNWFlZjU2MWJhYWU1OTA3YmUzZDE4YTdlNGQwMGI2N2FmMzhhZDE1ZjU1MTlkMzdhNjQ4MDExNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODIwMjExZjRkZTcwYzlhYzI1NDkxYWFhZjMwNWFhYzQ2MWRiODFlN2EzZGFjZTg3NDIzYzhlZDQwY2Q0MmU3YyJ9"
         },
         {
@@ -391,10 +391,20 @@
           "version": "repo-lines-v1:sha256:bcd62db908507ca5cb12524b1b8b0fce741e47bb34e407ab27bf3208096b8529:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVjZWRjYzJhOTMyYzY5ZWYyYmRkMzBmMTZjZDcyOWQzMGFjMjdjMjg3MjQwOGE5NTgxMzNjN2IwMmFjMjIyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2YwYWJlMTBhOWViODQ1YzBmZDlmOWU3ZDE0ODQzMDI1NjQ2NGMyMjBkNzAwZDgzNWU4OGU5ODdmMzMwM2U5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNiOWFmMGU1ZjZlNGEyODZmYjQ4YzMzYjRkOWYwNjMxNDI4ZDE5YTViNmM4YmY4NTU3MzE2NGRjOWMyMjFhYiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_ca6b1562816e4589b2927dde17b1f06b",
+      "statement": "agent 테이블 마이그레이션은 agent_questions에 status가 pending인 행에 한해 conversation_id의 부분 유니크 인덱스를 두어 한 대화에 생성 중인 질문이 하나뿐임을 DB 제약으로 보장하고, 세 테이블 모두 accounts.id를 ON DELETE CASCADE로 참조한다.",
+      "evidence": [
+        {
+          "resource": "repo://migrations/versions/2026-12-04_0000_a9b0c1d2e3f4_create_agent_tables.py#L54-L100",
+          "version": "repo-lines-v1:sha256:dbc7d71c66789df484fa111892d2d5ddade432f10c3bb2dcf39b7815cd27a35e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNzEwMjNjNjdjNDA3MGM1YWUwOWJmYjIxYjM3NWI0MzhiZTAyNDc4NTJlODU3NTgxN2M3Zjg0ODA5MDQ5YjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxNzY2YmZkM2UwY2JmNDBlZDg5ODJmYzI3MDZmN2U4ZGE1YzYzYzMzY2ExNjE2NTU1ODZhNWI5MWUzMjFlMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwYmEzNWE0NmY4YjZkNDc4ZjcyNWRmYWM5NGQ2YjczNDVjNTUyNzA2ZWRiMDc5MWE1NDU2YTk2MjM2MjAyNTkifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T01:27:04.891Z"
+    "at": "2026-12-04T07:42:20.556Z"
   }
 }

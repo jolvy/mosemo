@@ -5,7 +5,7 @@ description: 삭제 표시를 받은 계정의 데이터를 retention BC의 매�
 tags: [retention, account-deletion, batch-job, purge]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T01:27:04.891Z
+    at: 2026-12-04T07:42:20.556Z
 sources:
   - id: openwiki-source-6584408941e87d55802553ce
     resource: repo://src/mosemo/retention/application/purge.py
@@ -15,7 +15,7 @@ sources:
     resource: repo://src/mosemo/retention/domain/purges.py
   - id: openwiki-source-d69d9b9555cea40bff9f05d3
     resource: repo://src/mosemo/retention/infrastructure/tables.py
-generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
+generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 ---
 
 # 계정 데이터 삭제(retention)
@@ -24,22 +24,22 @@ generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
 
 ## 책임과 협력
 
-- retention은 삭제 순서를 알고, 각 BC는 자기 표에서 한 묶음을 지우는 공개 협력자(`ObservationPurger`, `LabelingPurger`, `AnalyticsPurger`, `LabelPurger`)와 identity의 `AccountDirectory`·`DeviceDirectory`만 `public.py`로 내놓는다.
+- retention은 삭제 순서를 알고, 각 BC는 자기 표에서 한 묶음을 지우는 공개 협력자(`ObservationPurger`, `LabelingPurger`, `AgentPurger`, `AnalyticsPurger`, `LabelPurger`)와 identity의 `AccountDirectory`만 `public.py`로 내놓는다. agent의 `AgentPurger`는 답변 기록·질문·대화를 지운다([활동 에이전트](activity-agent.md)).
 - `AccountDataEraser`가 협력자를 모아 `PurgeStep` 하나의 한 배치를 호출자의 트랜잭션 안에서 지우고 지운 행 수를 돌려준다. 0이면 그 표는 끝난 것이다.
-- 활동 레코드는 계정 열이 없어서 계정의 기기 ID 목록(`PurgeTarget.device_ids`)으로 지운다.
+- 활동 레코드는 계정 열이 없어서 observation의 purger가 기기 디렉터리를 받아(`create_observation_purger(devices=...)`) 계정의 기기로 지운다. `PurgeTarget` 같은 별도 대상 객체는 없다.
 - retention의 `public.py`는 다른 BC에 공개하는 것이 없다. retention에는 presentation 계층이 없어 HTTP 입구도 없다.
 
 ## 삭제 순서와 트랜잭션
 
 `PurgeStep` 순서는 다른 행이 참조하는 행을 먼저 지우지 않도록 정해져 있다.
 
-1. `timeline_segments` → 2. `label_confirmations` → 3. `label_proposals` → 4. `activity_records` → 5. `focus_sessions` → 6. `batch_receipts` → 7. `daily_stats` → 8. `daily_markers` → 9. `labels`
+1. `timeline_segments` → 2. `label_confirmations` → 3. `label_proposals` → 4. `activity_records` → 5. `focus_sessions` → 6. `batch_receipts` → 7. `agent_answer_records` → 8. `agent_questions` → 9. `agent_conversations` → 10. `daily_stats` → 11. `daily_markers` → 12. `labels`
 
 identity 행(기기, 인가 코드, 계정)은 마지막 마무리 트랜잭션에서 지운다.
 
 `PurgeDeletedAccounts`는 `deleted_at`이 오래된 계정부터 다음 순서로 처리한다.
 
-1. 트랜잭션 하나: `account_purges` 행을 (없을 때만) 만들고 기기 ID를 읽는다.
+1. 트랜잭션 하나: `account_purges` 행을 (없을 때만) 만든다.
 2. 단계마다 한 배치씩 트랜잭션을 열어 0이 될 때까지 반복한다(`PURGE_BATCH_SIZE`=1000).
 3. 마무리 트랜잭션: 계정과 identity 행을 지우고 `finished_at`을 기록한다.
 
@@ -64,5 +64,6 @@ identity 행(기기, 인가 코드, 계정)은 마지막 마무리 트랜잭션�
 
 ## 관련 페이지
 
+- [활동 에이전트](activity-agent.md)
 - [현재 구조](../architecture/current-structure.md)
 - [영속성·메시징·배치 실행](../architecture/persistence-and-messaging.md)

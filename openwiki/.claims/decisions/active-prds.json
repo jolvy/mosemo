@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4cbf5e0ae2119225e31c14bcb655102a04e18c09e587d8cf307cb7a5425d08ce",
+  "pageVersion": "sha256:c5de4175eeb525af1e250b36d68cad8a10f2ee70f29ebe503f6ac90f8e2d8ed3",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -89,10 +89,24 @@
           "version": "repo-lines-v1:sha256:83383b72ab64085944da8cf91c2f67690bea8d9484583c99696bbf7d867a3f0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMzIxMjNhM2ViZTY4YjlhODU3NDAyMGQ4NjIyZWE0MjQ2MTc2ZTcwM2ExYzAxZTE0YTIyOGQzNWEyOTk0YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YzY3ODc4YTVjMzc2NWQ3ZTA2MmQ0YTkxNWE2MTM5NWM4MTFkNjg1YmYzYmFjZjg5NjM4MmNiMWEwYTczYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhN2I1MDEyMjBhYmM0NjFiZGUyNmViYzc2MzYwYjBlYjc0NWY0NzE4ZTUwN2NiOWEyOWRjNWRkMzk3Njg2MTQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_106f0b0fce4942bbb41cde7b44b99a88",
+      "statement": "활동 에이전트 PRD(accepted)는 질문 API 하나와 대화 목록·조회·삭제 API 셋을 정하고, 오류 코드 AGENT_ 다섯 개와 답변 근거 네 종류를 정한다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/prd/activity-agent.md#L180-L190",
+          "version": "repo-lines-v1:sha256:041b8591ec516ed105df102f62e2a166eb1f144c1601c8fb63a8ba592ee08a1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YWFhZmUxZGM1ZWE4YzZjMGQ3MjdmMWYwNzY2NGUwZGEzZTJkMGUxNzdjNTE4MzdkNDJhYTg5NmYwNzhmYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZGYxNGNiYzVlOTczNGI0MzhhNmQ3YjQzZTAxYzNjOTdkYWM5OGU4MmJmOWRhNTQ0NDI1YzcwOTdmMTM5YTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4OTYwNmFiNTFlNGI2MjA5YmZlZjg0YjkxYmQzZmYzZDkwMmVhNzAxZTEyN2U2ZDM2YzJiZDhhZDU0MDRhYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwZTdhNDA4ZjQzNmFlYWJlYjkyZmUxNDNmMzhmMTQ4YmExYWY0M2JkNTNjNWQ5Yzc3ZGE4NTQyNjYxNzIxNzUifQ"
+        },
+        {
+          "resource": "repo://docs/prd/activity-agent.md#L44-L49",
+          "version": "repo-lines-v1:sha256:ddba4dd4b78b049aadb78a2cde3f0afc9b5f8922a6de4dc04edb5243562c50f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlmNjAzMjY5N2YzYzkyN2MyODdhYTIwZjhiNTI2Yzc3NDdmNDhiZDFkNWMyMzJjZTQ5MjEwZmRlNjI0YzBlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2MTNlYzQ5NGUzYWM4ZGViZmI2ZTgzYTdlYjA5YWZiNWJmMWIwYWNiZDVjY2QxYmU4MWEwZmNlNmQ4YjNhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdjYzgwNWVjZDQ1ZWEwYmI0N2M4NDAyNjRiOTE5ZWUyYTc1Nzk4Yjg2MDQ2MzgwOWQ5Nzk4ODkyZDYwMzc1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWVkY2IwOWRlOTc0MjJjNzE5YTVkMDBhY2U1M2RmNzJhMTQxZjUxY2NiZDJhNmUyNmQ1NTA4ZDk3NDg3YzZhZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T13:16:11.317Z"
+    "at": "2026-12-04T07:42:20.556Z"
   }
 }

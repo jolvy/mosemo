@@ -5,7 +5,7 @@ description: 처음 보는 사람을 위한 Mosemo 서버 온보딩과 위키 �
 tags: [onboarding, quickstart, setup, wiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T01:27:04.891Z
+    at: 2026-12-04T07:42:20.556Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
@@ -17,12 +17,12 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
+generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 ---
 
 # Mosemo 서버 빠른 시작
 
-Mosemo 서버는 Device가 관찰한 활동을 받아 날짜별 관찰 타임라인, 라벨별 활동 시간, 활동 분석(일간 통계·집중 세션 분석)을 제공하는 FastAPI·SQLAlchemy·Kafka 기반 백엔드다. 이 위키는 저장소의 원본 문서와 코드에서 만든 요약이다. **위키와 원본이 다르면 원본이 맞다.** 각 페이지는 근거가 된 원본으로 링크한다.
+Mosemo 서버는 Device가 관찰한 활동을 받아 날짜별 관찰 타임라인, 라벨별 활동 시간, 활동 분석(일간 통계·집중 세션 분석), 질문에 답하는 활동 에이전트를 제공하는 FastAPI·SQLAlchemy·Kafka 기반 백엔드다. 이 위키는 저장소의 원본 문서와 코드에서 만든 요약이다. **위키와 원본이 다르면 원본이 맞다.** 각 페이지는 근거가 된 원본으로 링크한다.
 
 ## 1. 개발 환경
 
@@ -34,7 +34,7 @@ Mosemo 서버는 Device가 관찰한 활동을 받아 날짜별 관찰 타임라
   uv run pre-commit install
   ```
 
-- `.env.example`을 `.env`로 복사해 값을 채운다. `.env`, `.env.test` 같은 비밀값 파일은 커밋하지 않는다. 프로세스별로 필요한 환경 변수는 [README.md](../README.md) 「Environment variables per process」를 본다.
+- `.env.example`을 `.env`로 복사해 값을 채운다. `.env`, `.env.test` 같은 비밀값 파일은 커밋하지 않는다. 프로세스별로 필요한 환경 변수는 [README.md](../README.md) 「Environment variables per process」를 본다. API 프로세스는 `AGENT_MODEL`(예: `openai:fake-model`, 로컬 확인용 `test`)이 필수이고, 실제 질문에 답하려면 그 모델 제공자의 키도 필요하다.
 
 ## 2. 로컬 의존 서비스와 개발 서버
 
@@ -100,6 +100,7 @@ git diff --cached --check
 | 테스트 분류·마커·검증·CI | [테스트와 검증](development/testing-and-verification.md) |
 | Skill 흐름·리뷰어·커밋 규칙·OpenWiki 생성물 보호 | [Engineering Harness 작업 흐름](development/engineering-harness.md) |
 | 활동 분석(C1~C7, 분석 API, 다시 계산 표시, 일간 통계 배치, ADR 0016) | [활동 분석](domain/activity-analytics.md) |
+| 활동 에이전트(질문 처리 세 구간, 대화 동시성, PydanticAI 답변 모델, `AGENT_*` 설정, ADR 0018) | [활동 에이전트](domain/activity-agent.md) |
 | 삭제된 계정의 데이터 삭제 job(retention BC, 삭제 순서·실패 동작·일정) | [계정 데이터 삭제](domain/account-data-retention.md) |
 | AWS EKS 랩, Terraform·Kubernetes, 세션·측정 스크립트 | [AWS EKS 랩과 측정 세션](operations/aws-eks-lab.md) |
 | 랩 부하 측정(측정 A·B, 7B 삭제 규모)과 측정 이력 | [부하 측정 도구](operations/load-measurement.md) |

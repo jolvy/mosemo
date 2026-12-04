@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:62c5f952a6c0f6be02aca2ecdb2114d549df5b917fbc61902e91948a4480d227",
+  "pageVersion": "sha256:c94bf0659074b0642211073a054269b0ae1e56472286f9c1c5b4d06b58c02551",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
       "statement": "requires_db와 requires_kafka 마커는 tests/conftest.py가 컨테이너 fixture 사용 여부를 보고 자동으로 붙인다.",
       "evidence": [
         {
-          "resource": "repo://tests/conftest.py#L27-L55",
+          "resource": "repo://tests/conftest.py#L29-L57",
           "version": "repo-lines-v1:sha256:d41664a433815898d43f641a2ebcb4bedb7e96e62371c7fc9583f1db1fad31a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2Mjc1MzY2ZWQzMDhiZDhlNjBhYWJhY2NkMDQxNDE2MjE3Mjg3MmY1NWI3NDQ2YzNhNzJiMjU2ZmMzNTIyODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5ZmY5YzIwYjY1OGI3ZWNkMmZmYWE4ZGJmYzdhNjM5ZjRlMzdhM2Q4NTgwMDc1ZTkwY2RkYzg2YWIxZGI5ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1YmY2YmRkNjU1ZjczNmE4YjJkOTMxM2I3Y2JiNzBkMjc3NWVmYTkwOTk1M2ZjYjIyNGU5ODU3ODRkYWM1YzMifQ"
         }
       ]
@@ -56,11 +56,11 @@
     },
     {
       "id": "claim_0d364b58af404a0a963716801ff64412",
-      "statement": "CI는 changes·static·tests·Quality 집계·Fault injection·E2E job으로 나뉘며, static은 규칙 검사·complexipy·Ruff·ty·import 계약·OpenAPI 스냅샷을, tests는 FI·E2E를 뺨 pytest --cov와 커버리지 판정을 수행하고, openwiki만 바뀐 PR에서는 테스트 job을 건너뛴다.",
+      "statement": "CI는 changes·static·tests·Quality 집계·Fault injection·E2E job으로 나뉘며, static은 규칙 검사·complexipy·Ruff·ty·import 계약·OpenAPI 스냅샷을, tests는 FI·E2E를 빼는 pytest --cov와 커버리지 판정을 수행하고 AGENT_MODEL=openai:fake-model을 설정하며, openwiki만 바뀐 PR에서는 테스트 job을 건너뛴다.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L1-L219",
-          "version": "repo-lines-v1:sha256:cb00f0c38c74037a0b800e6babeac638c78f3ee4672434890c9c2ef9a324b091:eyJzZWxlY3RlZExpbmVDb3VudCI6MjE5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwNmUxYjMyZmEwOTA3OWFlMmYwMDAxZmZmMGVjYTI3YjQ5ODU5NTdkNGViNDg1NzkyOWIzY2YwNThmYWFlNTQxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzM2E3OTNiM2I1YTcwOGFkNTRlZTJjOWUwN2RlMThjNjZhYzcwM2VjNDBkMmU5OTVmZDAxOTNjZjQzNDg2NzliIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://.github/workflows/ci.yml#L1-L221",
+          "version": "repo-lines-v1:sha256:6eb3bd71da781f03a6b292705b4914932d64508193bd9674e84c722360f9c543:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwNmUxYjMyZmEwOTA3OWFlMmYwMDAxZmZmMGVjYTI3YjQ5ODU5NTdkNGViNDg1NzkyOWIzY2YwNThmYWFlNTQxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzM2E3OTNiM2I1YTcwOGFkNTRlZTJjOWUwN2RlMThjNjZhYzcwM2VjNDBkMmU5OTVmZDAxOTNjZjQzNDg2NzliIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -69,7 +69,7 @@
       "statement": "poe test와 poe coverage는 .env.example을 먼저 읽고 .env, .env.test를 선택적으로 덮어쓰며, 둘 다 -m \"not fault_injection and not e2e\"로 장애 주입·E2E 테스트를 뺀다.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L899-L908",
+          "resource": "repo://pyproject.toml#L1016-L1025",
           "version": "repo-lines-v1:sha256:320959c17db51e4c8cb7cd578eca2c2e0ff6f234d96a46dc5a829f11fdc6829b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMDAwMmVkYTM3NTRmYTg3NTZiZDdjNjJhNjhjMjc0OGQ0NDRjMmI1ODljNmY5NjkwODJlMTFhZGI5NTE5M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMDM2MjM2YjkzZDFjYTk4MTg0ZDc1NDU2ZmVjYTE5YzQ1ZTY5OTI0NWY3YzUyOTM0MDQ3M2E3NWYyMjMxNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYWVkZGJmOWY3MDQyMjNmNzUxOGZmY2U3YTBiMjhjNzZkMjk4MTdjZjM4OWY0MjdlYWY1ZTFjYmY1M2RmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkZTZkNDliMTlmM2RkZGY0NGZiOTRiZGMzNDU3ZDE5NTNkMDIzNGQzZmJjZTQyNzBhNmI3NjhkNzcwNzY2MWQifQ"
         }
       ]
@@ -97,8 +97,8 @@
           "version": "repo-lines-v1:sha256:11c38add8559a0faecbba75af8997b706a5f698616a970e0cccf1aedf7ab128e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NhMzFkYjVjYTg5NWY3OTYxOTc5OTczOTkwYTYyNTViYTU2YTZjNmNjYTZkNDRkZjdiODZkZmU0ZjNhNzNjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDFhOWI2OTY5MTczMGRiMWFmYWY0YTk0NjJiNDgwNGQ0ODAyMzBjMjE2NjAyNGJhOGFiNzY5ZmI0MGJhMmE2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYzMTgxYzljYmMxMTIyMjgzNzRiNzA5ZWE4ODdhY2I2OGM1ZjUwYmM3MjE2OTBjNDc2YmVlZDkyNzAyNmFhZiJ9"
         },
         {
-          "resource": "repo://tests/conftest.py#L25-L45",
-          "version": "repo-lines-v1:sha256:7567f5f010baa4177bafef9d55eb046a98d43a5ce765e7208153bb55d75fb31c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0ZWMzZGJjMjE4YjEyMDUyZjY4NDk2ODIyMTQ2OGY3ZjNmODU4MWUwYWEyNjYxOGFlNWNlOGY3YjNmMTNhN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5ZGY5YzFmODE1OGFjZTI4NmNiZDJmMDc1M2ZhZDNkYjE0NWZiZTFjMTZhNjUxNzU2ZTdkMDkyYmFiMTM3MmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzYWUwM2UwMmUxYjJjMWYyYjFhZGRjNDdkMjI5MGI3MWRhZDk3Yzk5YWQzN2Y2M2JkN2VlODNlODY4MzFjMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhZmVhNjY4ZmU0NTNkZWNhMDYyZWUyODE3OWI1YTE1OTVlNWUzYTZhNjlkYTFkOTkxOGIzNGQ3ZWFmOGEyZjQifQ"
+          "resource": "repo://tests/conftest.py#L30-L53",
+          "version": "repo-lines-v1:sha256:6885b50721f0288a9f510e3f7d709a3f5e297bf390dbaaf1ce491c518b699c9e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4OTFjYWY5ZTg4MmU1YTU0MWNhODJiNzUzMWZiYTkyZTNhNTgyNGRjMWIzNzM5OGRlYzJjNDQxYjliODU1YmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxZjUyNDYxYjllYzEzN2M2MzM2ZGU4ODY2NTgyNzczNWJjYjEwZTZhM2MzNjY5MmI0Mzk1NGRlYjViNDE3ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwY2Q5NWIwMDM0YTJhMzllYTU5NTg5NTgyZjkwZWM1NDY5Nzk0MDcwOTZjNDQxOTRkMTdlZjYyY2IyNWM4YzMifQ"
         }
       ]
     },
@@ -311,6 +311,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T01:27:04.891Z"
+    "at": "2026-12-04T07:42:20.556Z"
   }
 }

@@ -5,10 +5,12 @@ description: docs/prd의 PRD 중 앞부분 status가 accepted인 유효한 기�
 tags: [prd, planning, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T13:16:11.317Z
+    at: 2026-12-04T07:42:20.556Z
 sources:
   - id: openwiki-source-fb4b9ae1c4cd229650dbdc2f
     resource: repo://.codex/skills/specification/SKILL.md
+  - id: openwiki-source-3f3aafd47fa1456e587f04a7
+    resource: repo://docs/prd/activity-agent.md
   - id: openwiki-source-ea10ab99eb10f44aef738f44
     resource: repo://docs/prd/activity-batches.md
   - id: openwiki-source-25c559c5d2e9eb36069e3dc8
@@ -25,7 +27,7 @@ sources:
     resource: repo://docs/prd/observation-timeline.md
   - id: openwiki-source-d02d7452468eeaa18c9c150f
     resource: repo://docs/requirements/activity-analytics.md
-generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
+generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 ---
 
 # 유효한 기획
@@ -43,6 +45,7 @@ generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
 | [활동 라벨 모듈의 패키지 재배치](../../docs/prd/activity-label-package-structure.md) | 관찰·라벨 목록·확정·AI 제안 흐름을 책임별 패키지로 재배치한다. 관찰 사실은 `activities`, 라벨 기능은 `activity_labels`에 둔다. |
 | [Device 등록 API](../../docs/prd/device-registration.md) | `Device`를 계정에 귀속된 등록된 앱 설치로 정의한다. UUID `Idempotency-Key`와 함께 `POST /api/v1/devices`를 호출하면 UUIDv7 `deviceId`를 발급한다. |
 | [집중 세션 API](../../docs/prd/focus-sessions.md) | 의도한 집중 작업을 관찰 활동과 구분해 생성·완료·날짜별 조회하고, 관찰 시점에 진행 중인 세션을 활동 레코드와 연결한다. 완료 후 늦게 도착한 관찰은 수락 기간(24시간) 안에서만 받는다. |
+| [활동 에이전트](../../docs/prd/activity-agent.md) | 사용자의 질문(`POST /api/v1/agent/questions`)에 계정의 활동 기록을 조회해 문장과 답변 근거(이탈 패턴·이탈 직전 문맥·기간 사용 시간·기간 전환)로 답하고, 대화 목록·조회·삭제 API를 둔다. 같은 질문 `id`의 재전송은 저장된 답을 돌려주고, 한 대화에 생성 중인 질문은 하나다. 오류 코드는 `AGENT_` 다섯 개이며 사용량 정책은 베타에서 항상 허용이다. 동작은 [활동 에이전트](../domain/activity-agent.md)를 본다. |
 
 ## 확정되지 않은 기획 (`status: draft`)
 
@@ -59,5 +62,6 @@ generated: { by: "claude-code", at: "2026-12-02T13:16:11.317Z" }
 ## 관련 페이지
 
 - [유효한 결정](active-decisions.md): 같은 방식으로 정리한 유효한 ADR 목록
+- [활동 에이전트](../domain/activity-agent.md)
 - [빠른 시작](../quickstart.md)
 - [Engineering Harness 작업 흐름](../development/engineering-harness.md)

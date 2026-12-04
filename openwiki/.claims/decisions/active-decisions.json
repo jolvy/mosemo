@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:19fd6cfdba773ec8ab649ac51f5bd8dd734872d94429aee517dde5fb96259db9",
+  "pageVersion": "sha256:3308f28bc3978aa21a3a6d36a35d8fd0738a65f9c1a0883038d55ea6c41a46f7",
   "claims": [
     {
       "id": "claim_93af9bd871914769b8fa49b637ad6f5f",
@@ -75,7 +75,7 @@
       "statement": "ADR 0011은 ADR 0010의 batch_jobs 패키지와 실행 모듈 경로를 부분 대체하고, job 정의와 실행 방식 분리·단일 프로세스·misfire 정책은 ADR 0010을 따른다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L269-L276",
+          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L272-L279",
           "version": "repo-lines-v1:sha256:087df8264c1d43d5fa88c177b1f2c2bef807a67d66f326c7d70f883608f70275:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc5ODI2NzQzMjcxMjg5MDA1MzkxMGUzMTMyZTZkZDRmNjAwMzM1YWI0NmFjYmUxYWVjODVmZjIzMDViMWNjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ1NzRiMjZkNjVhOGVhNDY0OGRiZmUwYThjN2UzN2RmYTdhNzlkMzE5NDZhYzhhYzM4YjYzOGZkMGI2NzZlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODIxZGM3YjVkYjMwYWE5MDM0OTRkNDg1MjAxNTk4N2JlZTZmN2UzNjVkZGY0OTUwMjc3ZWU4OTYzZWI2NGIwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmU5NGE0MmRhZjZlNmVjNzJiZjViODA2NDYwMWUwZTk3NjA5ODc1NjAwNDEyZjkxOTQyNGRmZjcyZmQ5N2Y2NiJ9"
         }
       ]
@@ -185,14 +185,28 @@
           "version": "repo-lines-v1:sha256:a674afcd7e45cc803e36a80f9d77633c95714dfc5631811a4daa2a3ce5f5d78e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhlYWY3MjVmZjM3ZjU1NTAzYjU4YTdlZGJmZWVhMDJmN2ExOTM2ZjM5M2UzNWIwMjFjYzJmYmIwODcyZjJkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJmYjA3Y2E1ZmE3YWFlYjRjNjBlMGVhYmYwODQ5YzM4ZWQ5M2IxZGM5ZDU1NDY0N2NhZWI0YzA4ZjZmYjUwYiJ9"
         },
         {
-          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L72-L86",
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L76-L90",
           "version": "repo-lines-v1:sha256:a67f0ae877e6b8b1001008caee6ad8ffc23df2f5b9e69f24736f5de00947cd96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMTllZGVhMmUzNDhkYzMxYzRhYmRkZDI3YjRjODc4MGRlNDc4MTc0ZTViMDEyMWUyZGYxYjEwYmNkODcxM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1Mjc0Mzg2YmJlZDFmODIwMjQ3ZDZiNjUwMTk2NzQzMzdlMTI0MzlmNDRiMDFiN2IxNDRkYTliYjhhNWZjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNzIxZDBhYmNkZjVlNDQ2M2Y1MTkxMGQyZjRkZGUyZGRiYmU3OWNmMjk3NDIzNzQ3MzE3N2IwY2ZmNTk0YmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a356d9869134ec5b0185c89876fdebb",
+      "statement": "ADR 0018(accepted)은 활동 에이전트를 retention과 analytics 사이의 agent BC에 두고, 질문 하나를 접수·답변 만들기(트랜잭션 없이 모델 호출)·마무리의 세 구간으로 처리하며 ADR 0011과 0017을 부분 대체한다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0018-run-the-activity-agent-in-an-agent-context.md#L1-L50",
+          "version": "repo-lines-v1:sha256:69520fddeeeb8171ab5996c6b63f4ee138585c3437846ab567b9e1fe32a33b64:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiZDc5ZGU4MzliNDRkZDJmNTQxOWEwNmQ1ZDUzOTEwNDVhMTk4MmU1ZTVjY2UyMmJjNGVjNGY5YzUzZWQ2MzUifQ"
+        },
+        {
+          "resource": "repo://docs/adr/0018-run-the-activity-agent-in-an-agent-context.md#L107-L113",
+          "version": "repo-lines-v1:sha256:e8d8993de7fb40bf8155cb5d65df6d360e7ce5c3ebece242b015e25648bc377d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODgzZWUzNjE4ZGFmNmY3YjY5NzA2OTNlM2M0Y2VlODVmMWVkOWVhOTJmMTIxODYxZTFhYjg2ZTUzZTQxYjE4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjExOTgxMjllNTZhN2E1ZjNiNjMxMWU3NDNiZGFiZThhMDAzZDljNjk0NzNmMDhhYzFjZjIzYzRhMzdiYjRkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzhhZWM3NGJjYWE2MTRkMGY0YzcxYmNhM2M2NTY3N2RlNjM2YjM4MDgxODQ3YmEwOWM3ZWQ1NmQwOGEwZWZkMSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T13:16:11.317Z"
+    "at": "2026-12-04T07:42:20.556Z"
   }
 }
