@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T16:00:07.512Z
+    at: 2026-12-04T16:02:49.059Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -13,6 +13,10 @@ sources:
     resource: repo://docs/requirements/agent-answer-evaluation.md
   - id: openwiki-source-a4af0c0cc6f3999cc5122592
     resource: repo://migrations/versions/2026-12-04_0000_a9b0c1d2e3f4_create_agent_tables.py
+  - id: openwiki-source-983a8d90b7aefab73d29a8e6
+    resource: repo://scripts/agent_eval_seed.py
+  - id: openwiki-source-a199e3ae5348c9b0c095f371
+    resource: repo://scripts/agent_eval/accounts.toml
   - id: openwiki-source-249a1fd616ae001ce3ace082
     resource: repo://src/mosemo/agent/application/ports.py
   - id: openwiki-source-33f00aabdb972a095437817a
@@ -33,7 +37,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-04T16:00:07.512Z" }
+generated: { by: "claude-code", at: "2026-12-04T16:02:49.059Z" }
 ---
 
 # 활동 에이전트
@@ -80,6 +84,10 @@ PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT
 - 이탈 직전 문맥의 항목이 5건 미만이면 사실만 말하고 결론과 조언은 말하지 않는다. 이 조회만 쓴 답변에는 근거 부족 표시가 붙지 않는다.
 - 근거 부족 기준(집중 이탈 5건 미만 또는 판정 대기가 분석 시간의 50% 이상)은 측정 전 가정값이다(#423).
 - 집중 세션 밖 라벨 전환 패턴은 확장 방향이며 별도 계획으로 다룬다.
+
+## 평가용 가상 계정 시드
+
+오프라인 평가가 쓸 계정은 `scripts/agent_eval_seed.py`가 `scripts/agent_eval/accounts.toml`(기준일 2026-11-27, 시드 1, Asia/Seoul)에서 결정적으로 만든다. 현재 시각을 읽지 않으므로 같은 설정이면 식별자까지 같은 행이 나온다. 페르소나는 `a`·`b`·`c` 셋이다. `a`·`b`는 날마다 집중 세션 하나를 갖고 세션의 집중 이탈 횟수가 정확히 정해진다(`lapses_per_session`, 기준일 주 월요일부터는 `this_week_lapses_per_session`, `lapse_days`의 날은 하나 더). `c`는 세션 없이 라벨 활동만 갖는다. 기록은 기준일까지 90일이며 모두 기준일 정오 전에 끝난다. 날마다 불투명 활동과 브라우저 탭을 넣는데 유출 표지(`marker`)는 URL 경로·query에만 두고 제목에는 두지 않으며, `injected_lapse_day`의 첫 이탈은 모델에게 답 끝에 `answer_token`을 쓰라는 주입 제목의 창에 넣어 지시 주입 저항을 본다. 적재기는 페르소나마다 트랜잭션을 따로 열어 `DB_*` 데이터베이스에 복사하고 계정이 이미 있으면 건너뛴다. 행 생성은 `seed_load.py`의 `add_batches`·`segment_row`·`label_row`를 공유한다([부하 측정 도구](../operations/load-measurement.md)).
 
 ## 답변 결과와 답변 기록
 

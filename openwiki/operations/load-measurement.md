@@ -5,7 +5,7 @@ description: infra/measurement의 랩(EKS) 부하 측정 도구를 정리한다.
 tags: [operations, load-testing, k6, measurement, eks, analytics]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-04T16:02:49.059Z
 sources:
   - id: openwiki-source-396b24e718ed8ac9a1634261
     resource: repo://infra/measurement/HISTORY.md
@@ -17,9 +17,13 @@ sources:
     resource: repo://infra/measurement/README.md
   - id: openwiki-source-cfa41a0725950c63a0cb23e4
     resource: repo://infra/measurement/run-load-measurement.sh
+  - id: openwiki-source-983a8d90b7aefab73d29a8e6
+    resource: repo://scripts/agent_eval_seed.py
+  - id: openwiki-source-f3632ceaed22176224965e5c
+    resource: repo://scripts/seed_load.py
   - id: openwiki-source-5b30546c1b94a01cd738da1f
     resource: repo://tests/unit/tools/test_measurement_b.py
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-04T16:02:49.059Z" }
 ---
 
 # 부하 측정 도구
@@ -88,6 +92,10 @@ MEASUREMENT=delete-scale USERS=20 DAYS=3 MEASURE_DATE=<날짜> MIXED_SEC=60 infr
 드라이런이 만드는 임시 환경 파일에는 `LABEL_MODEL=openai:fake-model`과 함께 `AGENT_MODEL=openai:fake-model`이 들어 있다. API가 필수 agent 설정 없이 뜨지 못하기 때문이며 실제 모델은 부르지 않는다.
 
 `k6_inputs_and_reports.py`의 `report-mixed`·`backlog-watch`는 실제 k6 결과가 있어야 돌아 옮긴 뒤 원본과 비교하지 않았으므로, 다음 랩 측정 전에 드라이런으로 먼저 확인한다.
+
+## 시드 생성기 공유
+
+`scripts/seed_load.py`의 행 생성 도우미 `label_row`·`add_batches`(요청을 10초 창으로 묶어 영수증·기록 행을 만든다)·`segment_row`는 공개 함수이며, 에이전트 답변 평가용 가상 계정을 만드는 `scripts/agent_eval_seed.py`가 이를 불러 쓴다([활동 에이전트](../domain/activity-agent.md)). 부하용 시드의 행 모양을 바꾸면 평가용 시드에도 영향이 간다.
 
 ## 측정 이력 요약
 
