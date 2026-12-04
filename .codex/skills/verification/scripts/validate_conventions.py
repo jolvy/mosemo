@@ -59,6 +59,11 @@ BROAD_EXCEPT_ALLOWED = {
     ("src/mosemo/agent/application/questions.py", "AnswerWriter.write"): 1,
     # 조회 안의 예상하지 못한 오류를 query_error로 표시하고 그대로 다시 던짐
     ("src/mosemo/agent/application/questions.py", "_QueryWatch.watch.run"): 1,
+    # 제공자 SDK·PydanticAI의 어떤 오류든 모델 오류로 바꿈(조회 오류는 그대로 다시 던짐, #430)
+    (
+        "src/mosemo/agent/infrastructure/answer_model.py",
+        "PydanticAIAnswerModel.answer",
+    ): 1,
 }
 RUFF_CONFIG = tomllib.loads("""
 line-length = 88

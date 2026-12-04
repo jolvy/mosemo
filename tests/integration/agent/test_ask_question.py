@@ -7,8 +7,6 @@ minute.
 """
 
 import asyncio
-import logging
-from collections.abc import Iterator
 from datetime import date, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -533,39 +531,6 @@ async def test_a_rejected_query_argument_lets_the_model_go_on(
 
 
 # -- the answer record and the logs --------------------------------------------
-
-
-@pytest.fixture
-def mosemo_logs(
-    caplog: pytest.LogCaptureFixture,
-) -> Iterator[pytest.LogCaptureFixture]:
-    """Every `mosemo` record at any level, delivered to caplog alone.
-
-    Alembic's fileConfig in the migration fixture disables existing loggers,
-    and logging configuration decides where `mosemo` records propagate.
-    """
-    root = logging.getLogger("mosemo")
-    children = [
-        logger
-        for name, logger in logging.root.manager.loggerDict.items()
-        if name.startswith("mosemo.") and isinstance(logger, logging.Logger)
-    ]
-    saved = [(logger, logger.disabled) for logger in [root, *children]]
-    saved_root = (root.propagate, root.level)
-    for logger in [root, *children]:
-        logger.disabled = False
-    root.propagate = False
-    root.setLevel(logging.DEBUG)
-    root.addHandler(caplog.handler)
-    caplog.handler.setLevel(logging.DEBUG)
-    try:
-        yield caplog
-    finally:
-        root.removeHandler(caplog.handler)
-        root.propagate, level = saved_root
-        root.setLevel(level)
-        for logger, disabled in saved:
-            logger.disabled = disabled
 
 
 async def test_the_record_and_logs_hold_no_text(
