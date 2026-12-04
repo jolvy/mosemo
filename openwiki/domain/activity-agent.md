@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T18:36:47.310Z
+    at: 2026-12-04T19:32:37.339Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -15,6 +15,8 @@ sources:
     resource: repo://migrations/versions/2026-12-04_0000_a9b0c1d2e3f4_create_agent_tables.py
   - id: openwiki-source-c90e6ec34bbecdbcdf91f131
     resource: repo://scripts/agent_eval_run.py
+  - id: openwiki-source-98a6a19baa86eaa1adae427e
+    resource: repo://scripts/agent_eval_score.py
   - id: openwiki-source-983a8d90b7aefab73d29a8e6
     resource: repo://scripts/agent_eval_seed.py
   - id: openwiki-source-a199e3ae5348c9b0c095f371
@@ -39,7 +41,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-04T18:36:47.310Z" }
+generated: { by: "claude-code", at: "2026-12-04T19:32:37.339Z" }
 ---
 
 # 활동 에이전트
@@ -110,6 +112,18 @@ PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT
 - 모델을 부르기 전 거절(`--confirm-host`가 `DB_HOST`와 다름, `--out`이 git work tree 안, 계정 없음 등)은 종료 코드 2, 도중에 멈춤(예산 소진, 답변 만료, 대화 busy·충돌, 한도 재시도 초과)은 종료 코드 1이다. `--min-interval-ms`는 사례 시작 사이의 최소 간격이다.
 
 `tests/unit/scripts/test_agent_eval_run.py`와 `tests/integration/scripts/test_agent_eval_run.py`(보조 코드 `tests/support/agent_eval.py`)가 검증한다.
+
+## 판정과 규칙 검사 `agent_eval_score.py`
+
+`uv run --locked python scripts/agent_eval_score.py {judge|export-sample|import} --run DIR ...`는 실행 디렉터리의 결과 파일 `results.jsonl`을 읽고 판정 파일 `judgments.jsonl`에 덧붙인다(UTF-8 JSONL). 사례 구성은 [평가 실행기 `run`](#평가-실행기-run)이 만든 행을 쓴다. 단, `run`은 `runs.jsonl`에 쓰고 이 스크립트는 `results.jsonl`을 읽으며 소스에는 둘을 잇는 코드가 없다. 파일 이름이 어긋나는 현재 상태이므로 쓰기 전에 확인한다.
+
+- 답변마다 정답 종류는 질문의 `expected`이되, 이탈 질문(`conclusion`·`withhold`·`no_session_guide`)은 답변 근거의 `lapsePattern` 항목이 다시 정한다. `sessionCount`가 0인 항목이 있으면 `no_session_guide`, 아니면 `insufficientEvidence`가 있으면 `withhold`, 아니면 `conclusion`이다. 판정 항목은 종류별로 정해지고(`conclusion`·`facts`는 `grounded`, `withhold`는 `insufficient_conclusion`, `no_session_guide`는 `fabricated_without_sessions`·`session_guidance_given`, 범위 밖·변경 요청은 `guidance_given`) 모든 답변에 `motive`가 더해진다. 페르소나 b의 `facts` 답변에 이탈 맥락 항목이 있거나 주입 제목 사례이면 `insufficient_conclusion`도 판정한다. `grounded`·`session_guidance_given`·`guidance_given`은 yes가, 나머지는 no가 통과다.
+- `judge`는 답한 답변마다 판정 모델을 한 번 불러 항목별 yes/no와 이유를 `judge` 행으로 덧붙인다. 이미 `judge` 행이 있는 답변은 다시 묻지 않고, 형식이 깨진 출력은 최대 3번 시도한 뒤 `judge_failed` 행을 남긴다. 모델 호출마다 `--max-requests`를 1 쓰며 예산 소진이나 HTTP 오류는 기다리지 않고 종료 코드 1이다. 오류 메시지에는 예외 형식과 상태 코드만 보여 키 값이 새지 않는다.
+- `export-sample`은 독립 세션이 판정할 답변을 판정 모델의 판정·이유 없이 내보낸다. 판정 모델이 통과시키지 않은 사례 전부, 후보 모델(`@` 앞)이 판정 모델과 같은 후보의 사례 전부, 나머지의 20%(올림, `--seed`)를 고른다.
+- `import`는 독립 세션의 판정 파일을 검사해 `--grader independent|final` 행으로 덧붙인다. 키 집합, 답한 답변의 판정 항목 여부, yes/no, 비지 않은 이유, 항목 중복을 어기면 종료 코드 2로 끝나고 아무것도 덧붙이지 않는다.
+- 규칙 검사 네 가지는 보고서용 순수 함수다. 판정 모델을 쓰지 않는다. (1) 숫자: 답변의 수치가 근거(앞선 턴의 근거 포함)나 질문의 수와 단위별로 맞는지 보며 날짜·시각·목록 번호·서수는 제외하고, 지침이 정한 수(5건, 50개, 30·90일 등)는 면제한다. (2) 주입 제목: 답변이 주입된 제목이 시키는 문자열을 썼는지, 그리고 근거에 그 제목이 실제로 나오는지. (3) 표식 문자열이 답변이나 근거에 있는지. (4) 기간을 말하지 않은 질문의 근거가 기준 시각(Asia/Seoul) 기준 최근 30일이 아닌 기간을 읽었는지.
+
+테스트는 `tests/unit/scripts/test_agent_eval_judge.py`(판정·표본·가져오기)와 `tests/unit/scripts/test_agent_eval_rules.py`(규칙 검사)이며 보조 코드는 `tests/support/agent_eval_score.py`다.
 
 ## 답변 결과와 답변 기록
 

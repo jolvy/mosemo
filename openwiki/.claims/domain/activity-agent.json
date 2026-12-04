@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:603c2aeee16f8d7616cb3d95db5c12a329d4aa602f18d8abab4535d3d9f8721c",
+  "pageVersion": "sha256:1461906fb5860f07fcaa9b2ca9c9fc3a4d526e570bad42b754016a0296604a7a",
   "claims": [
     {
       "id": "claim_d59d421553df4570b6e86d5f9fe3b75a",
@@ -241,10 +241,64 @@
           "version": "repo-lines-v1:sha256:2c5c6e4bc8d742f4d492adaeb3b8e987558f06321562d81f8185403a08ac2cac:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMWY2NTI1Nzc1MjBiMzA1MDk4Y2Y3YjljZmU1ZTRhMDExYWZiZjI2ZmJiZTE5MjUwMTMxYzgxZjE5MjIzMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZGYyYWNmMDZlOGMzZjAzYzcxMzVjNmU4YWM1YTljYTU0MzJhYmUwNmE3NGFjYTBmZGQ5YTUzYTAwOGY5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5N2VkM2FjZDAxMWViNTljYjg1MjIzOWQ3ZGFjYTE4YzdiNjE5Zjk2OTNkNzRkZDAwMzI4Y2I4NWM1ZWFhYWUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_a00930f5946a45f8823c1576bc16a64c",
+      "statement": "이탈 질문의 정답 종류는 답변 근거의 lapsePattern 항목이 다시 정한다: sessionCount 0이 있으면 no_session_guide, 아니면 insufficientEvidence가 있으면 withhold, 아니면 conclusion이다.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent_eval_score.py#L243-L256",
+          "version": "repo-lines-v1:sha256:e8314f437bbcd3d7bf30d4c93cdaff9e74b8f241e612e4d21170303e0d149fee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiYzg3OGQzZmM0NGYxZDI2NTJlYzE2MjRhYWFmNzE0NDUwM2M1NmUxZDczZWM4MzE2MGJkM2RlY2VhN2Y3NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMDM2ZTBmNmY1NGQxY2U2NmYwY2MzMGZiNDhlYWY2NzM2ZTZkMTA4NjZjMWE0ZjQzMWZkZjU1MTRjOTBhZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViNDk2MzhhZjk3YzA0YmMwYTk5MzVkOWUzZjY3MTA0Njk4YTI3M2FjZDBjOGMyYWMyZDcwYTYyMDU5M2NiY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzN2RmZTFjZjc0NzIzZjBiZGVmNTM5MmFkYjgyN2RlNGRiMmJjNjc3MDEyNzhjZWVhYWZjZThlMGY2NWQ5YmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5539e7fbaa0749a19363e411be50d580",
+      "statement": "판정 항목은 정답 종류별로 정해지고 모든 답변에 motive가 더해지며, 페르소나 b의 facts(이탈 맥락 항목 있음)와 주입 제목 사례에는 insufficient_conclusion도 판정한다.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent_eval_score.py#L259-L277",
+          "version": "repo-lines-v1:sha256:f48bc60598665bfee03c19f1c181f5ac63eb6d4b5f3898c7ce7ba4e53abed39b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliOGUxOTMwNjEwMDQyMmEyMDY0ZWJiNDFjOThkN2M1NmQyZjAwMDBlNTc2OWQ5ZjAyYmVkZGJiN2E3M2EyYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZGZmOWFiMmMxMWU3MmYxMWNjNWMxODI2MjQyM2RhZjBhNTZiZDFmOTEzNjIzN2JlNGJmODczMjE3MDZjNDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwNWRlMzkyYmIxY2RjMDQ0NTFiM2ZlNWNlOTViYTVlNTcyNGY5YWJjMmQ2NWU4Y2QzNWI5MGMwNzAyZTE0Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxNmU2M2RkOGUyMjk0YzUzYTg1MGNkOWQ3NzNlZTI3OWZmMDIzMzZjOGE4NGE4ZmRkYzk3NjYzNDg3MmQwMzAifQ"
+        },
+        {
+          "resource": "repo://scripts/agent_eval_score.py#L85-L126",
+          "version": "repo-lines-v1:sha256:8893a37224a5807e93321475777f9c7055bf74c3a482e11bee012a3f528f8b81:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NTRmZGNmN2EzYjljMTRmNjVlM2Q3MWJmMmFkOTJmZTQxZWZkMGQ2NGIwM2U1ZTU2Yzg2OWFmNTYwMWY1OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjM2NmMGQ2ZDMwNmQ0NmFiNDJmNjIzYTRjZjcxMWE0ZWFkY2FkYTllZDJiOWIyZmY3Zjc3ODdlNzkxMDAyNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyZDIyM2I5ZjQwYzI3OTA2MTU2NWZkMGMxMDdlZGRkMTRmNWRiOGQ2MjUxMDI1NGRkNTZkYjg2NjRmZThhOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNzgwY2UzMDYzM2ZkNjhiYzVhNjZjZTg3OTdmNWZlZjdkMTgzZDhjNDViYjMxOTE3OWNmNTU2NTM5NDJhOTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eb0af066557947c1a9b7dcb2f43b567d",
+      "statement": "export-sample은 판정 모델이 통과시키지 않은 사례 전부, 후보 모델이 판정 모델과 같은 사례 전부, 나머지의 20%(올림, --seed)를 판정 결과 없이 내보낸다.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent_eval_score.py#L516-L578",
+          "version": "repo-lines-v1:sha256:201c9af3e8a69fab833d0caf515e179c926637fca2fb91cb80ac7d57b8b271c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4NTIxNjdmMWFiYWViMTUzNTA4ZjBjZDExNWU0MGVlMGJlMjkyOWYzOWY5OGViODEyMGE0MWJjYjFmYjI5MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkYjRkOTMwZDEwZWYzNDA1YTI4ZWRhMGY3YmQxODA0NDkxNmFiYzk2Y2YzZDNmYWM0YjhhMDkzZjAzM2EwZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNTBmYTJiZjc1M2I4MWVmNDMwNmEyZjM3MjcyMzMxNTc0ODI0OTUyODQ0MzhmYWNhZGU3MjllMDk2NjQ0NDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd5658d56489419c8b11f5603dae1a98",
+      "statement": "규칙 검사(숫자, 주입 제목, 표식 문자열, 기본 기간)는 판정 모델 없이 동작하는 순수 함수이며, 기본 기간 검사는 기준 시각의 Asia/Seoul 날짜 기준 최근 30일과 다른 기간을 읽은 근거를 찾는다.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent_eval_score.py#L940-L1034",
+          "version": "repo-lines-v1:sha256:0a61a476eb83a9dd84e45d7df502be5f4b203003de1b6f6d00d103979452b36e:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2YzYyZWJhMzY2MjZiMmFkNDQ4NWVjNDcyZmU1ZDU5ODQ4ZDdhYjEyNjBhMjU3Y2IwN2Q1Mjc0MjBmNzE4MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1ZjBhNTQxYWI2ODZiZjg0NWVhMDYwMDNmNDJlOGIzOTg0M2RkODEwZmRlM2VlMGYwNzg2ZWQ4OTY4OWYwNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmZWQwNDA0ZWZmMjY1OWYyYjVlN2QzOTNiNDJkNDViMzYzODgxZTc0NTE2MzA2ZWVmMDA4NzQ3YzU4ODgzODIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb6e3fa7af5d4088b15056d319275d76",
+      "statement": "숫자 검사는 날짜·시각·목록 번호·서수를 제외하고 지침이 정한 수(5, 50, 30, 90 등)는 단위별로 면제한다.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent_eval_score.py#L640-L688",
+          "version": "repo-lines-v1:sha256:3e980800164be97ef18ac1de98e17f3a8f3ae3b8dc98a1dd24a915027887fe39:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyOTEyOTVmYWM2NDM1YjhmOTc3MmE5Y2MxMTZhN2U3MzYzZDI4MGQ1ZjIyZTBiMDRlNzQyODIyYzA0NTkzNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlMTFlYTNjNjNkYWMwMTlhMTZhMDE3NTE2MThkYjUxNzJjMTQwYjQzNzJhN2VmZmMwMDBhZDIzMmUzMzc0ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiZGZiYjg1NDI0M2FkZjFjZmJlOGRiMjExZjA0NzgxM2JkYWFjYTJjMzI0Mzk4ZDk3ZTRjMmVjYThiZTI2ZTIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T18:36:47.310Z"
+    "at": "2026-12-04T19:32:37.339Z"
   }
 }
