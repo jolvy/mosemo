@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6d3d491ba271cea0f98bad363c807127e781c1d44259893eea8ed44714829e02",
+  "pageVersion": "sha256:f3c4fb75483f80471e21b94577762f9d5d07f803a4c9b963ba3755456d854318",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -229,8 +229,8 @@
       "statement": "agent BC의 bootstrap.py는 map_tables, AgentQuestions(router 포함), 순수 설정 타입 AgentConfig, create_agent_purger를 조립 루트에 주고, API 프로세스가 /api/v1/agent 라우터를 붙인다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/agent/bootstrap.py#L1-L60",
-          "version": "repo-lines-v1:sha256:dbd14b7115341bcbb3c1bf597ce72fe8bcae6fb2290256bf739faea1e2e2ae65:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZDI1OTkxNTU5NDEyYjgyY2NlNGFlY2YwZWFiMWUwODA3Zjc0NGMzMTIzNjY1NGU0ODMzNTQ0YWFiN2Q1NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0YzM1M2U0OTFkZTQwZmEzOTIxZmY0ZTNhYWM3YmUwODQzNThjNjY5N2M3ZTQwYzhhMTgxZTdiNDcwYTYzZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3MmVjNjQ2ZDNlZTRlYjJmODU2OWQxYmQ2NWEzNjdhMjA4NzEyY2EwN2MyYjc1MzE4ZTliYTIxNmE1YTlkNDUifQ"
+          "resource": "repo://src/mosemo/agent/bootstrap.py#L1-L62",
+          "version": "repo-lines-v1:sha256:dd86f3b871d477e7af163824d5a91cdf2f200f9c782795d351f196707f87e008:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZDI1OTkxNTU5NDEyYjgyY2NlNGFlY2YwZWFiMWUwODA3Zjc0NGMzMTIzNjY1NGU0ODMzNTQ0YWFiN2Q1NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0YzM1M2U0OTFkZTQwZmEzOTIxZmY0ZTNhYWM3YmUwODQzNThjNjY5N2M3ZTQwYzhhMTgxZTdiNDcwYTYzZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3MmVjNjQ2ZDNlZTRlYjJmODU2OWQxYmQ2NWEzNjdhMjA4NzEyY2EwN2MyYjc1MzE4ZTliYTIxNmE1YTlkNDUifQ"
         },
         {
           "resource": "repo://src/mosemo/entrypoints/api/routes.py#L42-L53",
@@ -243,14 +243,14 @@
       "statement": "AGENT_MODEL 설정은 API 진입점 config.py의 AgentSettings가 읽으며 provider:model 형식이어야 하고, MOSEMO_ENV가 prod이면 test 모델을 거부한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/config.py#L79-L122",
-          "version": "repo-lines-v1:sha256:74fdf88a2259cd68db89b25279b9bc8289371eaba477c09594e2d76cbd18f328:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZDFiNzY4MDRhMWNiZjg2ZGI2Zjg5MzllOWZlNWJkZWYwMTBkYmE0NzM4YjE3M2M1N2JjYWQ2ZjRjNzUxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYWIwOTBiY2QxNjIwZmE2MmVhZWUxNTdhNzRmY2E2MzVhYTI5ZTEyY2JmZmQ2MThiNTc5MmQ4N2JjMDNhM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2QzNjg0MmEyZDAwZGE3MzRhYmVkMWU5ZTMxODRhYWVlYjQzNGRmNTU1MzBmZjUxMTE4NGQxZWFlMDdhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxOTdjYTg2ZjFhZmNiNDI2OGQyZWI4NzEyNWI0YjY4Y2JjODk4M2EwMmM2YmNiYWY0ZjQwMjVjNDU2NDM4NmIifQ"
+          "resource": "repo://src/mosemo/entrypoints/api/config.py#L79-L125",
+          "version": "repo-lines-v1:sha256:b4a993d6583404b8596e975e575b6529d6e799a7de8b7d9cc4ce69361e77f859:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZDFiNzY4MDRhMWNiZjg2ZGI2Zjg5MzllOWZlNWJkZWYwMTBkYmE0NzM4YjE3M2M1N2JjYWQ2ZjRjNzUxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYWIwOTBiY2QxNjIwZmE2MmVhZWUxNTdhNzRmY2E2MzVhYTI5ZTEyY2JmZmQ2MThiNTc5MmQ4N2JjMDNhM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2QzNjg0MmEyZDAwZGE3MzRhYmVkMWU5ZTMxODRhYWVlYjQzNGRmNTU1MzBmZjUxMTE4NGQxZWFlMDdhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxOTdjYTg2ZjFhZmNiNDI2OGQyZWI4NzEyNWI0YjY4Y2JjODk4M2EwMmM2YmNiYWY0ZjQwMjVjNDU2NDM4NmIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T07:42:20.556Z"
+    "at": "2026-12-04T16:46:05.709Z"
   }
 }

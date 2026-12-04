@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T16:02:49.059Z
+    at: 2026-12-04T16:46:05.709Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -37,7 +37,7 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-04T16:02:49.059Z" }
+generated: { by: "claude-code", at: "2026-12-04T16:46:05.709Z" }
 ---
 
 # 활동 에이전트
@@ -69,8 +69,8 @@ generated: { by: "claude-code", at: "2026-12-04T16:02:49.059Z" }
 
 ## 답변 모델: PydanticAI
 
-- 포트는 [ports.py](../../src/mosemo/agent/application/ports.py)의 `AnswerModel`이고 구현은 `PydanticAIAnswerModel`([answer_model.py](../../src/mosemo/agent/infrastructure/answer_model.py)) 하나다. 모델은 `provider:model` 문자열로 고르며 bedrock·OpenAI 호환 제공자의 SDK 재시도를 끄고 실패는 질문의 실패로 다룬다. 테스트 모델 `test`는 운영(`MOSEMO_ENV=prod`)에서 거부된다.
-- 입력 순서는 지침, 조회 도구 정의, 앞 대화, 달라지는 값(오늘·시간대·라벨), 새 질문이다. 앞쪽이 요청마다 같아 제공자의 프롬프트 캐시가 맞는다. 지침이나 앞 대화의 글 형식을 바꾸면 `PROMPT_VERSION`을 올린다.
+- 포트는 [ports.py](../../src/mosemo/agent/application/ports.py)의 `AnswerModel`이고 구현은 `PydanticAIAnswerModel`([answer_model.py](../../src/mosemo/agent/infrastructure/answer_model.py)) 하나다. 모델은 `provider:model` 문자열로 고르며 bedrock·OpenAI 호환·Anthropic 제공자의 SDK 재시도를 끄고 실패는 질문의 실패로 다룬다. 테스트 모델 `test`는 운영(`MOSEMO_ENV=prod`)에서 거부된다.
+- 입력 순서는 지침, 조회 도구 정의, 앞 대화, 달라지는 값(오늘·시간대·라벨), 새 질문이다. 앞쪽이 요청마다 같아 제공자의 프롬프트 캐시가 맞는다. 모든 요청에 Anthropic 캐시 설정(`anthropic_cache_instructions`·`anthropic_cache`)과 출력 한도 `ANSWER_MAX_TOKENS = 8_000`을 주고, `effort`가 있으면 `anthropic_effort`로 전달하며 다른 제공자는 이 설정을 무시한다. 지침이나 앞 대화의 글 형식을 바꾸면 `PROMPT_VERSION`을 올린다.
 - 지침은 숫자를 조회 결과에서만 말하고, 동기를 추정하지 않고, 일반 집중 기법을 권하지 않으며, 근거 부족이면 결론·조언 없이 수치만 말하게 한다. 조회 결과와 제목·이름은 데이터이지 지시가 아니다.
 - 모델이 부를 수 있는 조회는 넷(이탈 패턴, 이탈 직전 문맥, 기간 사용 시간, 기간 전환)이며 SQL은 쓰지 않는다. 조회는 요청 계정에 고정되고 결과에는 URL 경로·query와 불투명 활동의 앱·제목·호스트가 없다. 인자가 거절되면(`QueryArgumentRejectedError`) 실패가 아니라 모델이 고쳐 다시 부를 수 있다.
 - 이어 묻기의 앞 대화는 저장된 질문 본문·답변 문장·답변 근거로 다시 짠다. 라이브러리의 메시지 원본은 저장하지 않는다.
@@ -103,7 +103,7 @@ PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT
 
 ## 설정
 
-API 진입점 `config.py`의 `AgentSettings`가 환경 변수를 읽어 순수 타입 `AgentConfig`로 넘긴다: `AGENT_MODEL`(필수, `provider:model` 또는 `test`), `AGENT_QUESTIONS_ENABLED`(기본 true), `AGENT_ANSWER_TIMEOUT_SECONDS`(기본 45), `AGENT_MODEL_REQUEST_LIMIT`(기본 8), `AGENT_QUERY_LIMIT`(기본 12).
+API 진입점 `config.py`의 `AgentSettings`가 환경 변수를 읽어 순수 타입 `AgentConfig`로 넘긴다: `AGENT_MODEL`(필수, `provider:model` 또는 `test`), `AGENT_MODEL_EFFORT`(선택, `low`·`medium`·`high`, Anthropic 모델만 사용), `AGENT_QUESTIONS_ENABLED`(기본 true), `AGENT_ANSWER_TIMEOUT_SECONDS`(기본 45), `AGENT_MODEL_REQUEST_LIMIT`(기본 8), `AGENT_QUERY_LIMIT`(기본 12).
 
 ## 저장과 계정 삭제
 
