@@ -97,6 +97,7 @@ forbidden_modules = [
     "mosemo.observation",
     "mosemo.labeling",
     "mosemo.analytics",
+    "mosemo.agent",
     "mosemo.retention",
     "mosemo.entrypoints",
 ]
@@ -155,6 +156,7 @@ source_modules = [
     "mosemo.observation",
     "mosemo.labeling",
     "mosemo.analytics",
+    "mosemo.agent",
     "mosemo.retention",
 ]
 forbidden_modules = ["mosemo.entrypoints"]
@@ -170,6 +172,7 @@ source_modules = [
     "mosemo.observation",
     "mosemo.labeling",
     "mosemo.analytics",
+    "mosemo.agent",
     "mosemo.retention",
 ]
 forbidden_modules = [
@@ -178,12 +181,13 @@ forbidden_modules = [
 ]
 allow_indirect_imports = true
 
-# Direction between bounded contexts (ADR 0011 「Context Map」).
+# Direction between bounded contexts (ADR 0011 「Context Map」, ADR 0018).
 [[tool.importlinter.contracts]]
-name = "bounded contexts: retention > analytics > labeling > observation > labels > identity"
+name = "bounded contexts: retention > agent > analytics > labeling > observation > labels > identity"
 type = "layers"
 layers = [
     "mosemo.retention",
+    "mosemo.agent",
     "mosemo.analytics",
     "mosemo.labeling",
     "mosemo.observation",
@@ -749,6 +753,119 @@ type = "forbidden"
 source_modules = [
     "mosemo.analytics.application",
     "mosemo.analytics.infrastructure",
+]
+forbidden_modules = ["mosemo.shared.presentation"]
+allow_indirect_imports = true
+
+# agent bounded context (ADR 0011 「강제 방법」).
+[[tool.importlinter.contracts]]
+name = "agent layers: presentation > application > infrastructure > domain"
+type = "layers"
+containers = ["mosemo.agent"]
+layers = ["presentation", "application", "infrastructure", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "agent presentation does not import its infrastructure directly"
+type = "forbidden"
+source_modules = ["mosemo.agent.presentation"]
+forbidden_modules = ["mosemo.agent.infrastructure"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "agent layers are imported only by agent"
+type = "protected"
+protected_modules = [
+    "mosemo.agent.presentation",
+    "mosemo.agent.application",
+    "mosemo.agent.domain",
+    "mosemo.agent.infrastructure",
+]
+allowed_importers = ["mosemo.agent"]
+
+[[tool.importlinter.contracts]]
+name = "agent bootstrap is imported only by entrypoints"
+type = "protected"
+protected_modules = ["mosemo.agent.bootstrap"]
+allowed_importers = ["mosemo.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "agent presentation imports only platform.providers from platform"
+type = "forbidden"
+source_modules = ["mosemo.agent.presentation"]
+forbidden_modules = [
+    "mosemo.platform.clock",
+    "mosemo.platform.database.engine",
+    "mosemo.platform.database.persistence",
+    "mosemo.platform.database.transactions",
+    "mosemo.platform.logging",
+    "mosemo.platform.messaging",
+    "mosemo.platform.scheduling",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "agent application imports only platform.database.transactions from platform"
+type = "forbidden"
+source_modules = ["mosemo.agent.application"]
+forbidden_modules = [
+    "mosemo.platform.clock",
+    "mosemo.platform.database.engine",
+    "mosemo.platform.database.persistence",
+    "mosemo.platform.logging",
+    "mosemo.platform.messaging",
+    "mosemo.platform.providers",
+    "mosemo.platform.scheduling",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "agent infrastructure imports only platform.database.persistence from platform"
+type = "forbidden"
+source_modules = ["mosemo.agent.infrastructure"]
+forbidden_modules = [
+    "mosemo.platform.clock",
+    "mosemo.platform.database.engine",
+    "mosemo.platform.database.transactions",
+    "mosemo.platform.logging",
+    "mosemo.platform.messaging",
+    "mosemo.platform.providers",
+    "mosemo.platform.scheduling",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "agent domain does not import platform"
+type = "forbidden"
+source_modules = ["mosemo.agent.domain"]
+forbidden_modules = ["mosemo.platform"]
+
+[[tool.importlinter.contracts]]
+name = "agent domain does not import sqlalchemy, fastapi or pydantic"
+type = "forbidden"
+source_modules = ["mosemo.agent.domain"]
+forbidden_modules = ["sqlalchemy", "fastapi", "pydantic"]
+
+[[tool.importlinter.contracts]]
+name = "agent application does not import fastapi directly"
+type = "forbidden"
+source_modules = ["mosemo.agent.application"]
+forbidden_modules = ["fastapi"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "agent domain imports only shared.domain from shared"
+type = "forbidden"
+source_modules = ["mosemo.agent.domain"]
+forbidden_modules = ["mosemo.shared.application", "mosemo.shared.presentation"]
+
+# Direct imports only: the public modules of the other contexts re-export
+# presentation modules that reach shared.presentation.
+[[tool.importlinter.contracts]]
+name = "agent application and infrastructure do not import shared.presentation"
+type = "forbidden"
+source_modules = [
+    "mosemo.agent.application",
+    "mosemo.agent.infrastructure",
 ]
 forbidden_modules = ["mosemo.shared.presentation"]
 allow_indirect_imports = true

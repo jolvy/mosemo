@@ -4,8 +4,9 @@ from datetime import time
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from mosemo.agent.public import AgentPurger
 from mosemo.analytics.public import AnalyticsPurger
-from mosemo.identity.public import AccountDirectory, DeviceDirectory
+from mosemo.identity.public import AccountDirectory
 from mosemo.labeling.public import LabelingPurger
 from mosemo.labels.public import LabelPurger
 from mosemo.observation.public import ObservationPurger
@@ -36,18 +37,18 @@ ACCOUNT_PURGE_TIME = time(19, 0)
 
 def create_account_data_eraser(
     *,
-    devices: DeviceDirectory,
     observation: ObservationPurger,
     labeling: LabelingPurger,
+    agent: AgentPurger,
     analytics: AnalyticsPurger,
     labels: LabelPurger,
 ) -> AccountDataEraser:
     """The other contexts' collaborators come from the assembly root (other
     contexts' bootstraps are not imported here)."""
     return AccountDataEraser(
-        devices=devices,
         observation=observation,
         labeling=labeling,
+        agent=agent,
         analytics=analytics,
         labels=labels,
     )

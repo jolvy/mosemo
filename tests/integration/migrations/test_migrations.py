@@ -27,6 +27,7 @@ FK_INDEX_REVISION = "d6e7f8a9b0c1"
 FK_INDEX_DOWN_REVISION = ANALYTICS_REVISION
 ACCOUNT_DELETION_REVISION = "e7f8a9b0c1d2"
 ACCOUNT_PURGE_REVISION = "f8a9b0c1d2e3"
+AGENT_REVISION = "a9b0c1d2e3f4"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -257,7 +258,7 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [ACCOUNT_PURGE_REVISION]
+    assert ScriptDirectory.from_config(config).get_heads() == [AGENT_REVISION]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -927,6 +928,8 @@ def _drift_key(operation: tuple[Any, ...]) -> tuple[str, ...]:
 
 async def metadata_drift(database_url: str) -> list[tuple[str, ...]]:
     # Same mapping functions as migrations/env.py.
+    from mosemo.agent import bootstrap as agent_bootstrap
+    from mosemo.agent.infrastructure import tables as agent_tables
     from mosemo.analytics import bootstrap as analytics_bootstrap
     from mosemo.analytics.infrastructure import tables as analytics_tables
     from mosemo.identity import bootstrap as identity_bootstrap
@@ -938,12 +941,16 @@ async def metadata_drift(database_url: str) -> list[tuple[str, ...]]:
     from mosemo.observation import bootstrap as observation_bootstrap
     from mosemo.observation.infrastructure import tables as observation_tables
     from mosemo.platform.database.persistence import ORM_METADATA
+    from mosemo.retention import bootstrap as retention_bootstrap
+    from mosemo.retention.infrastructure import tables as retention_tables
 
     identity_bootstrap.map_tables()
     labels_bootstrap.map_tables()
     observation_bootstrap.map_tables()
     labeling_bootstrap.map_tables()
     analytics_bootstrap.map_tables()
+    agent_bootstrap.map_tables()
+    retention_bootstrap.map_tables()
     assert {
         identity_tables.accounts,
         observation_tables.activity_records,
@@ -956,6 +963,10 @@ async def metadata_drift(database_url: str) -> list[tuple[str, ...]]:
         analytics_tables.analytics_definitions,
         analytics_tables.analytics_daily_markers,
         analytics_tables.analytics_daily_stats,
+        agent_tables.agent_conversations,
+        agent_tables.agent_questions,
+        agent_tables.agent_answer_records,
+        retention_tables.account_purges,
     } <= set(ORM_METADATA.tables.values())
 
     engine = create_async_engine(database_url)
@@ -1218,3 +1229,130 @@ async def table_exists(database_url: str, table: str) -> bool:
             )
     finally:
         await engine.dispose()
+
+
+AGENT_TABLES = ("agent_conversations", "agent_questions", "agent_answer_records")
+
+
+async def agent_schema(database_url: str) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            columns = (
+                await connection.execute(
+                    text(
+                        "SELECT table_name, column_name, data_type, is_nullable "
+                        "FROM information_schema.columns "
+                        "WHERE table_name LIKE 'agent\\_%' "
+                        "ORDER BY table_name, ordinal_position"
+                    )
+                )
+            ).all()
+            foreign_keys = (
+                await connection.execute(
+                    text(
+                        "SELECT conrelid::regclass::text, confrelid::regclass::text, "
+                        "pg_get_constraintdef(oid) LIKE '%ON DELETE CASCADE' "
+                        "FROM pg_constraint WHERE contype = 'f' "
+                        "AND conrelid::regclass::text LIKE 'agent\\_%' "
+                        "ORDER BY 1, 2"
+                    )
+                )
+            ).all()
+            indexes = (
+                await connection.execute(
+                    text(
+                        "SELECT indexname, indexdef FROM pg_indexes "
+                        "WHERE tablename LIKE 'agent\\_%' AND indexname NOT LIKE '%_pkey'"
+                    )
+                )
+            ).all()
+    finally:
+        await engine.dispose()
+    tables: dict[str, list[tuple[str, str, str]]] = {}
+    for table, column, data_type, nullable in columns:
+        tables.setdefault(table, []).append((column, data_type, nullable))
+    return {
+        "tables": tables,
+        "foreign_keys": [tuple(row) for row in foreign_keys],
+        "indexes": {name: definition for name, definition in indexes},
+    }
+
+
+def test_agent_migration_creates_the_three_tables_and_drops_them(
+    integration_database_url: str,
+) -> None:
+    config = alembic_config(integration_database_url)
+    try:
+        command.downgrade(config, ACCOUNT_PURGE_REVISION)
+        downgraded = [
+            asyncio.run(table_exists(integration_database_url, table))
+            for table in AGENT_TABLES
+        ]
+        command.upgrade(config, AGENT_REVISION)
+        upgraded = asyncio.run(agent_schema(integration_database_url))
+    finally:
+        command.upgrade(config, "head")
+
+    assert downgraded == [False, False, False]
+    assert upgraded["tables"] == {
+        "agent_answer_records": [
+            ("id", "uuid", "NO"),
+            ("account_id", "uuid", "NO"),
+            ("created_at", "timestamp with time zone", "NO"),
+            ("outcome", "character varying", "NO"),
+            ("model", "text", "YES"),
+            ("prompt_version", "character varying", "YES"),
+            ("input_tokens", "integer", "YES"),
+            ("output_tokens", "integer", "YES"),
+            ("cache_read_tokens", "integer", "YES"),
+            ("duration_ms", "integer", "NO"),
+            ("tool_calls", "integer", "NO"),
+        ],
+        "agent_conversations": [
+            ("id", "uuid", "NO"),
+            ("account_id", "uuid", "NO"),
+            ("title", "text", "NO"),
+            ("created_at", "timestamp with time zone", "NO"),
+            ("last_asked_at", "timestamp with time zone", "YES"),
+        ],
+        "agent_questions": [
+            ("account_id", "uuid", "NO"),
+            ("id", "uuid", "NO"),
+            ("conversation_id", "uuid", "NO"),
+            ("previous_question_id", "uuid", "YES"),
+            ("text", "text", "NO"),
+            ("status", "character varying", "NO"),
+            ("accepted_at", "timestamp with time zone", "NO"),
+            ("answer_text", "text", "YES"),
+            ("insufficient_evidence", "boolean", "YES"),
+            ("evidence", "jsonb", "YES"),
+            ("answered_at", "timestamp with time zone", "YES"),
+        ],
+    }
+    # No foreign key on previous_question_id; every other one cascades.
+    assert upgraded["foreign_keys"] == [
+        ("agent_answer_records", "accounts", True),
+        ("agent_conversations", "accounts", True),
+        ("agent_questions", "accounts", True),
+        ("agent_questions", "agent_conversations", True),
+    ]
+    assert upgraded["indexes"] == {
+        "agent_conversations_account_id_last_asked_at_idx": (
+            "CREATE INDEX agent_conversations_account_id_last_asked_at_idx "
+            "ON public.agent_conversations USING btree (account_id, last_asked_at)"
+        ),
+        "agent_questions_pending_conversation_id_key": (
+            "CREATE UNIQUE INDEX agent_questions_pending_conversation_id_key "
+            "ON public.agent_questions USING btree (conversation_id) "
+            "WHERE ((status)::text = 'pending'::text)"
+        ),
+        "agent_questions_conversation_id_accepted_at_idx": (
+            "CREATE INDEX agent_questions_conversation_id_accepted_at_idx "
+            "ON public.agent_questions USING btree (conversation_id, accepted_at)"
+        ),
+        "agent_answer_records_account_id_idx": (
+            "CREATE INDEX agent_answer_records_account_id_idx "
+            "ON public.agent_answer_records USING btree (account_id)"
+        ),
+    }

@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from hypothesis import settings
 
+from mosemo.agent import bootstrap as agent_bootstrap
 from mosemo.entrypoints.api.config import ApiConfig
 from mosemo.identity import bootstrap as identity_bootstrap
 from mosemo.identity.bootstrap import IdentityConfig
@@ -23,6 +24,7 @@ settings.load_profile("mosemo")
 identity_bootstrap.map_tables()
 labels_bootstrap.map_tables()
 observation_bootstrap.map_tables()
+agent_bootstrap.map_tables()
 retention_bootstrap.map_tables()
 
 # Container fixtures in tests/integration/conftest.py and tests/e2e/conftest.py

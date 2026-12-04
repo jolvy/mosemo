@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from mosemo.agent.bootstrap import create_agent_purger
 from mosemo.analytics.bootstrap import create_analytics_purger
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.routes import v1_api_router
@@ -41,7 +42,6 @@ from mosemo.platform.scheduling import BatchJob, JobReport
 from mosemo.retention.application.purge import (
     AccountDataEraser,
     PurgeDeletedAccounts,
-    PurgeTarget,
 )
 from mosemo.retention.bootstrap import (
     create_account_data_eraser,
@@ -59,6 +59,7 @@ from tests.support.identity import (
 )
 from tests.support.purge import START
 from tests.support.retention import (
+    QUESTIONS,
     RECORDS,
     SeededAccount,
     account_rows,
@@ -84,9 +85,9 @@ class StopPurgeError(Exception):
 
 def eraser() -> AccountDataEraser:
     return create_account_data_eraser(
-        devices=create_device_directory(),
-        observation=create_observation_purger(),
+        observation=create_observation_purger(devices=create_device_directory()),
         labeling=create_labeling_purger(),
+        agent=create_agent_purger(),
         analytics=create_analytics_purger(),
         labels=create_label_purger(),
     )
@@ -97,9 +98,9 @@ class InterruptingEraser(AccountDataEraser):
 
     def __init__(self, *, step: PurgeStep, call: int, account_id: UUID) -> None:
         super().__init__(
-            devices=create_device_directory(),
-            observation=create_observation_purger(),
+            observation=create_observation_purger(devices=create_device_directory()),
             labeling=create_labeling_purger(),
+            agent=create_agent_purger(),
             analytics=create_analytics_purger(),
             labels=create_label_purger(),
         )
@@ -111,17 +112,17 @@ class InterruptingEraser(AccountDataEraser):
     async def delete_batch(
         self,
         db_session: AsyncSession,
-        target: PurgeTarget,
+        account_id: UUID,
         *,
         step: PurgeStep,
         batch_size: int,
     ) -> int:
-        if step is self.step and target.account_id == self.account_id:
+        if step is self.step and account_id == self.account_id:
             self.calls += 1
             if self.calls >= self.call:
                 raise StopPurgeError
         return await super().delete_batch(
-            db_session, target, step=step, batch_size=batch_size
+            db_session, account_id, step=step, batch_size=batch_size
         )
 
 
@@ -234,6 +235,33 @@ async def test_job_deletes_every_row_of_the_deleted_account_only(
     await assert_purged(factory, deleted, kept, kept_before)
 
 
+async def test_batches_smaller_than_the_agent_rows_delete_them_all(
+    factory: Factory,
+) -> None:
+    """AC-9013, TC-5: A's conversation has more chained questions than a
+    batch; a run to the end leaves none of A's agent rows and all of B's."""
+    deleted, kept = await seed_pair(factory)
+    kept_before = await account_rows(factory, kept)
+    assert kept_before["agent_questions"] == QUESTIONS > SMALL_BATCH
+    purge = PurgeDeletedAccounts(
+        accounts=create_account_directory(),
+        eraser=eraser(),
+        purges=AccountPurgeRepository(),
+        dispatcher=EventDispatcher(),
+        clock=FakeClock(NOW),
+    )
+
+    async with factory() as session:
+        report = await purge.execute(session, batch_size=SMALL_BATCH)
+
+    assert report.fields() == {"accounts": 1, "purged": 1, "failed": 0}
+    left = await account_rows(factory, deleted)
+    assert {table: left[table] for table in AGENT_TABLES} == dict.fromkeys(
+        AGENT_TABLES, 0
+    )
+    await assert_purged(factory, deleted, kept, kept_before)
+
+
 async def test_a_second_run_changes_nothing(factory: Factory) -> None:
     deleted, kept = await seed_pair(factory)
     kept_before = await account_rows(factory, kept)
@@ -245,9 +273,11 @@ async def test_a_second_run_changes_nothing(factory: Factory) -> None:
     await assert_purged(factory, deleted, kept, kept_before)
 
 
+AGENT_TABLES = ("agent_answer_records", "agent_questions", "agent_conversations")
 INTERRUPTIONS = {
     "after segments": (PurgeStep.LABEL_CONFIRMATIONS, 1),
     "during records": (PurgeStep.ACTIVITY_RECORDS, 2),
+    "during questions": (PurgeStep.AGENT_QUESTIONS, 2),
     "after receipts": (PurgeStep.DAILY_STATS, 1),
 }
 
@@ -293,6 +323,8 @@ async def test_an_interrupted_purge_is_redone_by_the_next_run(
     if stop == "during records":
         # One batch was committed before the stop.
         assert left["activity_records"] == RECORDS - SMALL_BATCH
+    if stop == "during questions":
+        assert left["agent_questions"] == QUESTIONS - SMALL_BATCH
     me = await api.get(
         "/api/v1/accounts/me", headers=bearer(identity_config, deleted.account_id)
     )

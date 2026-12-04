@@ -1,5 +1,6 @@
 """Bounded context object graphs that the API process builds once at startup."""
 
+from mosemo.agent import bootstrap as agent_bootstrap
 from mosemo.analytics import bootstrap as analytics_bootstrap
 from mosemo.entrypoints.api.config import get_api_config
 from mosemo.identity import bootstrap as identity_bootstrap
@@ -27,6 +28,7 @@ labels_bootstrap.map_tables()
 observation_bootstrap.map_tables()
 labeling_bootstrap.map_tables()
 analytics_bootstrap.map_tables()
+agent_bootstrap.map_tables()
 labels_bootstrap.register_handlers(get_event_dispatcher())
 register_analytics_handlers(get_event_dispatcher())
 
