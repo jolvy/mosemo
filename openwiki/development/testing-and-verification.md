@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T01:27:04.891Z
+    at: 2026-12-04T07:42:20.556Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -47,7 +47,7 @@ sources:
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
+generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 ---
 
 # 테스트와 검증
@@ -62,8 +62,8 @@ generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
 | Integration | `tests/integration/{패키지}/` | 실제 구성요소 사이 연동, 또는 컴포넌트를 공개 인터페이스(HTTP·메시지·명령어·신호)로 호출하는 검증. Repository·프로세스 수명주기 테스트 포함 |
 | E2E | `tests/e2e/`(패키지 폴더 없이 시나리오 파일을 바로 둔다) | PRD의 핵심 업무 시나리오를 테스트가 띄운 서버 프로세스에 실제 HTTP로 검증 |
 
-- `{패키지}`는 SUT가 있는 `src/mosemo`의 최상위 패키지(`identity`, `labels`, `observation`, `labeling`, `analytics`, `retention`, `shared`, `platform`, `entrypoints`)다. 예외로 저장소 도구 테스트 `harness`(`.codex`), `scripts`, 마이그레이션 테스트 `migrations`, 테스트 지원 코드를 검증하는 `support`(`tests/support`), 저장소 도구 테스트 `tools`(`tools/`와 측정 도구 `infra/measurement/`)가 있다.
-- E2E의 컨테이너·프로세스 fixture는 `tests/e2e/conftest.py`(`e2e_system` 등), 프로세스 기동·종료와 설정은 `tests/support/e2e.py`에 있다. 현재 시나리오는 `tests/e2e/test_activity_analytics.py`다. 테스트가 API·Consumer 프로세스를 빈 포트에 띄우고 끝나면 SIGTERM으로 끄며, 배치는 단계마다 `python -m mosemo.entrypoints.batch run JOB_NAME`으로 한 번씩 돌린다(`serve` 금지). 외부 네트워크(Kakao, AI 모델)는 호출하지 않는다. 활동 배치 HTTP 경로가 24시간 수락 기간 밖의 원본을 거절하므로 E2E-1은 최근 하루 안에서 업로드하고, 지난 날짜의 일간 통계는 API-5에 맡긴다.
+- `{패키지}`는 SUT가 있는 `src/mosemo`의 최상위 패키지(`identity`, `labels`, `observation`, `labeling`, `analytics`, `agent`, `retention`, `shared`, `platform`, `entrypoints`)다. 예외로 저장소 도구 테스트 `harness`(`.codex`), `scripts`, 마이그레이션 테스트 `migrations`, 테스트 지원 코드를 검증하는 `support`(`tests/support`), 저장소 도구 테스트 `tools`(`tools/`와 측정 도구 `infra/measurement/`)가 있다.
+- E2E의 컨테이너·프로세스 fixture는 `tests/e2e/conftest.py`(`e2e_system` 등), 프로세스 기동·종료와 설정은 `tests/support/e2e.py`에 있다. 현재 시나리오는 `tests/e2e/test_activity_analytics.py`와 활동 에이전트 대화 시나리오 `tests/e2e/test_activity_agent.py`다. 후자는 API 프로세스를 `AGENT_MODEL=test`(PydanticAI 테스트 모델)로 띄워 실제 HTTP로 질문·대화 API를 부르고, 조회 인자가 고정이라 상태 코드와 응답 형태만 검증한다. 테스트가 API·Consumer 프로세스를 빈 포트에 띄우고 끝나면 SIGTERM으로 끄며, 배치는 단계마다 `python -m mosemo.entrypoints.batch run JOB_NAME`으로 한 번씩 돌린다(`serve` 금지). 외부 네트워크(Kakao, AI 모델)는 호출하지 않는다. 활동 배치 HTTP 경로가 24시간 수락 기간 밖의 원본을 거절하므로 E2E-1은 최근 하루 안에서 업로드하고, 지난 날짜의 일간 통계는 API-5에 맡긴다.
 - 고정된 과거 시각의 원본을 보내는 테스트는 `tests/support/acceptance.py`의 `acceptance_clock` fixture를 요청해 수락 시각만 바꾼다(`now` 설정). 요청하지 않은 테스트는 실제 시계를 쓰며, legacy 투영 시계는 바뀌지 않는다.
 - 공유 테스트 코드는 `tests/support/`에 둔다.
 - 구조 규칙은 `tests/unit/harness/test_tests_layout.py`가 강제한다.
@@ -79,6 +79,7 @@ generated: { by: "claude-code", at: "2026-12-03T01:27:04.891Z" }
 ## 기본 실행에서 빠지는 테스트(FI·E2E)
 
 - `e2e` 마커는 `tests/conftest.py`가 `tests/e2e/` 아래 테스트에 경로로 자동으로 붙인다.
+- agent BC 테스트는 `tests/unit/agent/`(질문 시도·답변·증거·조회 규칙·답변 모델)와 `tests/integration/agent/`(테이블, 질문하기, 대화, 조회, PydanticAI 답변, API, purger)에 있고 공유 코드는 `tests/support/agent.py`다. 테스트 설정 fixture(`api_config`)와 CI의 pytest·FI job은 `AGENT_MODEL=openai:fake-model`을 쓰며 실제 모델을 부르지 않는다.
 - `fault_injection`은 실행 비용 마커(프로세스 kill·DB 재시작 장애 주입)다. `tests/integration/analytics/test_fault_injection*.py` 모듈에만 `pytestmark`로 손으로 붙이고, 그 파일에는 다른 테스트를 두지 않는다.
 - `poe test`·`poe coverage`와 CI `Tests` job은 `-m "not fault_injection and not e2e"`로 두 종류를 뺀다.
 - 로컬 직접 실행: FI만 `uv run --locked poe test -q tests -m fault_injection`, E2E만 `... -m e2e`, 전부 `... -m ""`. pytest는 마지막 `-m`만 쓰므로 `poe test`에 다른 `-m`을 붙이면 기본 제외가 사라진다. Docker 없이 돌리면서 제외를 유지하려면 `-m "not fault_injection and not e2e and not requires_db and not requires_kafka"`처럼 전체 식을 쓴다.

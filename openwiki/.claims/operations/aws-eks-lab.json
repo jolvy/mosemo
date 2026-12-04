@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6c1e9dd85bb2aeefe58ad7a4d4f1e7c5c36e95d5107a0964d5de8ab323de8bd9",
+  "pageVersion": "sha256:7cc0c1dfdee9e4349de223f665688523e33fa2168cdfac2140eea016e7124576",
   "claims": [
     {
       "id": "claim_28b03ceb00064c7c92a5a9f450193c5f",
@@ -101,10 +101,20 @@
           "version": "repo-lines-v1:sha256:ef3f6b7a3459e471056bc35d7f78c4a3284333fc45e762a9144ce9f1b7f26e1a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYxOTVkZDcwOTUzZWRmOTVmZmM1YzAwZDQ5MjMzMDgzNTkyZTMwNDRiNWU0MmI2MDk3NDFmOWEwNzZhOGU3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWVkMjNkZjYzNDY4NDEwYjMxNmUxYTQ4ZDc2OGY4MzlhMzg5YTZiNmRiNzE4MjA1YjlkOTU3ZDc0MGY5Y2Y5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjFlMmI1NTZkYmIwOTcyMzRmMTExNDZjZjM1ZGU5MmQ3NmNiYmNmNjVlYTc2ZTczYzU3ODc0NDYyOWQyNTUzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODdhNzllZWI1MzA4ZDg0OWYxYzZiMjQ2YTgyNjc1NTA3ZTUwOGI5MTZiNDIwY2E3M2U5Mzc3YWViNzQ2NjFiYiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_a90faf621974460c982121be50e01d01",
+      "statement": "랩 Kubernetes ConfigMap은 AGENT_MODEL을 두고 AGENT_QUESTIONS_ENABLED를 \"false\"로 두어 질문 받기를 끈다.",
+      "evidence": [
+        {
+          "resource": "repo://infra/kubernetes/configmap.yaml#L24-L27",
+          "version": "repo-lines-v1:sha256:c825b3f7f2beb4db89a16e447ce57a174c4704cffa61bfe77dbe3be4bce61bf2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRhYmE2MmI2NjAxNGRjZTE2NDUyODIwODYwMzJlODhiMGZhODkzZmU5N2RiODU2YzM4MDgwM2VhOGYzYzgyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWExMDY1YjljYTVmNWIzMDE2ZWRlZTQyYjlkYmI5NmQ4NTE5MDJhZjc1MjM1MjI5MzUzNGE1YTAwZjA3N2ZkOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQyNTNmM2I2ZjdiOTUzMTBmODJhODYzZjc1NDIxYzJjMWIxZmI2Njc4MzY1NzA3NWU2ODBlYjUxNjVkN2FmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T13:16:11.317Z"
+    "at": "2026-12-04T07:42:20.556Z"
   }
 }

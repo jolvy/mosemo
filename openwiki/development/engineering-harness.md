@@ -5,7 +5,7 @@ description: 요구사항 탐색부터 검증까지의 저장소 Skill 흐름, A
 tags: [harness, skills, review, agents, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T08:36:56.177Z
+    at: 2026-12-04T07:42:20.556Z
 sources:
   - id: openwiki-source-1fe463fcf07912e5cdbb5a91
     resource: repo://.claude/settings.json
@@ -31,6 +31,8 @@ sources:
     resource: repo://.codex/skills/verification/scripts/check_openwiki_paths.py
   - id: openwiki-source-9e13001a26410d98eff26719
     resource: repo://.codex/skills/verification/scripts/sync_openwiki_update.py
+  - id: openwiki-source-ec9f165657a05f6d25d66dff
+    resource: repo://.codex/skills/verification/scripts/validate_conventions.py
   - id: openwiki-source-04b0cb290c685d4ed48b8c0a
     resource: repo://.codex/skills/verification/scripts/validate_docs.py
   - id: openwiki-source-13149af8c20ff341c7c2ba3a
@@ -41,7 +43,7 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-8a9d63bf55880a1423bc3a48
     resource: repo://tests/unit/harness/test_claude_shims.py
-generated: { by: "claude-code", at: "2026-12-03T08:36:56.177Z" }
+generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 ---
 
 # Engineering Harness 작업 흐름
@@ -117,6 +119,8 @@ graph LR
 - 루트 AGENTS.md 끝의 `OPENWIKI:START`~`OPENWIKI:END` 블록은 OpenWiki가 관리한다.
 - [.claude/settings.json](../../.claude/settings.json)의 `PreToolUse` hook이 Read·Edit·Write·MultiEdit·NotebookEdit 호출에서 파일명이 `.env`이거나 `.env.`로 시작하는 파일(`.env.example` 제외)을 막는다(종료 코드 2). 비밀값이 있을 수 있어 설정 키는 `.env.example`로 확인한다.
 - `validate_docs.py`는 `docs/requirements/`·`docs/adr/`에 더해 `docs/prd/` 문서도 앞부분 `status`(`draft`·`proposed`·`accepted`·`superseded`)가 있는지 검사한다.
+- `validate_conventions.py`의 `BROAD_EXCEPT_ALLOWED`는 넓은 `except`를 허용하는 (파일, 함수) 쌍과 허용 횟수를 이유와 함께 나열한다. 계정 삭제 job(`PurgeDeletedAccounts.execute`)에 더해 agent의 질문 처리(`AnswerWriter.write`, `_QueryWatch.watch.run`)와 PydanticAI 답변 모델(`PydanticAIAnswerModel.answer`)이 각 1회 허용돼 있다. 새 넓은 `except`는 이 목록에 이유와 함께 더해야 통과한다.
+- 루트 AGENTS.md의 `poe lint-imports` 설명이 BC 사이 방향을 `retention > agent > analytics > …`로 적는다.
 
 ## OpenWiki 생성물 보호와 갱신
 
