@@ -11,6 +11,7 @@ from mosemo.entrypoints.api.contexts import (
     LABELS,
     OBSERVATION,
 )
+from mosemo.platform.database.engine import get_session_factory
 from mosemo.platform.providers import get_event_dispatcher
 from mosemo.shared.errors import CommonErrorCode
 from mosemo.shared.openapi import api_error_responses
@@ -46,7 +47,7 @@ v1_api_router.include_router(
         usage=agent_bootstrap.AlwaysAllowUsagePolicy(),
         settings=AGENT_CONFIG.question_settings(),
         dispatcher=get_event_dispatcher(),
-        query_limit=AGENT_CONFIG.query_limit,
+        sessions=get_session_factory(),
     ),
     prefix="/agent",
     tags=["agent"],

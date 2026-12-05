@@ -92,6 +92,7 @@ def ask_question(world: BatchWorld, model: PydanticAIAnswerModel) -> AskQuestion
         usage=AlwaysAllowUsagePolicy(),
         settings=SETTINGS,
         dispatcher=world.dispatcher,
+        sessions=world.factory,
     )
 
 
