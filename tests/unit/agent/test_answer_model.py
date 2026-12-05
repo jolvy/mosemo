@@ -1,6 +1,7 @@
 """The PydanticAI answer model on PydanticAI's function model, with stub
 activity queries. No external network."""
 
+import asyncio
 import json
 from datetime import date
 from typing import Any
@@ -21,7 +22,12 @@ from pydantic_ai.messages import (
 from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.bedrock import BedrockConverseModel
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import (
+    AgentInfo,
+    DeltaToolCall,
+    DeltaToolCalls,
+    FunctionModel,
+)
 from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.models.test import TestModel
@@ -36,11 +42,15 @@ from mosemo.agent.domain.activity_queries import (
     UsageArguments,
 )
 from mosemo.agent.domain.answers import (
+    ActivityQueryRunners,
+    AnswerDraft,
     AnswerModelError,
     AnswerModelFailure,
     AnswerRequest,
     LabelName,
     PriorTurn,
+    TextPiece,
+    TextRollback,
 )
 from mosemo.agent.domain.evidence import (
     EvidencePeriod,
@@ -56,6 +66,7 @@ from mosemo.agent.infrastructure.answer_model import (
     prior_messages,
     resolve_model,
 )
+from tests.support.agent import StreamedFunctionModel
 
 DAY = date(2026, 11, 4)
 PERIOD = EvidencePeriod(first=DAY, last=DAY)
@@ -89,10 +100,14 @@ class Queries:
     async def answer(self, model: PydanticAIAnswerModel) -> Any:
         return await model.answer(
             REQUEST,
-            lapse_pattern=self.other,
-            lapse_context=self.other,
-            usage=self.usage,
-            target_transitions=self.other,
+            queries=ActivityQueryRunners(
+                lapse_pattern=self.other,
+                lapse_context=self.other,
+                usage=self.usage,
+                target_transitions=self.other,
+            ),
+            on_text=lambda note: None,
+            stop=asyncio.Event(),
         )
 
 
@@ -120,7 +135,9 @@ async def test_the_test_model_needs_no_prefix() -> None:
 
 
 def test_a_model_object_is_named_by_its_system_and_name() -> None:
-    model = PydanticAIAnswerModel(FunctionModel(call_usage_once, model_name="fake"))
+    model = PydanticAIAnswerModel(
+        StreamedFunctionModel(call_usage_once, model_name="fake")
+    )
     assert model._model_name == "function:fake"
 
 
@@ -177,7 +194,7 @@ async def test_a_rejected_argument_is_returned_to_the_model() -> None:
         seen.append(list(messages))
         return call_usage_once(messages, info)
 
-    draft = await queries.answer(PydanticAIAnswerModel(FunctionModel(respond)))
+    draft = await queries.answer(PydanticAIAnswerModel(StreamedFunctionModel(respond)))
 
     assert draft.text == "답변"
     [retry] = seen[-1][-1].parts
@@ -192,7 +209,9 @@ async def test_a_rejected_argument_is_returned_to_the_model() -> None:
 async def test_other_query_errors_leave_as_they_are(error: Exception) -> None:
     queries = Queries(error)
     with pytest.raises(type(error)) as raised:
-        await queries.answer(PydanticAIAnswerModel(FunctionModel(call_usage_once)))
+        await queries.answer(
+            PydanticAIAnswerModel(StreamedFunctionModel(call_usage_once))
+        )
     assert raised.value is error
 
 
@@ -203,7 +222,7 @@ async def test_the_request_limit_is_a_request_limit_failure() -> None:
     def always_query(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse(parts=[ToolCallPart("usage", {"period": WEEK})])
 
-    model = PydanticAIAnswerModel(FunctionModel(always_query), request_limit=3)
+    model = PydanticAIAnswerModel(StreamedFunctionModel(always_query), request_limit=3)
     with pytest.raises(AnswerModelError) as raised:
         await queries.answer(model)
 
@@ -217,7 +236,7 @@ async def test_a_model_failure_is_a_model_error() -> None:
         raise RuntimeError("provider unavailable")
 
     with pytest.raises(AnswerModelError) as raised:
-        await Queries().answer(PydanticAIAnswerModel(FunctionModel(fail)))
+        await Queries().answer(PydanticAIAnswerModel(StreamedFunctionModel(fail)))
     assert raised.value.failure is AnswerModelFailure.MODEL_ERROR
 
 
@@ -260,7 +279,9 @@ async def test_the_model_receives_the_v2_rules() -> None:
         received.append(info.instructions)
         return call_usage_once(messages, info)
 
-    draft = await Queries().answer(PydanticAIAnswerModel(FunctionModel(respond)))
+    draft = await Queries().answer(
+        PydanticAIAnswerModel(StreamedFunctionModel(respond))
+    )
 
     assert draft.prompt_version == "agent-answer-v2"
     assert received
@@ -328,7 +349,7 @@ async def test_the_model_settings_hold_the_cache_keys_and_the_output_limit() -> 
         received.append(info.model_settings)
         return call_usage_once(messages, info)
 
-    await Queries().answer(PydanticAIAnswerModel(FunctionModel(respond)))
+    await Queries().answer(PydanticAIAnswerModel(StreamedFunctionModel(respond)))
 
     assert ANSWER_MAX_TOKENS == 8_000
     assert received
@@ -350,7 +371,9 @@ async def test_a_given_effort_is_in_the_model_settings(effort: Any) -> None:
         received.append(info.model_settings)
         return call_usage_once(messages, info)
 
-    await Queries().answer(PydanticAIAnswerModel(FunctionModel(respond), effort=effort))
+    await Queries().answer(
+        PydanticAIAnswerModel(StreamedFunctionModel(respond), effort=effort)
+    )
 
     assert received
     for settings in received:
@@ -412,9 +435,15 @@ async def test_other_providers_send_no_anthropic_keys(build: Any) -> None:
         assert not [key for key in keys if key.startswith("anthropic")]
 
 
+def _sse(*events: dict[str, Any]) -> bytes:
+    return "".join(
+        f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in events
+    ).encode()
+
+
 class AnthropicTransport:
-    """Records each request body and answers with a Messages API success: no
-    network."""
+    """Records each request body and answers with a streamed Messages API
+    success: no network."""
 
     def __init__(self) -> None:
         self.bodies: list[Any] = []
@@ -426,20 +455,43 @@ class AnthropicTransport:
         self.bodies.append(json.loads(request.content))
         return httpx2.Response(
             200,
-            json={
-                "id": "msg_test",
-                "type": "message",
-                "role": "assistant",
-                "model": "claude-haiku-5-5",
-                "content": [{"type": "text", "text": "어제는 코딩을 했습니다."}],
-                "stop_reason": "end_turn",
-                "stop_sequence": None,
-                "usage": {
-                    "input_tokens": 120,
-                    "output_tokens": 15,
-                    "cache_read_input_tokens": 100,
+            headers={"content-type": "text/event-stream"},
+            content=_sse(
+                {
+                    "type": "message_start",
+                    "message": {
+                        "id": "msg_test",
+                        "type": "message",
+                        "role": "assistant",
+                        "model": "claude-haiku-5-5",
+                        "content": [],
+                        "stop_reason": None,
+                        "stop_sequence": None,
+                        "usage": {
+                            "input_tokens": 120,
+                            "output_tokens": 1,
+                            "cache_read_input_tokens": 100,
+                        },
+                    },
                 },
-            },
+                {
+                    "type": "content_block_start",
+                    "index": 0,
+                    "content_block": {"type": "text", "text": ""},
+                },
+                {
+                    "type": "content_block_delta",
+                    "index": 0,
+                    "delta": {"type": "text_delta", "text": "어제는 코딩을 했습니다."},
+                },
+                {"type": "content_block_stop", "index": 0},
+                {
+                    "type": "message_delta",
+                    "delta": {"stop_reason": "end_turn", "stop_sequence": None},
+                    "usage": {"output_tokens": 15},
+                },
+                {"type": "message_stop"},
+            ),
         )
 
 
@@ -460,3 +512,235 @@ async def test_an_anthropic_model_returns_a_draft() -> None:
     assert body["max_tokens"] == 8_000
     assert body["output_config"]["effort"] == "low"
     assert [block for block in body["system"] if "cache_control" in block]
+
+
+# -- streamed text and stopping (TC-15) ----------------------------------------
+
+type Streamed = Any
+
+
+class Run:
+    """One streamed answer: the stream function's calls, the text notes it
+    told, the stop signal, and the usage query's start and end."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.notes: list[TextPiece | TextRollback] = []
+        self.stop = asyncio.Event()
+        self.query_started = asyncio.Event()
+        self.query_ended = False
+        self.query_cancelled = False
+        self.told = asyncio.Event()
+        self.stop_on_piece: str | None = None
+
+    def tell(self, note: TextPiece | TextRollback) -> None:
+        self.notes.append(note)
+        self.told.set()
+        if isinstance(note, TextPiece) and note.text == self.stop_on_piece:
+            self.stop.set()
+
+    async def usage(self, arguments: UsageArguments) -> UsageEvidence:
+        self.query_started.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            self.query_cancelled = True
+            raise
+        self.query_ended = True
+        return UsageEvidence(period=PERIOD, observed_us=0)
+
+    async def answer(self, stream: Streamed, *, usage: Any = None) -> AnswerDraft:
+        async def stream_function(
+            messages: list[ModelMessage], info: AgentInfo
+        ) -> Streamed:
+            self.calls += 1
+            async for item in stream(messages):
+                yield item
+
+        queries = Queries()
+        return await PydanticAIAnswerModel(
+            FunctionModel(stream_function=stream_function)
+        ).answer(
+            REQUEST,
+            queries=ActivityQueryRunners(
+                lapse_pattern=queries.other,
+                lapse_context=queries.other,
+                usage=usage or queries.usage,
+                target_transitions=queries.other,
+            ),
+            on_text=self.tell,
+            stop=self.stop,
+        )
+
+
+def query_answered(messages: list[ModelMessage]) -> bool:
+    return any(isinstance(part, ToolReturnPart) for part in messages[-1].parts)
+
+
+def usage_call() -> DeltaToolCalls:
+    return {1: DeltaToolCall("usage", json.dumps({"period": WEEK}))}
+
+
+async def never() -> None:
+    await asyncio.Event().wait()
+
+
+@pytest.mark.asyncio
+async def test_each_text_piece_is_told_and_the_draft_joins_them() -> None:
+    run = Run()
+
+    async def stream(messages: list[ModelMessage]) -> Streamed:
+        for piece in ("오후에 ", "이탈이 ", "많았습니다."):
+            yield piece
+
+    draft = await run.answer(stream)
+
+    assert run.notes == [
+        TextPiece(text="오후에 "),
+        TextPiece(text="이탈이 "),
+        TextPiece(text="많았습니다."),
+    ]
+    assert draft.text == "오후에 이탈이 많았습니다."
+    assert draft.stopped is False
+
+
+@pytest.mark.asyncio
+async def test_text_before_a_query_call_is_rolled_back_once() -> None:
+    run = Run()
+
+    async def stream(messages: list[ModelMessage]) -> Streamed:
+        if query_answered(messages):
+            yield "사용 시간은 1분입니다."
+            return
+        yield "사용 시간을 "
+        yield "볼게요."
+        yield usage_call()
+
+    draft = await run.answer(stream)
+
+    assert run.notes == [
+        TextPiece(text="사용 시간을 "),
+        TextPiece(text="볼게요."),
+        TextRollback(),
+        TextPiece(text="사용 시간은 1분입니다."),
+    ]
+    assert draft.text == "사용 시간은 1분입니다."
+    assert draft.stopped is False
+
+
+@pytest.mark.asyncio
+async def test_a_query_call_without_text_is_not_rolled_back() -> None:
+    run = Run()
+
+    async def stream(messages: list[ModelMessage]) -> Streamed:
+        if query_answered(messages):
+            yield "답변"
+            return
+        yield usage_call()
+
+    draft = await run.answer(stream)
+
+    assert run.notes == [TextPiece(text="답변")]
+    assert draft.text == "답변"
+
+
+@pytest.mark.asyncio
+async def test_a_stop_after_a_text_piece_returns_the_text_so_far() -> None:
+    run = Run()
+    run.stop_on_piece = "이탈이 "
+
+    async def stream(messages: list[ModelMessage]) -> Streamed:
+        yield "오후에 "
+        yield "이탈이 "
+        await never()
+        yield "많았습니다."
+
+    draft = await run.answer(stream)
+
+    assert draft.stopped is True
+    assert draft.text == "오후에 이탈이 "
+    assert draft.input_tokens > 0
+    assert draft.output_tokens > 0
+    assert draft.prompt_version == PROMPT_VERSION
+
+
+@pytest.mark.asyncio
+async def test_a_stop_while_a_query_runs_cancels_the_query() -> None:
+    run = Run()
+
+    async def stream(messages: list[ModelMessage]) -> Streamed:
+        yield "사용 시간을 볼게요."
+        yield usage_call()
+
+    async def stop_when_queried() -> None:
+        await run.query_started.wait()
+        run.stop.set()
+
+    stopper = asyncio.create_task(stop_when_queried())
+    draft = await run.answer(stream, usage=run.usage)
+    await stopper
+
+    assert draft.stopped is True
+    assert draft.text == ""
+    assert run.query_cancelled is True
+    assert run.query_ended is False
+    assert run.notes[-1] == TextRollback()
+
+
+@pytest.mark.asyncio
+async def test_a_stop_right_after_a_query_has_no_text() -> None:
+    run = Run()
+
+    async def usage(arguments: UsageArguments) -> UsageEvidence:
+        run.stop.set()
+        return UsageEvidence(period=PERIOD, observed_us=0)
+
+    async def stream(messages: list[ModelMessage]) -> Streamed:
+        if query_answered(messages):
+            await never()
+        yield usage_call()
+
+    draft = await run.answer(stream, usage=usage)
+
+    assert draft.stopped is True
+    assert draft.text == ""
+
+
+@pytest.mark.asyncio
+async def test_a_stop_set_before_the_call_does_not_call_the_model() -> None:
+    run = Run()
+    run.stop.set()
+
+    async def stream(messages: list[ModelMessage]) -> Streamed:
+        yield "답변"
+
+    draft = await run.answer(stream)
+
+    assert run.calls == 0
+    assert run.notes == []
+    assert draft.stopped is True
+    assert draft.text == ""
+    assert (draft.input_tokens, draft.output_tokens, draft.cache_read_tokens) == (
+        0,
+        0,
+        0,
+    )
+    assert draft.prompt_version == PROMPT_VERSION
+
+
+@pytest.mark.asyncio
+async def test_the_time_limit_is_a_timeout_not_a_stopped_draft() -> None:
+    run = Run()
+
+    async def stream(messages: list[ModelMessage]) -> Streamed:
+        yield "오후에 "
+        await never()
+        yield "끝"
+
+    answering = asyncio.create_task(run.answer(stream))
+    await run.told.wait()
+    with pytest.raises(TimeoutError):
+        async with asyncio.timeout(0.01):
+            await answering
+    assert answering.cancelled()
+    assert run.notes == [TextPiece(text="오후에 ")]

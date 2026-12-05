@@ -20,10 +20,11 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo
 from pydantic_ai.usage import RequestUsage
 
 from mosemo.agent.bootstrap import PydanticAIAnswerModel
+from tests.support.agent import StreamedFunctionModel
 
 MODEL_NAME = "eval-stand-in"
 CANDIDATE_MODEL = "anthropic:claude-haiku-5-5"
@@ -90,7 +91,7 @@ class EvalModel:
         return await response
 
     def answer_model(self) -> PydanticAIAnswerModel:
-        return PydanticAIAnswerModel(FunctionModel(self, model_name=MODEL_NAME))
+        return PydanticAIAnswerModel(StreamedFunctionModel(self, model_name=MODEL_NAME))
 
     def questions(self) -> list[str]:
         """The question of every first request of an answer, in order."""
