@@ -139,11 +139,14 @@ class AnswerModelError(Exception):
 class AnswerAttempt:
     """How making one answer went: the model's draft or the failure outcome,
     and the activity queries it ran (their evidence in order and how many
-    were called)."""
+    were called), and whether the answer job saw a stop mark for its
+    acceptance while making it; once the stop request drops the acceptance
+    the mark cannot be read again."""
 
     result: AnswerDraft | AnswerOutcome
     evidence: tuple[Evidence, ...]
     query_count: int
+    stop_seen: bool = False
 
 
 DEFAULT_ANSWER_TIMEOUT = timedelta(seconds=45)

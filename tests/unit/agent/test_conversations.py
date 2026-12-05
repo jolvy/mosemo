@@ -411,14 +411,20 @@ class TestCancel:
         assert conversation.questions == [pending]
 
 
-def test_only_an_answered_question_is_given_by_its_identifier() -> None:
+def test_only_an_answered_question_is_given_by_its_acceptance() -> None:
     conversation = new_conversation()
     answered = accept_and_answer(conversation, START)
     pending = accept(conversation, START + timedelta(minutes=1))
 
-    assert conversation.answered_question(answered.id) is answered
-    assert conversation.answered_question(pending.id) is None
-    assert conversation.answered_question(uuid4()) is None
+    assert conversation.answered_question(answered.id, accepted_at=START) is answered
+    assert (
+        conversation.answered_question(answered.id, accepted_at=START - EXPIRY) is None
+    )
+    assert (
+        conversation.answered_question(pending.id, accepted_at=pending.accepted_at)
+        is None
+    )
+    assert conversation.answered_question(uuid4(), accepted_at=START) is None
 
 
 def test_a_question_without_an_answer_has_none_to_give() -> None:

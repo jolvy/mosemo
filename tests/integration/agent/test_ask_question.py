@@ -28,6 +28,7 @@ from mosemo.agent.domain.activity_queries import (
 )
 from mosemo.agent.domain.answer_records import AnswerOutcome
 from mosemo.agent.domain.answers import (
+    AnswerAttempt,
     AnswerModelError,
     AnswerModelFailure,
     AnswerUnavailableError,
@@ -64,7 +65,13 @@ from mosemo.observation.infrastructure.tables import (
     focus_sessions,
 )
 from mosemo.platform.database.transactions import unit_of_work
-from tests.support.agent import ANSWER_TEXT, AnswerCall, FakeAnswerModel, Gate
+from tests.support.agent import (
+    ANSWER_TEXT,
+    AnswerCall,
+    FakeAnswerModel,
+    Gate,
+    fake_draft,
+)
 from tests.support.analytics_batch import BatchWorld
 from tests.support.analytics_sources import SourceSeed, detailed
 
@@ -1079,3 +1086,357 @@ async def test_stopped_questions_hand_over_usage_and_record_stopped(
             assert record["input_tokens"] == 120
             assert record["output_tokens"] == 30
             assert record["tool_calls"] == 1
+
+
+# -- answer stop overlapping the finish (TC-14) ----------------------------------
+
+# The stop request waits long enough for the test to order the finish.
+STOP_SETTINGS = QuestionSettings(
+    answer_timeout=timedelta(seconds=30),
+    stop_check_interval=timedelta(milliseconds=20),
+    stop_wait=timedelta(seconds=5),
+    stop_poll_interval=timedelta(milliseconds=20),
+)
+# How long a transaction waiting for the conversation lock is given to show it
+# is waiting.
+LOCK_WAIT = 0.2
+
+
+def question_attempts(usage: UsagePolicy | None = None) -> QuestionAttempts:
+    return QuestionAttempts(
+        accounts=create_account_directory(),
+        conversations=ConversationRepository(),
+        records=AnswerRecordRepository(),
+        usage=usage or AlwaysAllowUsagePolicy(),
+        settings=STOP_SETTINGS,
+    )
+
+
+async def accept(
+    world: BatchWorld, attempts: QuestionAttempts, question: NewQuestion
+) -> Question:
+    """An acceptance no answer job makes; the test finishes it."""
+    async with world.factory() as session, unit_of_work(session, world.dispatcher):
+        return await attempts.accept(session, question, now=world.clock())
+
+
+def complete_attempt(*, stop_seen: bool) -> AnswerAttempt:
+    """A whole answer, made whether or not the job saw the stop mark."""
+    return AnswerAttempt(
+        result=fake_draft(ANSWER_TEXT),
+        evidence=(),
+        query_count=0,
+        stop_seen=stop_seen,
+    )
+
+
+async def finish(
+    world: BatchWorld,
+    attempts: QuestionAttempts,
+    pending: Question,
+    attempt: AnswerAttempt,
+) -> tuple[AnswerOutcome, Question | None]:
+    async with world.factory() as session, unit_of_work(session, world.dispatcher):
+        return await attempts.finish(
+            session,
+            pending=pending,
+            attempt=attempt,
+            duration_ms=10,
+            now=world.clock(),
+        )
+
+
+async def stop(world: BatchWorld, pending: Question) -> Question | None:
+    """The answer stop request: None is its 204, a question its 200."""
+    use_case = build_questions(world).stop_answer(
+        usage=AlwaysAllowUsagePolicy(),
+        settings=STOP_SETTINGS,
+        dispatcher=world.dispatcher,
+    )
+    async with world.factory() as session:
+        return await use_case.execute(
+            session, account_id=pending.account_id, question_id=pending.id
+        )
+
+
+async def stop_marked(world: BatchWorld, pending: Question) -> None:
+    """Returns once the acceptance has its stop mark."""
+
+    async def marked() -> None:
+        while True:
+            async with world.factory() as session:
+                mark = await session.scalar(
+                    select(agent_questions.c.stop_requested_at).where(
+                        agent_questions.c.id == pending.id,
+                        agent_questions.c.accepted_at == pending.accepted_at,
+                    )
+                )
+            if mark is not None:
+                return
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(marked(), timeout=20)
+
+
+async def record_outcomes(world: BatchWorld, account_id: UUID) -> list[str]:
+    records = await rows(world, agent_answer_records, account_id)
+    return sorted(record["outcome"] for record in records)
+
+
+@pytest.mark.parametrize("stop_seen", [False, True])
+async def test_a_whole_answer_attached_after_the_stop_mark_is_not_stopped(
+    world: BatchWorld, stop_seen: bool
+) -> None:
+    """TC-14: the mark is stored first; the whole draft still answers its own
+    acceptance, also when the job saw the mark, and the stop request gets it."""
+    seed = await world.account()
+    attempts = question_attempts()
+    pending = await accept(world, attempts, new_question(seed))
+
+    stopping = asyncio.create_task(stop(world, pending))
+    await stop_marked(world, pending)
+    outcome, answered = await finish(
+        world, attempts, pending, complete_attempt(stop_seen=stop_seen)
+    )
+    stopped = await stopping
+
+    assert outcome is AnswerOutcome.ANSWERED
+    assert answered is not None
+    assert stopped is not None
+    assert stopped.answer() == answered.answer()
+    assert stopped.answer().stopped is False
+    [row] = await rows(world, agent_questions, seed.account_id)
+    assert row["status"] == "answered"
+    assert row["stopped"] is False
+    assert row["stop_requested_at"] is None
+
+
+async def test_a_stop_after_the_whole_answer_returns_it_unchanged(
+    world: BatchWorld,
+) -> None:
+    """TC-14: the answer is stored first."""
+    seed = await world.account()
+    attempts = question_attempts()
+    pending = await accept(world, attempts, new_question(seed))
+
+    _, answered = await finish(
+        world, attempts, pending, complete_attempt(stop_seen=False)
+    )
+    stopped = await stop(world, pending)
+
+    assert answered is not None
+    assert stopped is not None
+    assert stopped.answer() == answered.answer()
+    assert stopped.answer().stopped is False
+    [row] = await rows(world, agent_questions, seed.account_id)
+    assert row["stop_requested_at"] is None
+
+
+async def request_stop(
+    world: BatchWorld, attempts: QuestionAttempts, pending: Question
+) -> None:
+    """Stores the stop mark as the stop request's first transaction does."""
+    async with world.factory() as session, unit_of_work(session, world.dispatcher):
+        await attempts.request_stop(
+            session,
+            account_id=pending.account_id,
+            question_id=pending.id,
+            now=world.clock(),
+        )
+
+
+async def drop_unfinished_stop(
+    world: BatchWorld, attempts: QuestionAttempts, pending: Question
+) -> Question | None:
+    async with world.factory() as session, unit_of_work(session, world.dispatcher):
+        return await attempts.drop_unfinished_stop(session, pending)
+
+
+async def test_the_drop_after_the_stop_wait_locks_first_and_the_late_answer_is_dropped(
+    world: BatchWorld,
+) -> None:
+    """TC-14, TC-11 second case: the late finish waits for the drop's lock,
+    then finds no own acceptance; the job saw the mark, so it is `stopped`
+    and its usage is handed over."""
+    seed = await world.account()
+    policy = CountingPolicy()
+    attempts = question_attempts(policy)
+    pending = await accept(world, attempts, new_question(seed))
+    await request_stop(world, attempts, pending)
+
+    async with world.factory() as session, unit_of_work(session, world.dispatcher):
+        assert await attempts.drop_unfinished_stop(session, pending) is None
+        finishing = asyncio.create_task(
+            finish(world, attempts, pending, complete_attempt(stop_seen=True))
+        )
+        await asyncio.sleep(LOCK_WAIT)
+        assert not finishing.done()
+    outcome, answered = await finishing
+
+    assert outcome is AnswerOutcome.STOPPED
+    assert answered is None
+    assert await rows(world, agent_questions, seed.account_id) == []
+    assert await rows(world, agent_conversations, seed.account_id) == []
+    assert await record_outcomes(world, seed.account_id) == ["stopped"]
+    assert [usage.input_tokens for usage in policy.usages] == [120]
+
+
+async def test_the_late_answer_locks_first_and_the_drop_removes_nothing(
+    world: BatchWorld,
+) -> None:
+    """TC-14: the drop waits for the finish's lock, then finds the answered
+    question and leaves it."""
+    seed = await world.account()
+    attempts = question_attempts()
+    pending = await accept(world, attempts, new_question(seed))
+    await request_stop(world, attempts, pending)
+
+    async with world.factory() as session, unit_of_work(session, world.dispatcher):
+        outcome, _ = await attempts.finish(
+            session,
+            pending=pending,
+            attempt=complete_attempt(stop_seen=True),
+            duration_ms=10,
+            now=world.clock(),
+        )
+        dropping = asyncio.create_task(drop_unfinished_stop(world, attempts, pending))
+        await asyncio.sleep(LOCK_WAIT)
+        assert not dropping.done()
+    kept = await dropping
+
+    assert outcome is AnswerOutcome.ANSWERED
+    assert kept is not None
+    assert kept.answer().text == ANSWER_TEXT
+    assert kept.answer().stopped is False
+    [row] = await rows(world, agent_questions, seed.account_id)
+    assert row["status"] == "answered"
+    assert row["stop_requested_at"] is None
+    assert len(await rows(world, agent_conversations, seed.account_id)) == 1
+
+
+@pytest.mark.parametrize(
+    ("stop_seen", "outcome"),
+    [(True, AnswerOutcome.STOPPED), (False, AnswerOutcome.EXPIRED)],
+)
+async def test_a_draft_without_its_own_acceptance_follows_the_stop_mark_seen(
+    world: BatchWorld, stop_seen: bool, outcome: AnswerOutcome
+) -> None:
+    """The finish rule's two cases without an own acceptance, here after an
+    expiry and a new question in the conversation: the conversation is left
+    alone and usage is handed over only for a stop the job saw."""
+    seed = await world.account()
+    policy = CountingPolicy()
+    attempts = question_attempts(policy)
+    pending = await accept(world, attempts, new_question(seed))
+    world.clock.advance(EXPIRED)
+    following = await accept(
+        world,
+        attempts,
+        new_question(seed, conversation_id=pending.conversation_id, text="둘"),
+    )
+
+    finished, answered = await finish(
+        world, attempts, pending, complete_attempt(stop_seen=stop_seen)
+    )
+
+    assert finished is outcome
+    assert answered is None
+    [row] = await rows(world, agent_questions, seed.account_id)
+    assert row["id"] == following.id
+    assert row["status"] == "pending"
+    assert await record_outcomes(world, seed.account_id) == [outcome]
+    assert len(policy.usages) == (1 if stop_seen else 0)
+
+
+async def test_an_old_stop_mark_leaves_the_same_question_accepted_anew(
+    world: BatchWorld,
+) -> None:
+    """TC-14: the marked acceptance expires and the same question is accepted
+    again; the stop request ends with 204 without touching it, and its answer
+    job is not stopped by the old mark."""
+    seed = await world.account()
+    question = new_question(seed)
+    first = await accept(world, question_attempts(), question)
+    stopping = asyncio.create_task(stop(world, first))
+    await stop_marked(world, first)
+    world.clock.advance(EXPIRED)
+    gate = Gate()
+
+    async def held(call: AnswerCall) -> str:
+        call.say("새 접수의 ")
+        await gate.wait()
+        call.say("답변")
+        return call.told
+
+    asking = asyncio.create_task(
+        ask(
+            world,
+            ask_question(world, FakeAnswerModel(held), settings=STOP_SETTINGS),
+            question,
+        )
+    )
+    await asyncio.wait_for(gate.reached.wait(), timeout=20)
+    stopped = await asyncio.wait_for(stopping, timeout=20)
+    # The new acceptance's job reads its stop mark several times meanwhile.
+    await asyncio.sleep(LOCK_WAIT)
+    gate.open()
+    answered = await asking
+
+    assert stopped is None
+    assert answered.id == question.id
+    assert answered.accepted_at == world.clock()
+    assert answered.answer().text == "새 접수의 답변"
+    assert answered.answer().stopped is False
+    [row] = await rows(world, agent_questions, seed.account_id)
+    assert row["status"] == "answered"
+    assert row["accepted_at"] == world.clock()
+
+
+async def test_an_old_stop_mark_does_not_give_the_answer_of_the_acceptance_anew(
+    world: BatchWorld,
+) -> None:
+    """TC-14: the same question accepted anew is answered before the old stop
+    request reads again; neither that read nor the drop after the wait takes
+    the new answer as its own."""
+    seed = await world.account()
+    # A conversation with an answer stays when its question is accepted anew.
+    earlier = await ask(
+        world, ask_question(world, FakeAnswerModel()), new_question(seed)
+    )
+    question = new_question(seed, conversation_id=earlier.conversation_id)
+    attempts = question_attempts()
+    first = await accept(world, attempts, question)
+    slow_poll = QuestionSettings(
+        answer_timeout=STOP_SETTINGS.answer_timeout,
+        stop_wait=timedelta(seconds=5),
+        stop_poll_interval=timedelta(seconds=1),
+    )
+    use_case = build_questions(world).stop_answer(
+        usage=AlwaysAllowUsagePolicy(), settings=slow_poll, dispatcher=world.dispatcher
+    )
+
+    async def stop_first() -> Question | None:
+        async with world.factory() as session:
+            return await use_case.execute(
+                session, account_id=seed.account_id, question_id=question.id
+            )
+
+    stopping = asyncio.create_task(stop_first())
+    await stop_marked(world, first)
+    world.clock.advance(EXPIRED)
+    answered = await ask(
+        world, ask_question(world, FakeAnswerModel(), settings=STOP_SETTINGS), question
+    )
+    stopped = await asyncio.wait_for(stopping, timeout=20)
+    dropped = await drop_unfinished_stop(world, attempts, first)
+
+    assert answered.answer().text == ANSWER_TEXT
+    assert stopped is None
+    assert dropped is None
+    stored = {
+        row["id"]: row for row in await rows(world, agent_questions, seed.account_id)
+    }
+    assert set(stored) == {earlier.id, question.id}
+    assert stored[question.id]["status"] == "answered"
+    assert stored[question.id]["accepted_at"] == answered.accepted_at
+    assert answered.conversation_id == earlier.conversation_id
