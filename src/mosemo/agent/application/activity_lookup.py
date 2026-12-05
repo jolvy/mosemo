@@ -417,17 +417,22 @@ class ActivityLookups:
         lapses: PeriodLapseReader,
         stats: PeriodStatsReader,
         clock: Clock,
-        query_limit: int = DEFAULT_QUERY_LIMIT,
     ) -> None:
         self._calendar = AccountCalendar(accounts=accounts, clock=clock)
         self._lapses = lapses
         self._stats = stats
-        self._query_limit = query_limit
 
-    def start(self, db_session: AsyncSession, account_id: UUID) -> ActivityLookup:
-        """A lookup bound to `account_id` with one ledger for its four queries;
-        they run on `db_session` outside any transaction of the caller."""
-        ledger = QueryLedger(limit=self._query_limit)
+    def start(
+        self,
+        db_session: AsyncSession,
+        account_id: UUID,
+        *,
+        query_limit: int = DEFAULT_QUERY_LIMIT,
+    ) -> ActivityLookup:
+        """A lookup bound to `account_id` with one ledger for its four queries,
+        at most `query_limit` of them; they run on `db_session` outside any
+        transaction of the caller."""
+        ledger = QueryLedger(limit=query_limit)
         calendar = self._calendar
         return ActivityLookup(
             ledger=ledger,

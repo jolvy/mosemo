@@ -368,7 +368,9 @@ class AnswerWriter:
     async def write(
         self, db_session: AsyncSession, request: AnswerRequest, *, account_id: UUID
     ) -> AnswerAttempt:
-        lookup = self._lookups.start(db_session, account_id)
+        lookup = self._lookups.start(
+            db_session, account_id, query_limit=self._settings.query_limit
+        )
         watch = _QueryWatch()
         deadline = asyncio.timeout(self._settings.answer_timeout.total_seconds())
         result: AnswerDraft | AnswerOutcome

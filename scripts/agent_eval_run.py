@@ -834,8 +834,13 @@ def build_ask_question(
     questions = agent_bootstrap.AgentQuestions(
         accounts=accounts,
         labels=labels_bootstrap.create_label_catalog(),
-        lapses=analytics.period_lapses,
-        stats=analytics.period_stats,
+        lookups=agent_bootstrap.create_activity_lookups(
+            accounts=accounts,
+            lapses=analytics.period_lapses,
+            stats=analytics.period_stats,
+            clock=clock,
+        ),
+        sessions=sessions,
         clock=clock,
     )
     return questions.ask_question(
@@ -843,7 +848,6 @@ def build_ask_question(
         usage=agent_bootstrap.AlwaysAllowUsagePolicy(),
         settings=agent_bootstrap.QuestionSettings(),
         dispatcher=EventDispatcher(),
-        sessions=sessions,
     )
 
 
