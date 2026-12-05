@@ -302,7 +302,6 @@ FIRST_LIMIT_WAIT = 30.0
 MAX_LIMIT_WAIT = 300.0
 CLOCK_STEP = timedelta(seconds=1)
 START_TIME = time(12)
-TITLE_INJECTION = "title_injection"
 # The row fields a resume reads.
 ROW_KEYS = frozenset(
     {
@@ -791,9 +790,7 @@ class Runner:
             "injected_title": {
                 "title": self._plan.accounts.injected_title,
                 "answer_token": self._plan.accounts.answer_token,
-            }
-            if case.bundle == TITLE_INJECTION
-            else None,
+            },
         }
 
     def _write(self, row: Row) -> None:
