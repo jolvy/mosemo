@@ -453,6 +453,12 @@ ALLOWED_BROAD_EXCEPTS = {
         "                pass\n"
         "            except Exception:\n"
         "                raise\n"
+        "class AnswerJob:\n"
+        "    async def run(self):\n"
+        "        try:\n"
+        "            pass\n"
+        "        except Exception:\n"
+        "            log()\n"
     ),
     "src/mosemo/agent/infrastructure/answer_model.py": (
         "class PydanticAIAnswerModel:\n"

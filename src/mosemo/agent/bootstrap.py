@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from fastapi import APIRouter
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from mosemo.agent.application.activity_lookup import ActivityLookups
 from mosemo.agent.application.conversations import (
@@ -15,9 +16,13 @@ from mosemo.agent.application.conversations import (
 from mosemo.agent.application.ports import AnswerModel
 from mosemo.agent.application.purge import AgentPurger
 from mosemo.agent.application.questions import (
+    AnswerJob,
     AnswerRequests,
+    AnswerTasks,
     AnswerWriter,
     AskQuestion,
+    FinishAnswer,
+    MakeAnswer,
     QuestionAttempts,
 )
 from mosemo.agent.application.usage import AlwaysAllowUsagePolicy, UsagePolicy
@@ -83,6 +88,7 @@ class AgentConfig:
         return QuestionSettings(
             questions_enabled=self.questions_enabled,
             answer_timeout=timedelta(seconds=self.answer_timeout_seconds),
+            query_limit=self.query_limit,
         )
 
     def answer_model(self) -> PydanticAIAnswerModel:
@@ -98,7 +104,10 @@ class AgentQuestions:
     """The question collaborators built once when an assembly root starts.
 
     The answer model and the usage policy are arguments of `ask_question` and
-    `router` so that the assembly root, or a test, picks them.
+    `router` so that the assembly root, or a test, picks them; so is
+    `sessions`, which opens the answer jobs' own sessions. The answer jobs
+    the question use cases built here start are kept to be waited for or
+    cancelled.
     """
 
     def __init__(
@@ -115,6 +124,16 @@ class AgentQuestions:
         self._lapses = lapses
         self._stats = stats
         self._clock = clock
+        self._tasks = AnswerTasks()
+
+    async def wait_for_answers(self) -> None:
+        """Returns once no answer job is running."""
+        await self._tasks.wait_all()
+
+    async def cancel_answers(self) -> None:
+        """Cancels the running answer jobs and waits for them to end; their
+        acceptances expire."""
+        await self._tasks.cancel_all()
 
     def ask_question(
         self,
@@ -123,17 +142,17 @@ class AgentQuestions:
         usage: UsagePolicy,
         settings: QuestionSettings,
         dispatcher: EventDispatcher,
-        query_limit: int = DEFAULT_QUERY_LIMIT,
+        sessions: async_sessionmaker[AsyncSession],
     ) -> AskQuestion:
         conversations = ConversationRepository()
-        return AskQuestion(
-            attempts=QuestionAttempts(
-                accounts=self._accounts,
-                conversations=conversations,
-                records=AnswerRecordRepository(),
-                usage=usage,
-                settings=settings,
-            ),
+        attempts = QuestionAttempts(
+            accounts=self._accounts,
+            conversations=conversations,
+            records=AnswerRecordRepository(),
+            usage=usage,
+            settings=settings,
+        )
+        make = MakeAnswer(
             requests=AnswerRequests(
                 conversations=conversations,
                 accounts=self._accounts,
@@ -146,11 +165,22 @@ class AgentQuestions:
                     lapses=self._lapses,
                     stats=self._stats,
                     clock=self._clock,
-                    query_limit=query_limit,
+                    query_limit=settings.query_limit,
                 ),
                 model=model,
                 settings=settings,
             ),
+        )
+        return AskQuestion(
+            attempts=attempts,
+            job=AnswerJob(
+                sessions=sessions,
+                make=make,
+                finish=FinishAnswer(
+                    attempts=attempts, dispatcher=dispatcher, clock=self._clock
+                ),
+            ),
+            tasks=self._tasks,
             dispatcher=dispatcher,
             clock=self._clock,
         )
@@ -162,7 +192,7 @@ class AgentQuestions:
         usage: UsagePolicy,
         settings: QuestionSettings,
         dispatcher: EventDispatcher,
-        query_limit: int = DEFAULT_QUERY_LIMIT,
+        sessions: async_sessionmaker[AsyncSession],
     ) -> APIRouter:
         """The question and conversation routes."""
         conversations = ConversationRepository()
@@ -172,7 +202,7 @@ class AgentQuestions:
                 usage=usage,
                 settings=settings,
                 dispatcher=dispatcher,
-                query_limit=query_limit,
+                sessions=sessions,
             ),
             list_conversations=ListConversations(
                 accounts=self._accounts, conversations=ConversationListQuery()

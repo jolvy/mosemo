@@ -8,7 +8,7 @@ from fastapi import FastAPI
 
 from mosemo.entrypoints.api.activity_batches import compose_messaging_app
 from mosemo.entrypoints.api.config import get_api_config
-from mosemo.entrypoints.api.contexts import IDENTITY
+from mosemo.entrypoints.api.contexts import AGENT, IDENTITY
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.middleware import RedactSensitiveQueryStringMiddleware
 from mosemo.entrypoints.api.openapi import public_openapi
@@ -61,6 +61,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[AppState]:
         async with httpx2.AsyncClient(timeout=timeout) as client:
             yield {"http_client": client}
     finally:
+        # Unfinished answers are dropped; their acceptances expire.
+        await AGENT.cancel_answers()
         await get_engine().dispose()
 
 

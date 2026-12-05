@@ -13,16 +13,11 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import Table, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from mosemo.agent.application.activity_lookup import ActivityLookups
-from mosemo.agent.application.questions import (
-    AnswerRequests,
-    AnswerWriter,
-    AskQuestion,
-    QuestionAttempts,
-)
+from mosemo.agent.application.questions import AskQuestion, QuestionAttempts
 from mosemo.agent.application.usage import AlwaysAllowUsagePolicy, UsagePolicy
+from mosemo.agent.bootstrap import AgentQuestions
 from mosemo.agent.domain.activity_queries import (
     LapseContextArguments,
     LapsePatternArguments,
@@ -106,43 +101,40 @@ class CountingPolicy(UsagePolicy):
         self.usages.append(usage)
 
 
+class OpenedSessions(async_sessionmaker[AsyncSession]):
+    """A session factory that keeps every session it opened."""
+
+    def __init__(self, engine: AsyncEngine) -> None:
+        super().__init__(engine, expire_on_commit=False)
+        self.opened: list[AsyncSession] = []
+
+    def __call__(self, **local_kw: Any) -> AsyncSession:
+        session = super().__call__(**local_kw)
+        self.opened.append(session)
+        return session
+
+
 def ask_question(
     world: BatchWorld,
     model: FakeAnswerModel,
     *,
     settings: QuestionSettings = SETTINGS,
     usage: UsagePolicy | None = None,
-    query_limit: int = 12,
+    sessions: async_sessionmaker[AsyncSession] | None = None,
 ) -> AskQuestion:
-    conversations = ConversationRepository()
-    accounts = create_account_directory()
-    return AskQuestion(
-        attempts=QuestionAttempts(
-            accounts=accounts,
-            conversations=conversations,
-            records=AnswerRecordRepository(),
-            usage=usage or AlwaysAllowUsagePolicy(),
-            settings=settings,
-        ),
-        requests=AnswerRequests(
-            conversations=conversations,
-            accounts=accounts,
-            labels=create_label_catalog(),
-            clock=world.clock,
-        ),
-        writer=AnswerWriter(
-            lookups=ActivityLookups(
-                accounts=accounts,
-                lapses=world.analytics.period_lapses,
-                stats=world.analytics.period_stats,
-                clock=world.clock,
-                query_limit=query_limit,
-            ),
-            model=model,
-            settings=settings,
-        ),
-        dispatcher=world.dispatcher,
+    questions = AgentQuestions(
+        accounts=create_account_directory(),
+        labels=create_label_catalog(),
+        lapses=world.analytics.period_lapses,
+        stats=world.analytics.period_stats,
         clock=world.clock,
+    )
+    return questions.ask_question(
+        model=model,
+        usage=usage or AlwaysAllowUsagePolicy(),
+        settings=settings,
+        dispatcher=world.dispatcher,
+        sessions=sessions or world.factory,
     )
 
 
@@ -457,7 +449,12 @@ async def test_a_failed_answer_leaves_no_question(
         new_question(seed),
     )
     failing = ask_question(
-        world, FakeAnswerModel(script), settings=settings, usage=policy, query_limit=2
+        world,
+        FakeAnswerModel(script),
+        settings=QuestionSettings(
+            answer_timeout=settings.answer_timeout, query_limit=2
+        ),
+        usage=policy,
     )
 
     assert await unavailable(world, failing, new_question(seed)) is outcome
@@ -585,27 +582,76 @@ async def test_the_record_and_logs_hold_no_text(
 
 
 async def test_the_model_runs_outside_any_transaction(world: BatchWorld) -> None:
-    """AC-9026, TC-4."""
+    """AC-9026, TC-4, TC-17: on the answer job's lookup session."""
     seed = await seed_lapses(world, lapses=5)
+    sessions = OpenedSessions(world.engine)
     in_transaction: list[bool] = []
-    async with world.factory() as session:
 
-        async def observe(call: AnswerCall) -> str:
-            in_transaction.append(session.in_transaction())
-            await call.lapse_pattern(LapsePatternArguments(period=WEEK))
-            in_transaction.append(session.in_transaction())
-            await call.target_transitions(TargetTransitionsArguments(period=WEEK))
-            in_transaction.append(session.in_transaction())
-            return "확인했습니다."
+    async def observe(call: AnswerCall) -> str:
+        [lookup_session] = sessions.opened
+        in_transaction.append(lookup_session.in_transaction())
+        await call.lapse_pattern(LapsePatternArguments(period=WEEK))
+        in_transaction.append(lookup_session.in_transaction())
+        await call.target_transitions(TargetTransitionsArguments(period=WEEK))
+        in_transaction.append(lookup_session.in_transaction())
+        return "확인했습니다."
 
-        answered = await ask_question(world, FakeAnswerModel(observe)).execute(
-            session, new_question(seed)
-        )
+    answered = await ask(
+        world,
+        ask_question(world, FakeAnswerModel(observe), sessions=sessions),
+        new_question(seed),
+    )
     assert in_transaction == [False, False, False]
     assert [item["kind"] for item in answered.answer().evidence] == [
         "lapsePattern",
         "targetTransitions",
     ]
+    assert len(sessions.opened) == 2
+
+
+async def test_the_answer_job_goes_on_when_the_waiting_request_is_cancelled(
+    world: BatchWorld,
+) -> None:
+    """AC-9120, ADR 0019: cancelling the request does not cancel its job."""
+    seed = await world.account()
+    questions = AgentQuestions(
+        accounts=create_account_directory(),
+        labels=create_label_catalog(),
+        lapses=world.analytics.period_lapses,
+        stats=world.analytics.period_stats,
+        clock=world.clock,
+    )
+    waiting, release = asyncio.Event(), asyncio.Event()
+
+    async def slow(call: AnswerCall) -> str:
+        waiting.set()
+        await release.wait()
+        return ANSWER_TEXT
+
+    model = FakeAnswerModel(slow)
+    use_case = questions.ask_question(
+        model=model,
+        usage=AlwaysAllowUsagePolicy(),
+        settings=SETTINGS,
+        dispatcher=world.dispatcher,
+        sessions=world.factory,
+    )
+    question = new_question(seed)
+    request = asyncio.create_task(ask(world, use_case, question))
+    await asyncio.wait_for(waiting.wait(), timeout=20)
+
+    request.cancel()
+    await asyncio.wait((request,))
+    release.set()
+    await questions.wait_for_answers()
+
+    assert request.cancelled()
+    [stored] = await rows(world, agent_questions, seed.account_id)
+    assert stored["status"] == "answered"
+    assert stored["answer_text"] == ANSWER_TEXT
+    again = await ask(world, use_case, question)
+    assert again.answer().text == ANSWER_TEXT
+    assert len(model.requests) == 1
 
 
 class Gates:

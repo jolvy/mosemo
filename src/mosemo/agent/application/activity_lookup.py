@@ -1,5 +1,5 @@
 """활동 조회: the four activity queries the model calls while answering one
-question, bound to the asking account and the request's DB session.
+question, bound to the asking account and the answer job's lookup session.
 
 Each query counts against the question's limit (rejected ones too), opens one
 `consistent_snapshot`, reads an analytics period aggregate and closes it, and
