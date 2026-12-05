@@ -25,6 +25,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.models.test import TestModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
@@ -409,3 +410,53 @@ async def test_other_providers_send_no_anthropic_keys(build: Any) -> None:
         keys = _keys(body)
         assert keys
         assert not [key for key in keys if key.startswith("anthropic")]
+
+
+class AnthropicTransport:
+    """Records each request body and answers with a Messages API success: no
+    network."""
+
+    def __init__(self) -> None:
+        self.bodies: list[Any] = []
+
+    def client(self) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(transport=httpx2.MockTransport(self.handle))
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        self.bodies.append(json.loads(request.content))
+        return httpx2.Response(
+            200,
+            json={
+                "id": "msg_test",
+                "type": "message",
+                "role": "assistant",
+                "model": "claude-haiku-5-5",
+                "content": [{"type": "text", "text": "어제는 코딩을 했습니다."}],
+                "stop_reason": "end_turn",
+                "stop_sequence": None,
+                "usage": {
+                    "input_tokens": 120,
+                    "output_tokens": 15,
+                    "cache_read_input_tokens": 100,
+                },
+            },
+        )
+
+
+@pytest.mark.asyncio
+async def test_an_anthropic_model_returns_a_draft() -> None:
+    """Issue #486: the Anthropic message mapping runs with the locked SDK."""
+    transport = AnthropicTransport()
+    provider = AnthropicProvider(api_key="sk-ant-test", http_client=transport.client())
+    model = PydanticAIAnswerModel(
+        AnthropicModel("claude-haiku-5-5", provider=provider), effort="low"
+    )
+
+    draft = await Queries().answer(model)
+
+    assert draft.text == "어제는 코딩을 했습니다."
+    assert draft.cache_read_tokens == 100
+    [body] = transport.bodies
+    assert body["max_tokens"] == 8_000
+    assert body["output_config"]["effort"] == "low"
+    assert [block for block in body["system"] if "cache_control" in block]
