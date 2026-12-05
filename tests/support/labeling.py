@@ -1,6 +1,8 @@
 """Labeling test helpers: the old proposal processor and scanner calls over the
-proposal use cases, each call in a fresh session as the removed classes did."""
+proposal use cases, each call in a fresh session as the removed classes did,
+and activity embedder doubles."""
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -16,12 +18,24 @@ from mosemo.labeling.application.proposals import (
     SweepLabelProposals,
 )
 from mosemo.labeling.bootstrap import Labeling
+from mosemo.labeling.domain.embeddings import ActivityEmbeddingError
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
 from mosemo.labels.public import LabelCatalog
 from mosemo.observation.public import ObservationTimeline
 from mosemo.shared.application.clock import Clock
 from mosemo.shared.application.events import EventDispatcher
+
+
+class FailingEmbedder:
+    """The default activity embedder double: every call fails."""
+
+    def __init__(self) -> None:
+        self.calls: list[list[str]] = []
+
+    async def embed(self, activities: Sequence[str]) -> list[list[float]]:
+        self.calls.append(list(activities))
+        raise ActivityEmbeddingError("Gemini could not be reached")
 
 
 class ProposalProcessor:
@@ -45,7 +59,7 @@ class ProposalProcessor:
                 dispatcher=EventDispatcher(),
                 clock=clock,
             )
-            .label_proposals(suggester)
+            .label_proposals(suggester, FailingEmbedder())
             .propose_label
         )
 

@@ -97,6 +97,8 @@ def _state(request: SuggestionInput, *, unclassified: str) -> dict[str, object]:
         )
         if request.related_examples:
             state["related_confirmed_examples"] = examples(request.related_examples)
+    elif request.similar_examples:
+        state["similar_confirmed_examples"] = examples(request.similar_examples)
     state["recent_confirmed_examples"] = examples(request.recent_examples)
     if request.preceding_activities:
         state["preceding_activities"] = _preceding(request.preceding_activities)

@@ -1,4 +1,4 @@
-"""Choosing the related (R7) and recent (R9) examples from valid confirmations,
+"""Choosing the related (R7), similar (R8) and recent (R9) examples from valid confirmations,
 and the repeated selection copied without the suggester (R6)."""
 
 from datetime import UTC, datetime, timedelta
@@ -179,6 +179,39 @@ def test_an_unseen_app_or_site_has_only_recent_examples() -> None:
     assert choice.same_activity_label_counts == ()
     assert choice.same_app_or_site_label_counts == ()
     assert choice.recent == (recent[0], recent[1])
+
+
+def test_an_unseen_app_or_site_takes_six_similar_ones_and_recent_ones_without_them() -> (
+    None
+):
+    similar = [confirmation(minute, WORK, f"s{minute}") for minute in range(8)]
+    recent = [similar[0], confirmation(20, STUDY, "x"), confirmation(19, None, "y")]
+
+    choice = choose_examples(
+        activity=TARGET,
+        same_activity=[],
+        same_app_or_site=[],
+        recent=recent,
+        similar=similar,
+    )
+
+    assert choice.similar == tuple(similar[:6])
+    assert choice.recent == (recent[1], recent[2])
+
+
+def test_a_seen_app_or_site_takes_no_similar_examples() -> None:
+    seen = [confirmation(9, WORK, "seen")]
+
+    choice = choose_examples(
+        activity=TARGET,
+        same_activity=[],
+        same_app_or_site=seen,
+        recent=[],
+        similar=[confirmation(8, STUDY, "similar")],
+    )
+
+    assert choice.similar == ()
+    assert choice.related == (seen[0],)
 
 
 def test_no_or_two_confirmations_are_not_copied() -> None:

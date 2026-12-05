@@ -137,7 +137,9 @@ class Labeling:
             dispatcher=self._dispatcher,
         )
 
-    def label_proposals(self, suggester: LabelSuggester) -> LabelProposals:
+    def label_proposals(
+        self, suggester: LabelSuggester, embedder: ActivityEmbedder
+    ) -> LabelProposals:
         """The batch proposal use cases over the same collaborators."""
         confirmations = ConfirmationRepository()
         proposals = ProposalRepository()
@@ -154,6 +156,8 @@ class Labeling:
                 examples=ConfirmedExampleSelector(
                     confirmations=confirmations, timeline=self._timeline
                 ),
+                embeddings=ActivityEmbeddingStore(),
+                embedder=embedder,
             ),
             suggester=suggester,
             dispatcher=self._dispatcher,
@@ -211,7 +215,7 @@ def create_label_proposal_job(
     each after filling missing activity embeddings."""
     # Constructed up front so a malformed key fails before the first run.
     embedder = GeminiActivityEmbedder(google_api_key)
-    proposals = labeling.label_proposals(JevLabelSuggester(typesafe_api_key))
+    proposals = labeling.label_proposals(JevLabelSuggester(typesafe_api_key), embedder)
     run = label_proposal_run(
         session_factory,
         fill=labeling.fill_activity_embeddings(embedder).execute,

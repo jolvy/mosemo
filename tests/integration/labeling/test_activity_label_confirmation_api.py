@@ -36,6 +36,7 @@ from mosemo.labeling.domain.proposals import (
 from mosemo.labeling.domain.suggestions import (
     LabelCandidate,
     RepeatedSelection,
+    SimilarSearch,
     SuggestionInput,
     SuggestionResult,
 )
@@ -63,7 +64,11 @@ from tests.support.identity import (
     delete_accounts,
     token_service,
 )
-from tests.support.labeling import ProposalProcessor, ProposalScanner
+from tests.support.labeling import (
+    FailingEmbedder,
+    ProposalProcessor,
+    ProposalScanner,
+)
 
 ARCHIVED_AT = datetime(2026, 9, 14, 2, tzinfo=UTC)
 
@@ -2674,12 +2679,18 @@ async def test_confirmation_and_activity_collection_continue_during_example_look
             *,
             claim: ProposalClaim,
             labels: tuple[LabelCandidate, ...],
+            search: SimilarSearch | None,
             now: datetime,
         ) -> SuggestionInput | RepeatedSelection:
             lookup_started.set()
             await release_lookup.wait()
             return await original_select(
-                selector, db_session, claim=claim, labels=labels, now=now
+                selector,
+                db_session,
+                claim=claim,
+                labels=labels,
+                search=search,
+                now=now,
             )
 
         monkeypatch.setattr(ConfirmedExampleSelector, "select", pause_example_lookup)
@@ -4152,7 +4163,7 @@ def label_proposals(suggester: LabelSuggester, clock: Clock) -> LabelProposals:
         timeline=create_observation_timeline(),
         dispatcher=EventDispatcher(),
         clock=clock,
-    ).label_proposals(suggester)
+    ).label_proposals(suggester, FailingEmbedder())
 
 
 @pytest.mark.asyncio

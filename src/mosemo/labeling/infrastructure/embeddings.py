@@ -5,7 +5,7 @@ from uuid import UUID, uuid7
 
 import httpx2
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, Float, delete, func, literal, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,11 @@ GEMINI_EMBEDDING_URL = (
 )
 EMBEDDING_DIMENSIONS = 768
 EMBEDDING_TIMEOUT_SECONDS = 10
+# R8: the latest confirmations read as candidates, the most similar read and
+# the constant added to each rank in the score.
+SIMILAR_CANDIDATE_LIMIT = 2000
+SIMILAR_LIMIT = 20
+RANK_CONSTANT = 60
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -144,6 +149,95 @@ class ActivityEmbeddingStore:
             .returning(embeddings.c.id)
         )
         return len(deleted.all())
+
+
+class SimilarConfirmationQuery:
+    """The confirmations most similar to an activity context (R8)."""
+
+    async def list_first_event_ids(
+        self,
+        db_session: AsyncSession,
+        account_id: UUID,
+        *,
+        exclude_first_event_id: UUID,
+        activity: str,
+        embedding: Sequence[float] | None,
+    ) -> list[UUID]:
+        """The first event IDs of the `SIMILAR_LIMIT` most similar candidates,
+        most similar first.
+
+        Candidates are the latest confirmation of each activity context within
+        the account's latest `SIMILAR_CANDIDATE_LIMIT` confirmations, leaving
+        out `exclude_first_event_id`. Each gets `1/(RANK_CONSTANT + rank)` for
+        its character overlap rank and, with an `embedding` and a stored
+        embedding of its own, for its cosine distance rank. Ties go to the
+        latest `updated_at`, then the larger confirmation ID.
+        """
+        confirmations = activity_label_confirmations
+        latest = (
+            select(
+                confirmations.c.id,
+                confirmations.c.first_event_id,
+                confirmations.c.activity,
+                confirmations.c.updated_at,
+            )
+            .where(
+                confirmations.c.account_id == account_id,
+                confirmations.c.first_event_id != exclude_first_event_id,
+            )
+            .order_by(confirmations.c.updated_at.desc(), confirmations.c.id.desc())
+            .limit(SIMILAR_CANDIDATE_LIMIT)
+            .subquery()
+        )
+        candidates = (
+            select(latest)
+            .where(latest.c.activity.is_not(None))
+            .distinct(latest.c.activity)
+            .order_by(latest.c.activity, latest.c.updated_at.desc(), latest.c.id.desc())
+            .subquery()
+        )
+        newest = (candidates.c.updated_at.desc(), candidates.c.id.desc())
+        text_rank = func.row_number().over(
+            order_by=(
+                func.similarity(candidates.c.activity, activity).desc(),
+                *newest,
+            )
+        )
+        score = literal(1.0, Float) / (RANK_CONSTANT + text_rank)
+        ranked = select(
+            candidates.c.id,
+            candidates.c.first_event_id,
+            candidates.c.updated_at,
+            score.label("score"),
+        )
+        if embedding is not None:
+            embeddings = label_activity_embeddings
+            distance_rank = func.row_number().over(
+                order_by=(
+                    embeddings.c.embedding.cosine_distance(list(embedding)),
+                    *newest,
+                )
+            )
+            by_distance = (
+                select(candidates.c.id, distance_rank.label("rank"))
+                .join(embeddings, _same_activity(account_id, candidates.c.activity))
+                .subquery()
+            )
+            ranked = ranked.add_columns(
+                func.coalesce(
+                    literal(1.0, Float) / (RANK_CONSTANT + by_distance.c.rank), 0.0
+                ).label("distance_score")
+            ).outerjoin(by_distance, by_distance.c.id == candidates.c.id)
+        scored = ranked.subquery()
+        total = scored.c.score
+        if embedding is not None:
+            total = total + scored.c.distance_score
+        rows = await db_session.scalars(
+            select(scored.c.first_event_id)
+            .order_by(total.desc(), scored.c.updated_at.desc(), scored.c.id.desc())
+            .limit(SIMILAR_LIMIT)
+        )
+        return list(rows.all())
 
 
 class _Values(BaseModel):

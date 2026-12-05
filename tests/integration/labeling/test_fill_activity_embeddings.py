@@ -42,6 +42,7 @@ from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.domain.timezones import Timezone
 from tests.support.clock import FakeClock
 from tests.support.identity import delete_accounts
+from tests.support.labeling import FailingEmbedder
 from tests.support.purge import add_records, new_account, new_device
 
 FUTURE = datetime(2999, 1, 1, tzinfo=UTC)
@@ -329,7 +330,7 @@ async def test_a_failed_fill_stores_nothing_and_the_sweep_still_proposes(
         session_factory,
         fill=fill(embedder).execute,
         sweep=labeling.label_proposals(
-            Suggester(labels[0].id)
+            Suggester(labels[0].id), FailingEmbedder()
         ).sweep_label_proposals.execute,
     )
 
