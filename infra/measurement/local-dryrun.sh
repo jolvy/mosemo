@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 측정 A 절차 로컬 드라이런(5단계 local-all 방식). 랩 대신 Mac 일회용 컨테이너로 같은 순서를 끝까지 돈다.
-#   랩 흉내: m7a-rds(PostgreSQL 18.3, pg_stat_statements 미리 올림) + 빈 스키마 마이그레이션(랩 migration Job 대역)
+#   랩 흉내: m7a-rds(PostgreSQL 18(pgvector 이미지), pg_stat_statements 미리 올림) + 빈 스키마 마이그레이션(랩 migration Job 대역)
 #            m7a-kafka(cp-kafka 7.8.0, 토픽 파티션 8) + 로컬 API(uvicorn)·consumer 1개(이 저장소 코드, batch 프로세스 없음)
 #   측정 쪽: run-load-measurement.sh LOCAL=1 check → prep(a0 관문·a1 복원·a2 재배치·VACUUM) → consumer 시작 → mixed(짧게)
 #            → final → post-dump → fetch → fetch-dump
@@ -93,9 +93,9 @@ EOF
 chmod 600 "$ENV_FILE"
 set -a; source "$ENV_FILE"; set +a
 
-log "랩 대역: $RDS_PG(PostgreSQL 18.3, pg_stat_statements·track_io_timing), $KAFKA(파티션 8)"
+log "랩 대역: $RDS_PG(PostgreSQL 18(pgvector 이미지), pg_stat_statements·track_io_timing), $KAFKA(파티션 8)"
 POSTGRES_PASSWORD="$DB_PASSWORD" up "$RDS_PG" -e POSTGRES_DB=mosemo -e POSTGRES_USER=mosemo -e POSTGRES_PASSWORD \
-  -p 127.0.0.1:$RDS_PORT:5432 --memory=2g --cpus=2 --shm-size=256m postgres:18.3@sha256:7e32e9833a6fb1c92c32552794cb6ed569d51b445a54907d35fc112ef39684db \
+  -p 127.0.0.1:$RDS_PORT:5432 --memory=2g --cpus=2 --shm-size=256m pgvector/pgvector:pg18 \
   -c shared_buffers=512MB -c max_connections=200 -c shared_preload_libraries=pg_stat_statements -c track_io_timing=on
 up "$KAFKA" --hostname "$KAFKA" -p 127.0.0.1:$KAFKA_PORT:9092 \
   -e CLUSTER_ID=MkU3OEVBNTcwNTJENDM2Qk -e KAFKA_NODE_ID=1 -e KAFKA_PROCESS_ROLES=broker,controller \

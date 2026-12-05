@@ -19,6 +19,7 @@ from mosemo.labeling.domain.proposals import ActivityLabelProposalStatus
 from mosemo.labeling.infrastructure.tables import (
     activity_label_confirmations,
     activity_label_proposals,
+    label_activity_embeddings,
     label_suggestion_thresholds,
 )
 from mosemo.labels.infrastructure.tables import labels
@@ -42,6 +43,7 @@ TABLE_OF_STEP = {
     PurgeStep.LABEL_CONFIRMATIONS: "activity_label_confirmations",
     PurgeStep.LABEL_PROPOSALS: "activity_label_proposals",
     PurgeStep.LABEL_SUGGESTION_THRESHOLDS: "label_suggestion_thresholds",
+    PurgeStep.LABEL_ACTIVITY_EMBEDDINGS: "label_activity_embeddings",
     PurgeStep.ACTIVITY_RECORDS: "activity_records",
     PurgeStep.FOCUS_SESSIONS: "focus_sessions",
     PurgeStep.BATCH_RECEIPTS: "activity_batch_receipts",
@@ -145,6 +147,15 @@ async def _seed_labeling(
     await session.execute(
         insert(label_suggestion_thresholds).values(
             account_id=account_id, value=0.7, evaluated_at=START
+        )
+    )
+    await session.execute(
+        insert(label_activity_embeddings).values(
+            id=uuid4(),
+            account_id=account_id,
+            activity="코드 작성",
+            embedding=[0.0] * 768,
+            model="test",
         )
     )
 

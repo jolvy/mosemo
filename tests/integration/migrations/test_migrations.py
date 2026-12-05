@@ -31,6 +31,7 @@ AGENT_REVISION = "a9b0c1d2e3f4"
 CONFIDENCE_REVISION = "b0c1d2e3f4a5"
 CONFIRMATION_ACTIVITY_REVISION = "c1d2e3f4a5b6"
 THRESHOLD_REVISION = "d2e3f4a5b6c7"
+EMBEDDING_REVISION = "e3f4a5b6c7d8"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -261,7 +262,7 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [THRESHOLD_REVISION]
+    assert ScriptDirectory.from_config(config).get_heads() == [EMBEDDING_REVISION]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -1639,3 +1640,110 @@ def test_threshold_migration_marks_labeled_ready_proposals_strong_and_drops_back
             ),
         ),
     ]
+
+
+async def embedding_schema(database_url: str) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            extensions = (
+                await connection.execute(
+                    text(
+                        "SELECT extname FROM pg_extension "
+                        "WHERE extname IN ('vector', 'pg_trgm') ORDER BY extname"
+                    )
+                )
+            ).scalars()
+            columns = (
+                await connection.execute(
+                    text(
+                        "SELECT column_name, format_type(atttypid, atttypmod), "
+                        "attnotnull FROM information_schema.columns "
+                        "JOIN pg_attribute ON attrelid = "
+                        "'public.label_activity_embeddings'::regclass "
+                        "AND attname = column_name "
+                        "WHERE table_name = 'label_activity_embeddings' "
+                        "ORDER BY ordinal_position"
+                    )
+                )
+                if await connection.scalar(
+                    text("SELECT to_regclass('public.label_activity_embeddings')")
+                )
+                else None
+            )
+            indexes = (
+                await connection.execute(
+                    text(
+                        "SELECT indexdef FROM pg_indexes "
+                        "WHERE tablename = 'label_activity_embeddings' "
+                        "ORDER BY indexname"
+                    )
+                )
+            ).scalars()
+            constraints = (
+                await connection.execute(
+                    text(
+                        "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint "
+                        "WHERE conrelid = to_regclass('public.label_activity_embeddings')"
+                        " AND contype = 'f'"
+                    )
+                )
+            ).all()
+            return {
+                "extensions": list(extensions),
+                "columns": [] if columns is None else [tuple(row) for row in columns],
+                "indexes": list(indexes),
+                "foreign_keys": [tuple(row) for row in constraints],
+            }
+    finally:
+        await engine.dispose()
+
+
+def test_embedding_migration_adds_extensions_and_table_and_drops_only_the_table(
+    integration_database_url: str,
+) -> None:
+    """AC-4: the extensions stay after the downgrade drops the table."""
+    config = alembic_config(integration_database_url)
+    try:
+        command.downgrade(config, THRESHOLD_REVISION)
+        downgraded = asyncio.run(embedding_schema(integration_database_url))
+        command.upgrade(config, EMBEDDING_REVISION)
+        upgraded = asyncio.run(embedding_schema(integration_database_url))
+    finally:
+        command.upgrade(config, "head")
+
+    assert downgraded == {
+        "extensions": ["pg_trgm", "vector"],
+        "columns": [],
+        "indexes": [],
+        "foreign_keys": [],
+    }
+    assert upgraded == {
+        "extensions": ["pg_trgm", "vector"],
+        "columns": [
+            ("id", "uuid", True),
+            ("account_id", "uuid", True),
+            ("activity", "text", True),
+            ("embedding", "vector(768)", True),
+            ("model", "character varying(64)", True),
+            ("created_at", "timestamp with time zone", True),
+        ],
+        "indexes": [
+            (
+                "CREATE UNIQUE INDEX "
+                "label_activity_embeddings_account_id_activity_md5_key "
+                "ON public.label_activity_embeddings "
+                "USING btree (account_id, md5(activity))"
+            ),
+            (
+                "CREATE UNIQUE INDEX label_activity_embeddings_pkey "
+                "ON public.label_activity_embeddings USING btree (id)"
+            ),
+        ],
+        "foreign_keys": [
+            (
+                "label_activity_embeddings_account_id_fkey",
+                "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE",
+            )
+        ],
+    }

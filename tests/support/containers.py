@@ -30,7 +30,7 @@ def kafka_broker() -> Iterator[KafkaContainer]:
 @contextmanager
 def migrated_database() -> Iterator[str]:
     """The asyncpg URL of a PostgreSQL migrated to the Alembic head."""
-    with PostgresContainer("postgres:18", driver="asyncpg") as postgres:
+    with PostgresContainer("pgvector/pgvector:pg18", driver="asyncpg") as postgres:
         database_url = postgres.get_connection_url()
 
         config = Config("alembic.ini")

@@ -24,6 +24,7 @@ from mosemo.labeling.application.purge import LabelingPurger
 from mosemo.labeling.application.states import GetSegmentLabelState
 from mosemo.labeling.application.timeline import GetLabelTimeline
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
+from mosemo.labeling.infrastructure.embeddings import ActivityEmbeddingStore
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
 from mosemo.labeling.infrastructure.suggestions import JevLabelSuggester
 from mosemo.labeling.infrastructure.tables import map_tables
@@ -60,6 +61,7 @@ def create_labeling_purger() -> LabelingPurger:
         confirmations=ConfirmationRepository(),
         proposals=ProposalRepository(),
         thresholds=ThresholdRepository(),
+        embeddings=ActivityEmbeddingStore(),
     )
 
 

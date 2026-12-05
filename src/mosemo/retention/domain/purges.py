@@ -16,6 +16,7 @@ class PurgeStep(StrEnum):
     LABEL_CONFIRMATIONS = "label_confirmations"
     LABEL_PROPOSALS = "label_proposals"
     LABEL_SUGGESTION_THRESHOLDS = "label_suggestion_thresholds"
+    LABEL_ACTIVITY_EMBEDDINGS = "label_activity_embeddings"
     ACTIVITY_RECORDS = "activity_records"
     FOCUS_SESSIONS = "focus_sessions"
     BATCH_RECEIPTS = "batch_receipts"
