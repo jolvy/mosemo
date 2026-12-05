@@ -5,7 +5,7 @@ description: infra/measurement의 랩(EKS) 부하 측정 도구를 정리한다.
 tags: [operations, load-testing, k6, measurement, eks, analytics]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T16:02:49.059Z
+    at: 2026-12-05T00:26:27.347Z
 sources:
   - id: openwiki-source-396b24e718ed8ac9a1634261
     resource: repo://infra/measurement/HISTORY.md
@@ -23,7 +23,7 @@ sources:
     resource: repo://scripts/seed_load.py
   - id: openwiki-source-5b30546c1b94a01cd738da1f
     resource: repo://tests/unit/tools/test_measurement_b.py
-generated: { by: "claude-code", at: "2026-12-04T16:02:49.059Z" }
+generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
 ---
 
 # 부하 측정 도구
@@ -89,7 +89,7 @@ MEASUREMENT=b infra/measurement/local-dryrun.sh
 MEASUREMENT=delete-scale USERS=20 DAYS=3 MEASURE_DATE=<날짜> MIXED_SEC=60 infra/measurement/local-dryrun.sh
 ```
 
-드라이런이 만드는 임시 환경 파일에는 `LABEL_MODEL=openai:fake-model`과 함께 `AGENT_MODEL=openai:fake-model`이 들어 있다. API가 필수 agent 설정 없이 뜨지 못하기 때문이며 실제 모델은 부르지 않는다.
+드라이런이 만드는 임시 환경 파일에는 `TYPESAFE_API_KEY=fake`와 `AGENT_MODEL=openai:fake-model`이 들어 있다. batch가 `TYPESAFE_API_KEY` 없이, API가 필수 agent 설정 없이 뜨지 못하기 때문이며 실제 모델은 부르지 않는다.
 
 `k6_inputs_and_reports.py`의 `report-mixed`·`backlog-watch`는 실제 k6 결과가 있어야 돌아 옮긴 뒤 원본과 비교하지 않았으므로, 다음 랩 측정 전에 드라이런으로 먼저 확인한다.
 

@@ -5,7 +5,7 @@ description: 운영 복제 AWS 환경(Terraform root 3개, EKS·RDS·ALB, Kubern
 tags: [operations, aws, eks, terraform, kubernetes, deployment, measurement]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-05T00:26:27.347Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
@@ -23,7 +23,7 @@ sources:
     resource: repo://infra/terraform/infrastructure/variables.tf
   - id: openwiki-source-a399ef57993632bd3c3ad8b3
     resource: repo://infra/terraform/README.md
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
 ---
 
 # AWS EKS 랩과 측정 세션
@@ -51,7 +51,7 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 | --- | --- | --- |
 | API | `deployment.yaml` | uvicorn `mosemo.entrypoints.api.main:app`, port 8000. probe는 `/openapi.json` |
 | 활동 consumer | `consumer-deployment.yaml` | `python -m mosemo.entrypoints.consumer`. HTTP Service·probe 없음. 영구 실패·분류에 없는 예외 배치는 로그 후 ACK하고 건너뛴다(Pod 신호 없음, `"outcome":"skipped"` 로그로만 확인). 일시 실패는 5회 재시도 뒤 ACK 없이 종료해 Kubernetes가 재시작한다. 다만 마지막 예외가 SQLSTATE 22·23인 DB 오류이면 ERROR 로그(`error_code`가 다섯 글자 SQLSTATE) 후 ACK하고 건너뛴다. 업무 규칙 거절을 뺀 건너뛴 배치는 원문을 별도 토픽 `BATCH_SKIPPED_TOPIC`(`activities.registration-requested.skipped`, 파티션 1, 보관 30일)에 먼저 넣고, 발행이 실패하면 ACK 없이 종료한다. 원인을 고쳐 배포한 뒤에는 `kubectl -n mosemo exec deploy/mosemo-consumer -- python -m mosemo.entrypoints.consumer replay-skipped`로 그 배치를 전부 원래 토픽에 다시 넣고 넣은 것을 별도 토픽에서 지운다(성공은 `"operation":"skipped_batch_replay"` 줄의 `replayed`와 `unread`이며 `unread`가 0보다 크면 WARNING으로 그만큼이 다시 넣기 전에 별도 토픽에서 사라졌다는 뜻이고, 실패는 `"outcome":"failed"` ERROR 줄과 0이 아닌 종료 코드이며 `error_code`가 원인 예외의 클래스 이름(`TimeoutError`·`DeliveryUnavailableError`는 Kafka 연결·지연 문제)이고 같은 명령을 다시 실행한다. consumer 컨테이너의 메모리 한도를 함께 쓴다). 이 토픽은 kafka-init Job이 만들며 `deploy.sh`는 이 Job을 실행하지 않으므로 기존 클러스터에는 Job을 다시 실행해야 한다. 종료 유예 45초 > drain 30초. 배포 뒤 `kubectl -n mosemo logs deploy/mosemo-consumer`에서 `skipped`·`failed` 줄을 확인하며, 로그는 Pod 교체 시 사라진다([ADR 0006](../../docs/adr/0006-deliver-activity-batches-through-kafka.md) 「처리 실패 정책」) |
-| 배치 job | `batch-deployment.yaml` | `python -m mosemo.entrypoints.batch serve`. 라벨 제안 job과 analytics 일간 통계 job(`analytics-daily-stats`)을 주기 실행한다. replicas=1·maxSurge=0으로 중복 실행 방지 |
+| 배치 job | `batch-deployment.yaml` | `python -m mosemo.entrypoints.batch serve`. 라벨 제안 job과 analytics 일간 통계 job(`analytics-daily-stats`)을 주기 실행한다. replicas=1·maxSurge=0으로 중복 실행 방지. 라벨 제안은 Secret의 `TYPESAFE_API_KEY`로 TypeSafe Jev를 부르며 ConfigMap의 `LABEL_MODEL`은 없어졌다. 세션 `secrets.env`에도 이 키를 둔다 |
 | 마이그레이션 | `migration-job.yaml` | `alembic upgrade head` |
 | 랩 Kafka | `kafka.yaml` | StatefulSet 1개, KRaft, PLAINTEXT·replication 1(격리된 실습용) |
 | 토픽 초기화 | `kafka-init-job.yaml` | 목표 파티션까지 늘리고 줄이지 않음 |

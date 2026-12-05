@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T16:46:05.709Z
+    at: 2026-12-05T00:26:27.347Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -41,6 +41,12 @@ sources:
     resource: repo://src/mosemo/identity/presentation/auth/router.py
   - id: openwiki-source-f91fc7b22033044b5d80a841
     resource: repo://src/mosemo/identity/public.py
+  - id: openwiki-source-ecc61ca58fb11d2321ca08b6
+    resource: repo://src/mosemo/labeling/bootstrap.py
+  - id: openwiki-source-47ff97d975b628f889abef0b
+    resource: repo://src/mosemo/labeling/domain/proposals.py
+  - id: openwiki-source-1793e9c4bfadc5f430197adc
+    resource: repo://src/mosemo/labeling/domain/thresholds.py
   - id: openwiki-source-56a4fc793cd320cb0d3cbb20
     resource: repo://src/mosemo/labeling/public.py
   - id: openwiki-source-2691a9eb707c0808b4313343
@@ -51,7 +57,7 @@ sources:
     resource: repo://src/mosemo/retention/public.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
 ---
 
 # 현재 구조
@@ -67,7 +73,7 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 | `identity` | BC | 계정, 로그인·토큰, 계정에 등록된 앱 설치(Device) |
 | `labels` | BC | 계정의 라벨 목록, 가입 시 기본 라벨 |
 | `observation` | BC | 활동 레코드, 관찰 타임라인 투영과 조회, 집중 세션 |
-| `labeling` | BC | 라벨 확정·정정, AI 라벨 제안과 제안 job, 라벨 타임라인 |
+| `labeling` | BC | 라벨 확정·정정(확정 구간의 활동·장소 기록), AI 라벨 제안(TypeSafe Jev 제안기, 확률·강도·근거 저장)과 제안 job, 계정별 제안 임계값, 라벨 타임라인 |
 | `analytics` | BC | 활동 분석 조회(일간 통계·세션 분석), 다시 계산 표시, 일간 통계 저장과 배치 job |
 | `agent` | BC | 활동 에이전트의 대화·질문 처리, 사용량 정책, 답변 기록, 모델 호출, `/api/v1/agent` API. 동작은 [활동 에이전트](../domain/activity-agent.md) |
 | `retention` | BC | 삭제된 계정의 데이터 삭제 job과 삭제 기록(`presentation` 없음). 동작은 [계정 데이터 삭제](../domain/account-data-retention.md) |
@@ -76,6 +82,13 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 | `entrypoints` | 조립 루트 | 프로세스마다 하나: `api/`(FastAPI), `consumer/`(활동 배치 Consumer), `batch/`(배치 job) |
 
 프로세스·DB·Postgres 스키마는 하나다. BC 분리는 논리 분리(ADR 0011의 L1)이며, BC 사이 외래키와 한 트랜잭션 안의 BC 간 호출은 허용된다.
+
+## labeling의 제안 임계값
+
+- 계정마다 `SuggestionThreshold` aggregate 하나가 있다. 초기값은 0.70이고 0.50~0.99 범위에서 하루에 최대 한 단계 움직인다([thresholds.py](../../src/mosemo/labeling/domain/thresholds.py)).
+- 평가는 계정의 하루(현지 시각 04:00 시작)가 바뀐 뒤 새 확인이 있을 때만 한다. 확인된 강한 제안 최근 100건 중 20건 이상이어야 하며, 틀린 비율이 5%를 넘으면 0.03 올리고 3% 미만이면 0.01 내린다.
+- 제안의 강도는 임계값으로 정한다. 미분류 답은 강도가 없고, 확률이 없는 복사 제안은 강함이며, 그 밖에는 확률이 임계값 이상이면 강함·미만이면 약함이다. 제안에는 `confidence`·`threshold`·`strength`·`basis`(`copy`·`personal`·`general`)가 저장된다([proposals.py](../../src/mosemo/labeling/domain/proposals.py)).
+- 제안 job은 `TYPESAFE_API_KEY`로 `JevLabelSuggester`를 만들며([bootstrap.py](../../src/mosemo/labeling/bootstrap.py)), 예시는 `ConfirmedExampleSelector`가 고른다.
 
 ## BC 사이 의존 방향
 
@@ -96,7 +109,7 @@ graph LR
 
 - `agent`: `AgentPurger`(대화와 답변 기록 삭제, `create_agent_purger()`)
 - `analytics`: `AnalyticsPurger`. 일간 통계·다시 계산 표시를 `batch_size` 단위로 지우고 지운 행 수를 돌려준다. 호출자의 트랜잭션 안에서 동작하고, 0이 될 때까지 호출자가 반복한다.
-- `labeling`: `LabelingPurger`, `labels`: `LabelPurger`, `observation`: `ObservationPurger`
+- `labeling`: `LabelingPurger`(확정·제안에 더해 계정별 제안 임계값도 지운다), `labels`: `LabelPurger`, `observation`: `ObservationPurger`
 - `identity`: 계정 삭제 요청 API와 삭제 표시(`deleted_at`), `AccountDirectory`의 삭제된 계정 목록 조회(`DeletedAccount`)
 
 삭제 표시를 받은 계정은 retention이 지우기 전에도 이미 차단된다.

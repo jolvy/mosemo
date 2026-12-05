@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3a1fcc4be8f9597b4e4c1508f8d914279f72cd06a28617bc9ec60efd639e7a3a",
+  "pageVersion": "sha256:5bb92e87247f4baa54ba6bdbad413701f269867bb9dbe9592b10ea678de5addb",
   "claims": [
     {
       "id": "claim_2d34ecd86f17470eb1d762380fe5a7af",
@@ -61,8 +61,8 @@
           "version": "repo-lines-v1:sha256:a5f1bef359a63d4164f865acc7a1751727d8d428bbaf0ab782d091e899282f3a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzIxMjc4YjdhMjlkYjliZmY2ZjQ1MjIxZTFlMDY1ZWFkYzI0MjEyNzBkYzk4YWZkYTQ5OTBiMzlkOTVjZjM4YSJ9"
         },
         {
-          "resource": "repo://docs/ubiquitous-language.md#L132-L172",
-          "version": "repo-lines-v1:sha256:f7056d240028f619147343eb0a269eeaa03571983bd42c8711874ad56d2e4dc8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMzNkOGQ1MTdjYWQzZjBlYmRjZDMyNjBjMzU4YWQwMjEzODkzMWUyZDkyODFiOWVhNDVlYjc0NmFjN2VhMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxMGVjZTIxNjI0MmIzMTllM2E3ZDA3OWRlNGQwOWNiZmM2ZTFkMDQ5OGNiYzgxOWVlZjkxNDMwY2YwYzAzZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMTYyN2M4MjhjYzZlYzQ4YmRhMTk5MzBjY2M4NDNhMDE3NDI3NzhmMjc5N2I1ODdkNDdkNWY1MTRkMjA0YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://docs/ubiquitous-language.md#L132-L307",
+          "version": "repo-lines-v1:sha256:0156a4eca6f8023550715c4dcff25e75cc6b39c2fd2a5a2a9bdbc543ca7c78fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkYjMzZDhkNTE3Y2FkM2YwZWJkY2QzMjYwYzM1OGFkMDIxMzg5MzFlMmQ5MjgxYjllYTQ1ZWI3NDZhYzdlYTI5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzMDNlODkyY2VkMWEyZWZkMDdjYzEzOTc1MTJmNDliNDk2MDQ5MTJkNGYxZjE0ODNlY2RlM2MzZWU4ZmVmMWY1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxMTE2MjdjODI4Y2M2ZWM0OGJkYTE5OTMwY2NjODQzYTAxNzQyNzc4ZjI3OTdiNTg3ZDQ3ZDVmNTE0ZDIwNGJhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -71,7 +71,7 @@
       "statement": "용어집의 일간 통계는 계정 시간대 하루의 C1·C2·C7 결과와 그날 시작한 완료 세션의 합·보조 값이며, 다시 계산 표시가 남은 날짜는 저장 값 대신 조회 때 원천에서 계산한다.",
       "evidence": [
         {
-          "resource": "repo://docs/ubiquitous-language.md#L201-L213",
+          "resource": "repo://docs/ubiquitous-language.md#L214-L226",
           "version": "repo-lines-v1:sha256:52e56b17c74a703f574e4b7f29d2d8427099f213c7cca5a3c443d3ac5b397a7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwZGVmNTQyYTAzMGZkYzBkNzFjNGE4NTBmNzczYWYxNzRkOTExZGZhOTFiNTNiZmRiNGI0YjgwNWUwZDQ2MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NmViMWU2MzhhNzliNTZkOGMyOGEzMTU5ZmRmNmM0MmE2ZmFlY2E3MWMwZTkxZWM0NDhjMzc5ZGIyZTg1NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiM2IxZTNjZjhkOGQ0ZmRmZDM4YzRlNDllMzRhNDE4MmY2MjMxM2QyZDI3ZTA4NmNlNGIyNGFmNDYyZTE4ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzZjNjOTZkODFhNGViOWM0YTFmZmYzMjMxNjU3Y2RhZDQ4MmI0MmZjOWRiMjI3OGRkMDgwZjAxYzdhY2E2NTcifQ"
         }
       ]
@@ -81,7 +81,7 @@
       "statement": "사용 대상은 URL을 수집한 브라우저 구간은 사이트, URL이 없는 브라우저 구간은 브라우저 앱, 그 밖에는 앱이며 앱 미확인 구간과 불투명 활동에는 없다.",
       "evidence": [
         {
-          "resource": "repo://docs/ubiquitous-language.md#L190-L194",
+          "resource": "repo://docs/ubiquitous-language.md#L203-L207",
           "version": "repo-lines-v1:sha256:176ded2d6900d6ac71c286701ff35d05b522fc38ba394f65b3348694d482a1ef:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRmYzM3Mjg3ODc0ZDcwYjQzNDQzNGEyYWM3NDZlNjdiYjU0MWU4NzVmN2MzNzRmZWUwZmYwYjQzNWMwY2Y1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg5OGVjODExZTUwYWU2NDQwZWNiODNiMzMwYTlhNGMxMGIwN2Q5NzFmM2ZmMWFhNWYxNmU1NzI5NDE2ZGQ4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjFjNmE3ZTI3NWU3ZTA3ZmIzMTFiZjBmNDE0MDJmOTY4MTU5MDljYjlkNTIyMGY5ZTg1NWE2YmZhZTAyMTNlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTVjODQzNTM1NDQxYTJjYWRmYTAzZTVmZGIyYWZkZThiZDc5MjcxMGEyNWU0YjZlOWQzZDM0YTc4ZWE4NDcxNyJ9"
         }
       ]
@@ -132,13 +132,23 @@
       "evidence": [
         {
           "resource": "repo://docs/ubiquitous-language.md",
-          "version": "repo-file-v1:sha256:3bd3f214121ae3e9ed2e8a9d8a8fabe8508f65d3b6f7f6b3fb5de99ffeff5db5"
+          "version": "repo-file-v1:sha256:2f11e33df4e9f3f61154ae9f887984623ff3bb2864914b090e5c1cb4c5b46d43"
+        }
+      ]
+    },
+    {
+      "id": "claim_662a44a76dbc446195dab4eebd05b06e",
+      "statement": "용어집은 제안 강도(일반/약한, 제안 시점에 고정)와 계정별 제안 문턴(시간대 04:00 경계로 하루 최대 한 번 조정)을 정의하고, 반복 확정을 복사해 낸 제안을 일반 제안으로 본다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/ubiquitous-language.md#L132-L166",
+          "version": "repo-lines-v1:sha256:8de2623182f0e5522bf7f79eb6fa3def60118389fd16d0788b67d12ccfd41a9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMzNkOGQ1MTdjYWQzZjBlYmRjZDMyNjBjMzU4YWQwMjEzODkzMWUyZDkyODFiOWVhNDVlYjc0NmFjN2VhMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ZTViNGJhMzhiMmU2Mzk0ZTg2YzA0OWUyMGIxNGE4MDFlMzc0ZmQ2NjRiZjliNWE0MmU2ZmM1ODAwYjIyZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMTYyN2M4MjhjYzZlYzQ4YmRhMTk5MzBjY2M4NDNhMDE3NDI3NzhmMjc5N2I1ODdkNDdkNWY1MTRkMjA0YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmRiYzhiNWQ0ZGY0NTRiNTlhMDVmY2JiYTQ2ODIyNjkwNmVjNzczMmZjMTlmODVhODhjMDE3NjYxNjllNjMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T07:42:20.556Z"
+    "at": "2026-12-05T00:26:27.347Z"
   }
 }

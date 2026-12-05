@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f3c4fb75483f80471e21b94577762f9d5d07f803a4c9b963ba3755456d854318",
+  "pageVersion": "sha256:aa26962eb58cad6bd6fd7d5ee9e27f648297922a9f58eaf561c2d8ac4ad4fa54",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -247,10 +247,40 @@
           "version": "repo-lines-v1:sha256:b4a993d6583404b8596e975e575b6529d6e799a7de8b7d9cc4ce69361e77f859:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZDFiNzY4MDRhMWNiZjg2ZGI2Zjg5MzllOWZlNWJkZWYwMTBkYmE0NzM4YjE3M2M1N2JjYWQ2ZjRjNzUxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYWIwOTBiY2QxNjIwZmE2MmVhZWUxNTdhNzRmY2E2MzVhYTI5ZTEyY2JmZmQ2MThiNTc5MmQ4N2JjMDNhM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2QzNjg0MmEyZDAwZGE3MzRhYmVkMWU5ZTMxODRhYWVlYjQzNGRmNTU1MzBmZjUxMTE4NGQxZWFlMDdhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxOTdjYTg2ZjFhZmNiNDI2OGQyZWI4NzEyNWI0YjY4Y2JjODk4M2EwMmM2YmNiYWY0ZjQwMjVjNDU2NDM4NmIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_e1087139c7bd4cad803cceef66dbb10c",
+      "statement": "labeling BC는 계정마다 SuggestionThreshold를 두며 초기값 0.70, 범위 0.50~0.99에서 하루 최대 한 단계 움직이고, 최근 확인된 강한 제안 100건 중 20건 이상일 때 틀린 비율 5% 초과면 0.03 올리고 3% 미만이면 0.01 내린다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/labeling/domain/thresholds.py#L13-L107",
+          "version": "repo-lines-v1:sha256:740582fdfb2b2f612993526f5c6176a456b95afe9cd0eca2fa5e26e1d74c8632:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZjQ1YjAxNzk0Y2E0NmNiNzViZDU0ZDM0Y2ZhMDkwZDYwMzA2ZDlhN2FkMDEzN2NlOWQ2Mjk2NjM0MTRhZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4NDI2ZDRmNTU0YmE1YzBmOGY1NDRjYjc1M2E2Mzc4ZTMwMDMwYzFlMDI1ZWY1YmY0ZGQzMmUzOWU2NjdlNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiNWIzNmY3OTFhZTc3OTg1YWVmZTg2MWFkMDNjMzc3ZjdkZmM2MDBmOGE3M2Y5OWJkOTA0YzZmNTNlYjBkMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b6283f2f269b4845b6eb7e92d4c46d49",
+      "statement": "제안은 confidence·threshold·strength·basis(copy/personal/general)를 저장하며, 미분류 답은 강도가 없고 label 답은 강도를 가진다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/labeling/domain/proposals.py#L20-L72",
+          "version": "repo-lines-v1:sha256:4ec48d49f7860094c5030406652bc9ec29f22835180da8a7f43d80cccefb85ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwYzgxNDExNWVkYzgzM2JmYmMyMmRlNTk1OTY0YmQ3N2MwNjdiNTc0ZDM3MzVmNzg1NGRkYTBiZjE5ZGMzNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxNWMxNzMzOGJhYmM4NGEzYTBlZDczOWY2YmIxMmU5N2U3MjFmMzc4M2RiMTM3MmFiMTM3OTA2NDMzY2NhNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyMzc1NTNiMDA3OGM2MGFhODllOTY3N2ViNmU0ZjU4YTQ4Yzk1OGI4YWNjM2Y3ZTU0Nzg4MDliNTdlNDRkYzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_de5d5c79ab664e0dbb3d8df325814071",
+      "statement": "라벨 제안 job은 TYPESAFE_API_KEY로 JevLabelSuggester를 만들어 구성하며 LabelingPurger는 임계값 저장소도 지운다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/labeling/bootstrap.py#L57-L180",
+          "version": "repo-lines-v1:sha256:4ec27b9aace2966d63b02bffd651c26d537ce4180fb92e92abcfbcfb382ff2b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4NzY4N2RiZWM5ZTAzNWJlMDcyOWJhZTEzZjQ3ZTY2ZGE2ODg1MTFjMjU5OGQzNGU5NWZhZDQyZjgwMjhkN2ZmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjZmVhMjY3NjY3YjY5ZDhlYWY3ZTAxZTcxZDhkNWVkYTYwZGM5NGNiZmM1MjEyZTdiNjM0YTgzYzMzOWMyNzk1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MiwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjZGE4MzM5ODg2ZTYwYjcyOTFiMzJlYmI4MjY3NDc5NzYxNTU3MjcwNDU5OGNmOWMxMzBhMmEyNDNiMDZjZDY1In0"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T16:46:05.709Z"
+    "at": "2026-12-05T00:26:27.347Z"
   }
 }
