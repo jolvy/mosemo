@@ -808,7 +808,10 @@ class Runner:
 
 
 def build_ask_question(
-    model: ObservedAnswerModel, *, clock: SteppingClock
+    model: ObservedAnswerModel,
+    *,
+    clock: SteppingClock,
+    sessions: async_sessionmaker[AsyncSession],
 ) -> AskQuestion:
     """질문하기 assembled as ``entrypoints/api/contexts.py`` does, on one clock."""
     for map_tables in (
@@ -840,6 +843,7 @@ def build_ask_question(
         usage=agent_bootstrap.AlwaysAllowUsagePolicy(),
         settings=agent_bootstrap.QuestionSettings(),
         dispatcher=EventDispatcher(),
+        sessions=sessions,
     )
 
 
@@ -916,7 +920,9 @@ async def execute_run(
         runner = Runner(
             plan=plan,
             sender=QuestionSender(
-                ask_question=build_ask_question(observed, clock=clock),
+                ask_question=build_ask_question(
+                    observed, clock=clock, sessions=sessions
+                ),
                 model=observed,
                 sessions=sessions,
                 monotonic=monotonic,

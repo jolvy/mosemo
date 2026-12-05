@@ -11,6 +11,7 @@ from enum import StrEnum
 from uuid import UUID
 
 from mosemo.agent.domain.activity_queries import (
+    DEFAULT_QUERY_LIMIT,
     LapseContextArguments,
     LapsePatternArguments,
     TargetTransitionsArguments,
@@ -138,10 +139,12 @@ DEFAULT_ANSWER_TIMEOUT = timedelta(seconds=45)
 
 @dataclass(frozen=True, kw_only=True)
 class QuestionSettings:
-    """Whether questions are taken, and how long making an answer may take."""
+    """Whether questions are taken, how long making an answer may take and
+    how many activity queries it may call."""
 
     questions_enabled: bool = True
     answer_timeout: timedelta = DEFAULT_ANSWER_TIMEOUT
+    query_limit: int = DEFAULT_QUERY_LIMIT
 
     @property
     def acceptance_expiry(self) -> timedelta:
@@ -173,5 +176,6 @@ class AnswerUnavailableError(Exception):
 
     def __init__(self, outcome: AnswerOutcome | None = None) -> None:
         super().__init__("no answer was made")
-        # None when questions are switched off and nothing was tried.
+        # None when questions are switched off and nothing was tried, or
+        # when the answer job broke off before its finish.
         self.outcome = outcome

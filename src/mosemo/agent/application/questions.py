@@ -1,25 +1,31 @@
-"""질문하기: one question in three parts on the request's DB session.
+"""질문하기: one question in three parts (ADR 0018, ADR 0019).
 
-1. Acceptance (one `unit_of_work`): the pending question is written and
-   committed, or the stored answer of a resend is returned.
-2. Answer making (no transaction): the prior turns are read in one
-   `read_snapshot`, then the answer model runs under the answer time limit
-   and calls the activity queries, each in its own snapshot.
-3. Finish (one `unit_of_work`): the conversation attaches the answer or drops
-   the acceptance, and the answer record is written.
+1. Acceptance (one `unit_of_work` on the request's DB session): the pending
+   question is written and committed, or the stored answer of a resend is
+   returned.
+2. Answer making (`MakeAnswer`, on the answer job's lookup session): the prior
+   turns are read in one `read_snapshot`, then the answer model runs under the
+   answer time limit and calls the activity queries, each in its own snapshot.
+3. Finish (`FinishAnswer`, one `unit_of_work` on a new session): the
+   conversation attaches the answer or drops the acceptance, and the answer
+   record is written.
+
+Parts 2 and 3 run in the answer job, an asyncio task apart from the request:
+the request waits for its end but neither its end nor a disconnect stops it.
 
 Nothing here logs question, answer or title text.
 """
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
+from dataclasses import dataclass
 from datetime import datetime
 from time import perf_counter
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from mosemo.agent.application.activity_lookup import ActivityLookups
 from mosemo.agent.application.ports import AnswerModel
@@ -398,44 +404,64 @@ class AnswerWriter:
         )
 
 
-class AskQuestion(UseCase):
+class MakeAnswer(UseCase):
+    """입력 준비와 모델 실행: the answer request in one read snapshot, then the
+    model with its activity queries on the same session, outside any
+    transaction."""
+
+    def __init__(self, *, requests: AnswerRequests, writer: AnswerWriter) -> None:
+        self._requests = requests
+        self._writer = writer
+
+    async def execute(
+        self, db_session: AsyncSession, pending: Question
+    ) -> AnswerAttempt:
+        try:
+            async with read_snapshot(db_session):
+                request = await self._requests.build(db_session, pending)
+        except AccountNotFoundError:
+            # The account was deleted after the acceptance; the finish still
+            # drops the acceptance.
+            return AnswerAttempt(
+                result=AnswerOutcome.QUERY_ERROR, evidence=(), query_count=0
+            )
+        return await self._writer.write(
+            db_session, request, account_id=pending.account_id
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class AnswerEnd:
+    """How an answer job ended: the answered question, or none with the
+    outcome; no outcome when the job broke off before its finish."""
+
+    outcome: AnswerOutcome | None = None
+    answered: Question | None = None
+
+
+class FinishAnswer(UseCase):
+    """마무리: attaches the answer or drops the acceptance, and writes the
+    answer record, in one write transaction."""
+
     def __init__(
         self,
         *,
         attempts: QuestionAttempts,
-        requests: AnswerRequests,
-        writer: AnswerWriter,
         dispatcher: EventDispatcher,
         clock: Clock,
     ) -> None:
         self._attempts = attempts
-        self._requests = requests
-        self._writer = writer
         self._dispatcher = dispatcher
         self._clock = clock
 
     async def execute(
-        self, db_session: AsyncSession, question: NewQuestion
-    ) -> Question:
-        """The answered question; a resend of an answered question returns it
-        without calling the model.
-
-        Raises `AnswerUnavailableError` when no answer was made, and the
-        errors of `QuestionAttempts.accept`.
-        """
-        started = perf_counter()
-        reset_session(db_session)
-        async with unit_of_work(db_session, self._dispatcher):
-            pending = await self._attempts.accept(
-                db_session, question, now=self._clock()
-            )
-        if not pending.is_pending():
-            return pending
-
-        attempt = await self._make_answer(db_session, pending)
-
-        duration_ms = round((perf_counter() - started) * 1000)
-        reset_session(db_session)
+        self,
+        db_session: AsyncSession,
+        *,
+        pending: Question,
+        attempt: AnswerAttempt,
+        duration_ms: int,
+    ) -> AnswerEnd:
         async with unit_of_work(db_session, self._dispatcher):
             outcome, answered = await self._attempts.finish(
                 db_session,
@@ -452,23 +478,121 @@ class AskQuestion(UseCase):
                 "duration_ms": duration_ms,
             },
         )
-        if answered is None:
-            raise AnswerUnavailableError(outcome)
-        return answered
+        return AnswerEnd(outcome=outcome, answered=answered)
 
-    async def _make_answer(
-        self, db_session: AsyncSession, pending: Question
-    ) -> AnswerAttempt:
-        reset_session(db_session)
+
+class AnswerJob:
+    """Makes and finishes the answer of one accepted question on sessions of
+    its own; it only orders the two parts and opens no transaction."""
+
+    def __init__(
+        self,
+        *,
+        sessions: async_sessionmaker[AsyncSession],
+        make: MakeAnswer,
+        finish: FinishAnswer,
+    ) -> None:
+        self._sessions = sessions
+        self._make = make
+        self._finish = finish
+
+    async def run(self, pending: Question, *, started: float) -> AnswerEnd:
+        """The end of the answer; any exception but a cancellation is logged
+        by its type alone and ends the job without an outcome, leaving the
+        acceptance to expire."""
+        end = AnswerEnd()
         try:
-            async with read_snapshot(db_session):
-                request = await self._requests.build(db_session, pending)
-        except AccountNotFoundError:
-            # The account was deleted after the acceptance; the finish still
-            # drops the acceptance.
-            return AnswerAttempt(
-                result=AnswerOutcome.QUERY_ERROR, evidence=(), query_count=0
+            async with self._sessions() as lookup_session:
+                attempt = await self._make.execute(lookup_session, pending)
+                duration_ms = round((perf_counter() - started) * 1000)
+                # The finish does not wait for the lookup session to close.
+                async with self._sessions() as finish_session:
+                    end = await self._finish.execute(
+                        finish_session,
+                        pending=pending,
+                        attempt=attempt,
+                        duration_ms=duration_ms,
+                    )
+        except Exception as error:
+            # Only the type: a message may carry the question or answer text.
+            logger.error(
+                "agent answer broke off",
+                extra={"operation": OPERATION, "error_code": type(error).__name__},
             )
-        return await self._writer.write(
-            db_session, request, account_id=pending.account_id
-        )
+        return end
+
+
+class AnswerTasks:
+    """The answer jobs running in this process."""
+
+    def __init__(self) -> None:
+        self._running: set[asyncio.Task[AnswerEnd]] = set()
+
+    def start(
+        self, job: Coroutine[object, object, AnswerEnd]
+    ) -> asyncio.Task[AnswerEnd]:
+        task = asyncio.create_task(job)
+        self._running.add(task)
+        task.add_done_callback(self._running.discard)
+        return task
+
+    async def wait_all(self) -> None:
+        """Returns once no answer job is running."""
+        while running := [task for task in self._running if not task.done()]:
+            await asyncio.wait(running)
+
+    async def cancel_all(self) -> None:
+        """Cancels every running answer job and waits for them to end."""
+        for task in self._running:
+            task.cancel()
+        await self.wait_all()
+
+
+def _end_of(task: asyncio.Task[AnswerEnd]) -> AnswerEnd:
+    """A cancelled job ends without an outcome too."""
+    return AnswerEnd() if task.cancelled() else task.result()
+
+
+class AskQuestion(UseCase):
+    def __init__(
+        self,
+        *,
+        attempts: QuestionAttempts,
+        job: AnswerJob,
+        tasks: AnswerTasks,
+        dispatcher: EventDispatcher,
+        clock: Clock,
+    ) -> None:
+        self._attempts = attempts
+        self._job = job
+        self._tasks = tasks
+        self._dispatcher = dispatcher
+        self._clock = clock
+
+    async def execute(
+        self, db_session: AsyncSession, question: NewQuestion
+    ) -> Question:
+        """The answered question; a resend of an answered question returns it
+        without calling the model.
+
+        Accepts on the request's session, then waits for the answer job it
+        starts; the job goes on when this waiting is cancelled.
+
+        Raises `AnswerUnavailableError` when no answer was made, and the
+        errors of `QuestionAttempts.accept`.
+        """
+        started = perf_counter()
+        reset_session(db_session)
+        async with unit_of_work(db_session, self._dispatcher):
+            pending = await self._attempts.accept(
+                db_session, question, now=self._clock()
+            )
+        if not pending.is_pending():
+            return pending
+
+        task = self._tasks.start(self._job.run(pending, started=started))
+        await asyncio.wait((task,))
+        end = _end_of(task)
+        if end.answered is None:
+            raise AnswerUnavailableError(end.outcome)
+        return end.answered
