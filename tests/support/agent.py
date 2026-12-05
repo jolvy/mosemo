@@ -1,4 +1,5 @@
-"""Agent rows inserted straight into the tables, and the answer model stand-in."""
+"""Agent rows inserted straight into the tables, the answer model stand-in,
+and the events of a streamed question read from its lines."""
 
 import asyncio
 import json
@@ -8,6 +9,7 @@ from collections.abc import (
     Awaitable,
     Callable,
     Coroutine,
+    Iterable,
 )
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -287,3 +289,33 @@ class StreamedFunctionModel(FunctionModel):
         ) as streamed:
             self._streamed = streamed
             yield streamed
+
+
+# -- a streamed question's events ----------------------------------------------
+
+
+@dataclass(frozen=True)
+class StreamEvent:
+    """One server-sent event: its name and its `data` read as JSON."""
+
+    name: str
+    data: Any
+
+
+def stream_events(lines: Iterable[str]) -> list[StreamEvent]:
+    """The events of a `text/event-stream` body read line by line; comment
+    lines such as the keep-alive are skipped."""
+    events: list[StreamEvent] = []
+    name, data = "message", []
+    for line in lines:
+        if not line:
+            if data:
+                events.append(StreamEvent(name, json.loads("\n".join(data))))
+            name, data = "message", []
+        elif line.startswith("event: "):
+            name = line.removeprefix("event: ")
+        elif line.startswith("data: "):
+            data.append(line.removeprefix("data: "))
+    if data:
+        events.append(StreamEvent(name, json.loads("\n".join(data))))
+    return events

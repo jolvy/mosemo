@@ -277,6 +277,10 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
                 "/api/v1/agent/questions",
                 {"json": {"id": str(uuid4()), "conversationId": None, "text": "집중?"}},
             ),
+            ("POST", "/api/v1/agent/questions/stream"): lambda: (
+                "/api/v1/agent/questions/stream",
+                {"json": {"id": str(uuid4()), "conversationId": None, "text": "집중?"}},
+            ),
             ("GET", "/api/v1/agent/conversations"): lambda: (
                 "/api/v1/agent/conversations",
                 {},

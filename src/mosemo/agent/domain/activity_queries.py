@@ -5,6 +5,7 @@ A query is bound to one account, so no argument names an account. The period
 is the only required argument and uses only dates and an enumeration.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
@@ -145,13 +146,23 @@ class TargetTransitionsArguments:
     period: PeriodArgument
 
 
+# Told each answer evidence a query keeps.
+type EvidenceListener = Callable[[Evidence], None]
+
+
+def ignore_evidence(evidence: Evidence) -> None:
+    pass
+
+
 @dataclass(kw_only=True)
 class QueryLedger:
     """The activity queries of one question: every call counts, rejected ones
-    too, and the successful results are kept in the order they ran."""
+    too, and the successful results are kept in the order they ran, each told
+    to `on_record` as it is kept."""
 
     limit: int = DEFAULT_QUERY_LIMIT
     count: int = 0
+    on_record: EvidenceListener = ignore_evidence
     _evidence: list[Evidence] = field(default_factory=list, init=False)
 
     def start_query(self) -> None:
@@ -161,6 +172,7 @@ class QueryLedger:
 
     def record(self, evidence: Evidence) -> None:
         self._evidence.append(evidence)
+        self.on_record(evidence)
 
     @property
     def evidence(self) -> tuple[Evidence, ...]:

@@ -32,6 +32,7 @@ from mosemo.agent.bootstrap import (
 from mosemo.agent.domain.activity_queries import (
     PeriodArgument,
     PeriodKind,
+    TargetTransitionsArguments,
     UsageArguments,
 )
 from mosemo.agent.domain.answers import (
@@ -46,7 +47,14 @@ from mosemo.labels.bootstrap import create_label_catalog
 from mosemo.platform.clock import utc_now
 from mosemo.platform.database.engine import get_session
 from mosemo.shared.presentation.current_account import get_current_account
-from tests.support.agent import ANSWER_TEXT, AnswerCall, FakeAnswerModel
+from tests.support.agent import (
+    ANSWER_TEXT,
+    AnswerCall,
+    FakeAnswerModel,
+    Gate,
+    StreamEvent,
+    stream_events,
+)
 from tests.support.analytics_batch import BatchWorld
 from tests.support.analytics_sources import SourceSeed, detailed
 from tests.support.identity import current_account_provider, token_service
@@ -61,6 +69,7 @@ WEEK = PeriodArgument(
 EDITOR = detailed("com.example.editor", name="Editor")
 NOTES = detailed("com.example.notes", name="Notes")
 QUESTIONS = "/api/v1/agent/questions"
+STREAM = "/api/v1/agent/questions/stream"
 CONVERSATIONS = "/api/v1/agent/conversations"
 
 
@@ -124,9 +133,10 @@ class AgentApi:
         question_id: UUID | None = None,
         conversation_id: UUID | str | None = None,
         headers: dict[str, str] | None = None,
+        path: str = QUESTIONS,
     ) -> httpx2.Response:
         return await self.client.post(
-            QUESTIONS,
+            path,
             headers=headers or self.headers,
             json={
                 "id": str(question_id or uuid4()),
@@ -135,6 +145,23 @@ class AgentApi:
                 ),
                 "text": text,
             },
+        )
+
+    async def stream(
+        self,
+        text: str = "코딩할 때 뭐가 집중을 깨?",
+        *,
+        question_id: UUID | None = None,
+        conversation_id: UUID | str | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> httpx2.Response:
+        """A streamed question, read to its end."""
+        return await self.ask(
+            text,
+            question_id=question_id,
+            conversation_id=conversation_id,
+            headers=headers,
+            path=STREAM,
         )
 
     async def conversations(self) -> httpx2.Response:
@@ -721,3 +748,344 @@ async def test_a_deleted_account_keeps_its_response_and_is_not_stored(
         assert error_status(response) == (401, "AUTH_INVALID_ACCESS_TOKEN")
         assert response.headers["WWW-Authenticate"] == "Bearer"
     assert api.model.requests == []
+
+
+# -- streamed questions ------------------------------------------------------------
+
+
+def streamed(response: httpx2.Response) -> list[StreamEvent]:
+    """The events of an opened stream, which is not stored either."""
+    assert response.status_code == 200, response.text
+    assert response.headers["Content-Type"].startswith("text/event-stream")
+    assert "no-store" in response.headers["Cache-Control"]
+    return stream_events(response.text.splitlines())
+
+
+def names(events: list[StreamEvent]) -> list[str]:
+    return [event.name for event in events]
+
+
+def refused(response: httpx2.Response) -> tuple[int, str]:
+    """A refusal before the acceptance opens no stream."""
+    assert not response.headers["Content-Type"].startswith("text/event-stream")
+    return error_status(response)
+
+
+UNAVAILABLE = {
+    "error": {
+        "status": "AGENT_ANSWER_UNAVAILABLE",
+        "code": 503,
+        "message": "Answer unavailable",
+        "details": [],
+    }
+}
+
+
+async def usage_then_three_pieces(call: AnswerCall) -> str:
+    await call.usage(UsageArguments(period=WEEK))
+    call.say("코딩 세션의 ", "이탈은 ", "오후에 많았습니다.")
+    return call.told
+
+
+async def two_queries(call: AnswerCall) -> str:
+    await call.usage(UsageArguments(period=WEEK))
+    await call.target_transitions(TargetTransitionsArguments(period=WEEK))
+    call.say(ANSWER_TEXT)
+    return call.told
+
+
+async def test_a_streamed_question_tells_its_evidence_and_text_then_is_done(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-1, AC-9114, AC-9115: a new conversation's question."""
+    seed = await seed_usage(world, EDITOR, 30)
+    api = await make_api(seed, model=FakeAnswerModel(usage_then_three_pieces))
+    question_id = uuid4()
+
+    events = streamed(await api.stream("이번 주 집중은?", question_id=question_id))
+
+    assert names(events) == ["accepted", "evidence", "text", "text", "text", "done"]
+    accepted, evidence, *texts, done = events
+    body = done.data
+    assert accepted.data == {
+        "id": str(question_id),
+        "conversationId": body["conversationId"],
+        "askedAt": "2026-11-09T15:00:00Z",
+    }
+    assert body["id"] == str(question_id)
+    assert body["text"] == "이번 주 집중은?"
+    assert "".join(text.data["delta"] for text in texts) == body["answer"]["text"]
+    assert body["answer"]["text"] == "코딩 세션의 이탈은 오후에 많았습니다."
+    assert body["answer"]["stopped"] is False
+    assert body["answer"]["evidence"] == [evidence.data]
+    assert evidence.data["kind"] == "usage"
+    assert evidence.data["observedUs"] == 30 * 60_000_000
+    shown = ok(await api.conversation(body["conversationId"]))
+    assert shown["questions"] == [body]
+
+
+async def test_a_streamed_follow_up_keeps_its_conversation(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """AC-9115: a follow-up's acceptance names the conversation asked in."""
+    seed = await world.account()
+    api = await make_api(seed)
+    conversation_id = ok(await api.ask("처음"))["conversationId"]
+
+    events = streamed(await api.stream("이어서", conversation_id=conversation_id))
+
+    assert names(events) == ["accepted", "done"]
+    assert events[0].data["conversationId"] == conversation_id
+    assert events[1].data["conversationId"] == conversation_id
+
+
+async def test_streamed_evidence_comes_in_query_order_as_asked_at_once(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-1, AC-9030: the stream's answer is the one asked at once."""
+    seed = await seed_usage(world, EDITOR, 30)
+    api = await make_api(seed, model=FakeAnswerModel(two_queries))
+
+    events = streamed(await api.stream())
+    at_once = ok(await api.ask())
+
+    assert names(events) == ["accepted", "evidence", "evidence", "text", "done"]
+    evidence = [event.data for event in events if event.name == "evidence"]
+    assert [item["kind"] for item in evidence] == ["usage", "targetTransitions"]
+    assert events[-1].data["answer"]["evidence"] == evidence
+    assert events[-1].data["answer"] == at_once["answer"]
+
+
+async def test_text_before_a_query_is_rolled_back(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-2, AC-9116: the model writes, calls a query, then writes the answer."""
+    seed = await seed_usage(world, EDITOR, 30)
+
+    async def look_first(call: AnswerCall) -> str:
+        call.say("지난 주를 ", "살펴볼게요.")
+        call.roll_back()
+        await call.usage(UsageArguments(period=WEEK))
+        call.say(ANSWER_TEXT)
+        return call.told
+
+    api = await make_api(seed, model=FakeAnswerModel(look_first))
+
+    events = streamed(await api.stream())
+
+    assert names(events) == [
+        "accepted",
+        "text",
+        "text",
+        "textRollback",
+        "evidence",
+        "text",
+        "done",
+    ]
+    assert events[3].data == {}
+    assert events[5].data == {"delta": ANSWER_TEXT}
+    assert events[-1].data["answer"]["text"] == ANSWER_TEXT
+
+
+async def test_refusals_before_the_acceptance_open_no_stream(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-3, AC-9117: in order 402, 503, 404, 409, 422, 409 and 401 (an
+    invalid token, then none), none calling the model."""
+    seed = await world.account()
+    api = await make_api(seed)
+    switched_off = await make_api(
+        seed,
+        settings=QuestionSettings(
+            questions_enabled=False, answer_timeout=SETTINGS.answer_timeout
+        ),
+    )
+    denying = await make_api(seed, usage=DenyingPolicy())
+    answered_id = uuid4()
+    ok(await api.ask("저장된 질문", question_id=answered_id))
+    busy_id = ok(await api.ask("처음"))["conversationId"]
+    gate = Gate()
+
+    async def held(call: AnswerCall) -> str:
+        await gate.wait()
+        return ANSWER_TEXT
+
+    api.model.script = held
+    making = asyncio.create_task(api.ask("둘째", conversation_id=busy_id))
+    await gate.reached.wait()
+    calls = len(api.model.requests)
+
+    responses = [
+        await denying.stream(),
+        await switched_off.stream(),
+        await api.stream(conversation_id=uuid4()),
+        await api.stream("셋째", conversation_id=busy_id),
+        await api.stream(""),
+        await api.stream("다른 질문", question_id=answered_id),
+        await api.stream(headers={"Authorization": "Bearer not-a-token"}),
+        await api.client.post(
+            STREAM, json={"id": str(uuid4()), "conversationId": None, "text": "집중?"}
+        ),
+    ]
+    gate.open()
+    ok(await making)
+
+    assert [refused(response) for response in responses] == [
+        (402, "AGENT_USAGE_DENIED"),
+        (503, "AGENT_ANSWER_UNAVAILABLE"),
+        (404, "AGENT_CONVERSATION_NOT_FOUND"),
+        (409, "AGENT_CONVERSATION_BUSY"),
+        (422, "INVALID_ARGUMENT"),
+        (409, "AGENT_QUESTION_CONFLICT"),
+        (401, "AUTH_INVALID_ACCESS_TOKEN"),
+        (401, "AUTH_INVALID_ACCESS_TOKEN"),
+    ]
+    assert len(api.model.requests) == calls
+    assert denying.model.requests == []
+    assert switched_off.model.requests == []
+
+
+async def test_a_deleted_accounts_streamed_question_is_unauthorized(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    seed = await world.account()
+    api = await make_api(seed)
+    await world.delete_account(seed)
+
+    response = await api.stream()
+
+    assert refused(response) == (401, "AUTH_INVALID_ACCESS_TOKEN")
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert api.model.requests == []
+
+
+async def test_a_model_error_ends_the_stream_with_an_error_and_the_resend_answers(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-4, AC-9118, AC-9036."""
+    seed = await world.account()
+
+    async def broken(call: AnswerCall) -> str:
+        call.say("오후에 ")
+        raise AnswerModelError(AnswerModelFailure.MODEL_ERROR)
+
+    api = await make_api(seed, model=FakeAnswerModel(broken))
+    question_id = uuid4()
+
+    failed = streamed(await api.stream(question_id=question_id))
+    listed = ok(await api.conversations())
+    api.model.script = usage_then_three_pieces
+    again = streamed(await api.stream(question_id=question_id))
+
+    assert names(failed) == ["accepted", "text", "error"]
+    assert failed[-1].data == UNAVAILABLE
+    assert listed == []
+    assert names(again)[0] == "accepted"
+    assert names(again)[-1] == "done"
+    assert again[-1].data["id"] == str(question_id)
+    assert len(api.model.requests) == 2
+
+
+async def test_a_resend_of_an_answered_question_is_only_done(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-5, AC-9119: whichever question API sent it first."""
+    seed = await world.account()
+    api = await make_api(seed)
+    streamed_id, asked_id = uuid4(), uuid4()
+    first = streamed(await api.stream("스트림으로", question_id=streamed_id))[-1].data
+    asked = ok(await api.ask("한 번에", question_id=asked_id))
+    calls = len(api.model.requests)
+
+    resent = streamed(await api.stream("스트림으로", question_id=streamed_id))
+    at_once = ok(await api.ask("스트림으로", question_id=streamed_id))
+    asked_again = streamed(await api.stream("한 번에", question_id=asked_id))
+
+    assert names(resent) == ["done"]
+    assert resent[0].data == first
+    assert at_once == first
+    assert names(asked_again) == ["done"]
+    assert asked_again[0].data == asked
+    assert len(api.model.requests) == calls
+
+
+async def test_a_streamed_answer_is_stored_after_the_client_disconnects(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-6, AC-9120, AC-9035: the ASGI app gets `http.disconnect` after the
+    first `text`; the answer job still ends and stores the answer."""
+    seed = await world.account()
+    gate = Gate()
+
+    async def held(call: AnswerCall) -> str:
+        call.say("끊긴 뒤의 ")
+        await gate.wait()
+        call.say("답변입니다.")
+        return call.told
+
+    api = await make_api(seed, model=FakeAnswerModel(held))
+    question_id = uuid4()
+    body = json.dumps(
+        {"id": str(question_id), "conversationId": None, "text": "끊어도 돼?"}
+    ).encode()
+    messages: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+    messages.put_nowait({"type": "http.request", "body": body, "more_body": False})
+    sent: list[dict[str, Any]] = []
+    told_text = asyncio.Event()
+
+    async def send(message: dict[str, Any]) -> None:
+        sent.append(message)
+        if b"event: text" in message.get("body", b""):
+            told_text.set()
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": STREAM,
+        "raw_path": STREAM.encode(),
+        "query_string": b"",
+        "root_path": "",
+        "headers": [
+            (b"host", b"testserver"),
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(body)).encode()),
+            (b"authorization", api.headers["Authorization"].encode()),
+        ],
+        "client": ("127.0.0.1", 50000),
+        "server": ("testserver", 80),
+    }
+    request = asyncio.create_task(api.app(scope, messages.get, send))
+    await asyncio.wait_for(told_text.wait(), timeout=20)
+    messages.put_nowait({"type": "http.disconnect"})
+    await asyncio.wait_for(request, timeout=20)
+
+    making = await api.stream("끊어도 돼?", question_id=question_id)
+    gate.open()
+    await api.questions.wait_for_answers()
+    resent = streamed(await api.stream("끊어도 돼?", question_id=question_id))
+
+    assert sent[0]["type"] == "http.response.start"
+    assert sent[0]["status"] == 200
+    assert refused(making) == (409, "AGENT_CONVERSATION_BUSY")
+    assert names(resent) == ["done"]
+    answer = resent[0].data["answer"]
+    assert answer["text"] == "끊긴 뒤의 답변입니다."
+    assert answer["stopped"] is False
+    assert len(api.model.requests) == 1
+
+
+async def test_an_error_in_the_finish_ends_the_stream_with_an_error(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-19 case A: the usage policy fails while the answer is attached."""
+    seed = await world.account()
+    api = await make_api(seed, usage=FailingLedgerPolicy())
+
+    events = streamed(await api.stream("마무리가 실패하면?"))
+
+    assert names(events) == ["accepted", "error"]
+    assert events[-1].data == UNAVAILABLE
+    assert running_answer_jobs() == []
