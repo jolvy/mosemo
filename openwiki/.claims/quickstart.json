@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e83f0c82d49cf593b31de20350d983f32be2c33142fc23bc5b7dbd7118b0a08e",
+  "pageVersion": "sha256:475ba056afc8bae61ca0483b6efa800249fa8d26bc0765981d6f40c15ba63dd7",
   "claims": [
     {
       "id": "claim_3b1d76219d594211bbeb646bee3ba670",
@@ -32,11 +32,11 @@
     },
     {
       "id": "claim_6435f6224e6a4aa09ee635fb767059a2",
-      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증하며, API는 AGENT_MODEL을 필수로 요구한다.",
+      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증하며, API는 AGENT_MODEL을, 배치 job은 DB_*와 TYPESAFE_API_KEY를 필수로 요구한다.",
       "evidence": [
         {
           "resource": "repo://README.md#L38-L52",
-          "version": "repo-lines-v1:sha256:acc21e02a8c1e52feb5c00b83282181077ea05e8c12bc349f6a1999f5b5d85a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NDYyZTI0ODg4Nzc5Y2MyMDlmNGExNjIyZDBkZTllMDNkZDA0NzhhOTJlOTQ0MzNjMzUwODQ0NTBlMzFhMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwY2E5YzEzNmMzMmQ4ZjIwMzU2NWE1NDZiM2NmZDRkZjUwZmFiZmI2ZThkZjAzYmQxMTdmNTA1Nzg3YTQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTUxOTMyMTgyZjIyNGY4NDI2ZGMwMmIwZTI4N2UxZDc0NjA0ZjEzZWI1YjczZDU4OWE5ZDg4MTk3NWE1MjIifQ"
+          "version": "repo-lines-v1:sha256:385d928dbc276d441ac56f2d4b2fc1c2472304b6be65e14b9876dd174023055b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NDYyZTI0ODg4Nzc5Y2MyMDlmNGExNjIyZDBkZTllMDNkZDA0NzhhOTJlOTQ0MzNjMzUwODQ0NTBlMzFhMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwY2E5YzEzNmMzMmQ4ZjIwMzU2NWE1NDZiM2NmZDRkZjUwZmFiZmI2ZThkZjAzYmQxMTdmNTA1Nzg3YTQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTUxOTMyMTgyZjIyNGY4NDI2ZGMwMmIwZTI4N2UxZDc0NjA0ZjEzZWI1YjczZDU4OWE5ZDg4MTk3NWE1MjIifQ"
         }
       ]
     },
@@ -97,6 +97,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T07:42:20.556Z"
+    "at": "2026-12-05T00:26:27.347Z"
   }
 }

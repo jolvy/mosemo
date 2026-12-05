@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2208cc2b168a0cb3bbf79d67b14abda1c9975176cfe7251623d9f87e662edf6f",
+  "pageVersion": "sha256:0a5a324ead30c67d4a6a2af5dac4c5dc9f26531d0f70175aa3e702d5f7ebdaff",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -117,10 +117,24 @@
           "version": "repo-lines-v1:sha256:350e1f7962e8e730fdbb9c10bfc5d21534a85b56121f12757e498efc3eee2628:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNmJlMjQ2MTcwNzczZDQ3NTg4YTY5N2MxZjE4ZGFhMDA0N2I5Njg5YzNlMzQwNjUwYzI0NDA1ZjUzYmM3ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3NzI2NDY0OGU1NmY1MTkwYWIwMjdhNDM3OThkMmQwZjhjZWM5ZDgxMTA4MDljYTk4MTdiNjQ2MGE1ZDE4OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNDgyMmUyOGI1YWYyMGFlOTg5ODdmODkyYjhiOWFmODJhNjJmNjdjYmRhYjM4ZWUxN2JhODJmYjIxMTVhYjIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_7fe7b33f714949bdbcd395f90746290b",
+      "statement": "activity-labeling PRD는 2026-12-04 제안 개인화 결정으로 제안 강도(일반/약한), 계정별 제안 문턴(0.70 시작, 0.50~0.99), 3건 이상 동일 확정의 복사, 근거 기록, 약한 제안의 일괄 승인 제외를 정했다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/prd/activity-labeling.md#L108-L121",
+          "version": "repo-lines-v1:sha256:7b2d0328fcf8244754d8e619f3d50155c58f6119568508ff48c99387851c3fc6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZGYyNDQ3ODgwNDFjNThhZWRlYzA3MjBjZTdjMzY0YWU5Mzk4ZDZlODE5MjhkNGUyMDYxNDkzYTliYmE3NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMGM0ZjE0YmIwYTI3MTg0ZmYzNmI1OGJiNzQxM2ZhN2I2NjY3MzIzZGNlZjE3MTFkYWRkMWFiODZkZGE3MWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0NzFlMDU5NTY4MTJlYTQ5ZTg5NzhkNTcxYWVmOTYyMmRlMzg2NDQ1M2IwNmY2NWE2ZTdkMjgzNzYxMzA2Y2YifQ"
+        },
+        {
+          "resource": "repo://docs/prd/activity-labeling.md#L148-L155",
+          "version": "repo-lines-v1:sha256:6066de578208ca2b70eeceb54f8a6ab2514ebe3f1484d3201976b992c2c789a7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ4MDNjY2IwYTU5OWQ1Y2Q0M2FiOGZiZjUxMzM1OTdkYWQzMzdhZjQ3NTNkYjgyMzEyNmZkY2U5YmQ0YmRjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg4M2E2YTZkMTYwMDNmNjc4MGNkOGVlZWZhNmJhNTVmYzMyNDk5YTM3NmZhNWFhMzQxMjNiYzMxMjAyZjJjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ4NDAwNTBhNTk3Mjg3MmY1ODA0MjU2MjRkMjc5NzMzY2JlNzJjNGQ4Nzk5ZDc2MDE4YTY4NzNjOTIyMmEyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQxMGUxMWRiZmI1MzMzNTI4NGRlODRlNmUyZTg0NjlhMGZmN2I2ZTFhZGEwNGMyZjJkYjFlNDMyNmM5ZTg1MSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T15:19:03.446Z"
+    "at": "2026-12-05T00:26:27.347Z"
   }
 }

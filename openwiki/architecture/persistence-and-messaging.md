@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-05T00:26:27.347Z
 sources:
   - id: openwiki-source-d1449bb9b8fd8b54431d973d
     resource: repo://docs/adr/0004-project-observation-timeline-on-write.md
@@ -25,6 +25,12 @@ sources:
     resource: repo://migrations/versions/2026-11-21_0000_d6e7f8a9b0c1_index_foreign_key_columns.py
   - id: openwiki-source-a4af0c0cc6f3999cc5122592
     resource: repo://migrations/versions/2026-12-04_0000_a9b0c1d2e3f4_create_agent_tables.py
+  - id: openwiki-source-3c1c54605834065c6094a7ae
+    resource: repo://migrations/versions/2026-12-05_0000_b0c1d2e3f4a5_add_label_proposal_confidence.py
+  - id: openwiki-source-7c0e19d4717f654a057b59e6
+    resource: repo://migrations/versions/2026-12-06_0000_c1d2e3f4a5b6_add_label_confirmation_activity.py
+  - id: openwiki-source-8a4a00e14b2bafe80b1d8d93
+    resource: repo://migrations/versions/2026-12-07_0000_d2e3f4a5b6c7_add_label_suggestion_thresholds.py
   - id: openwiki-source-41b37a3a7fc5c266286c3c46
     resource: repo://src/mosemo/analytics/application/marking.py
   - id: openwiki-source-e650be5fbac67192522ee23b
@@ -73,7 +79,7 @@ sources:
     resource: repo://src/mosemo/shared/application/events.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -128,8 +134,9 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 - Alembic 환경 [migrations/env.py](../../migrations/env.py)는 일곱 BC(identity·labels·observation·labeling·analytics·agent·retention)의 `map_tables()`만 호출해 `ORM_METADATA`를 채운다. 테이블 정의를 따로 import하지 않는다.
 - 리비전은 `migrations/versions/`에 날짜 접두어 파일로 쌓인다. 이미 적용된 마이그레이션은 다시 쓰지 않고, 스키마 변경에는 새 마이그레이션을 추가한다([AGENTS.md](../../AGENTS.md) 「변경 원칙」).
 - 최근 리비전은 집중 세션 일시중지(`focus_session_pauses` 테이블과 `focus_sessions.pauses_reported`)와 analytics 테이블(`analytics_definitions` 정의 행 version 1, `analytics_daily_markers`, `analytics_daily_stats`, 표시 version 시퀀스)이다. analytics 테이블의 `account_id`는 `accounts.id`를 `ON DELETE CASCADE`로 참조한다.
-- 계정 삭제 관련 최근 리비전 두 개가 있다. `e7f8a9b0c1d2`는 계정에 삭제 표시 `deleted_at`을 추가하고, 가장 최근 `f8a9b0c1d2e3`(#400)은 retention의 `account_purges` 테이블(`account_id` 기본키, `requested_at`, `started_at`, nullable `finished_at`)을 만든다. `account_id`에 외래 키가 없어 계정 행을 지운 뒤에도 삭제 기록이 남는다. 동작은 [계정 데이터 삭제](../domain/account-data-retention.md)를 본다.
-- 가장 최근 리비전 `a9b0c1d2e3f4`는 agent 테이블 셋을 만든다. `agent_conversations`(제목, `last_asked_at`), `agent_questions`(기본키 `(account_id, id)`, `status`가 `pending`이면 답변 열이 모두 NULL이고 `answered`면 모두 NOT NULL인 CHECK, `evidence` JSONB), `agent_answer_records`(결과·모델·토큰 수·소요 시간·조회 횟수, `outcome` CHECK). 모두 `account_id`가 `accounts.id`를 `ON DELETE CASCADE`로 참조한다. `agent_questions`는 `status = 'pending'`인 행에 `conversation_id`의 부분 유니크 인덱스를 두어 한 대화에 생성 중인 질문이 하나뿐임을 DB가 보장한다. 동작은 [활동 에이전트](../domain/activity-agent.md)를 본다.
+- 계정 삭제 관련 최근 리비전 두 개가 있다. `e7f8a9b0c1d2`는 계정에 삭제 표시 `deleted_at`을 추가하고, `f8a9b0c1d2e3`(#400)은 retention의 `account_purges` 테이블(`account_id` 기본키, `requested_at`, `started_at`, nullable `finished_at`)을 만든다. `account_id`에 외래 키가 없어 계정 행을 지운 뒤에도 삭제 기록이 남는다. 동작은 [계정 데이터 삭제](../domain/account-data-retention.md)를 본다.
+- 리비전 `a9b0c1d2e3f4`는 agent 테이블 셋을 만든다. `agent_conversations`(제목, `last_asked_at`), `agent_questions`(기본키 `(account_id, id)`, `status`가 `pending`이면 답변 열이 모두 NULL이고 `answered`면 모두 NOT NULL인 CHECK, `evidence` JSONB), `agent_answer_records`(결과·모델·토큰 수·소요 시간·조회 횟수, `outcome` CHECK). 모두 `account_id`가 `accounts.id`를 `ON DELETE CASCADE`로 참조한다. `agent_questions`는 `status = 'pending'`인 행에 `conversation_id`의 부분 유니크 인덱스를 두어 한 대화에 생성 중인 질문이 하나뿐임을 DB가 보장한다. 동작은 [활동 에이전트](../domain/activity-agent.md)를 본다.
+- 라벨 제안 개인화 리비전 셋이 가장 최근이다. `b0c1d2e3f4a5`는 `activity_label_proposals.confidence`(0~1 CHECK, 기존 행은 NULL)를, `c1d2e3f4a5b6`은 `activity_label_confirmations`에 확정 구간의 `activity`·`place`(기존 행은 NULL이라 다시 확정되기 전에는 예시로 쓰지 않음)와 `(account_id, place, updated_at DESC)` 인덱스를 더한다. `d2e3f4a5b6c7`은 제안에 `threshold`·`strength`·`basis` 열을 더하고(`strength`는 라벨 답에만 있다는 CHECK, 이미 준비된 라벨 제안은 `strong`으로 채우되 `threshold`·`basis`는 NULL이라 임계값 평가에서 빠진다), 계정당 한 행인 `label_suggestion_thresholds`(`account_id` 기본키, `value` 0.50~0.99 CHECK, `evaluated_at`, `accounts.id`를 `ON DELETE CASCADE`로 참조)를 만든다. 동작은 [현재 구조](current-structure.md)의 「labeling의 제안 임계값」을 본다.
 - 인덱스 리비전 `d6e7f8a9b0c1`(#343)은 앞에 인덱스가 없던 외래 키 열 9개(`activity_timeline_segments`의 `first_event_id`·`last_event_id`, `activity_label_confirmations`·`activity_label_proposals`의 `first_event_id`·라벨 참조 열, `focus_sessions`의 `device_id`·`label_id`, `activity_batch_receipts.device_id`)에 단일 열 B-tree 인덱스를 만든다. 부모 행을 지울 때 PostgreSQL이 자식 테이블을 외래 키 열로 조회하므로 순차 스캔을 피하려는 것이다. 운영 서버가 아직 없어 `CONCURRENTLY` 없이 만들며, 같은 인덱스가 observation·labeling `tables.py`에도 선언돼 있다.
 - 로컬 적용은 `poe migration-dev`(`alembic upgrade head`)다.
 
@@ -207,14 +214,14 @@ sequenceDiagram
 
 | job | 스케줄 | 하는 일 |
 | --- | --- | --- |
-| 라벨 제안 job(labeling) | 있음 | AI 라벨 제안 |
+| 라벨 제안 job(labeling) | 시작 즉시 전체 훑기 후 5분마다 | TypeSafe Jev 제안기로 AI 라벨 제안 |
 | `analytics-daily-stats` | 5분마다, 시작 즉시 1회 | 끝난 날짜의 다시 계산 표시를 선점해 일간 통계를 저장 |
 | `analytics-definition-mark` | 없음(`run`으로 손으로 실행) | 정의 version이 바뀐 뒤 옛 정의로 저장된 날짜에 정의 재처리 표시를 씀 |
 | `retention-account-purge` | 매일 04:00 KST(`daily_at`, UTC 19:00), 시작 즉시 1회 | 삭제된 계정의 데이터를 지움(observation·labeling·agent·analytics·labels purger를 넘겨 받음) |
 
 - [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)에 따라 계정 삭제 job은 analytics가 아니라 `retention` BC가 만들고 `entrypoints/batch/registry.py`에서 등록한다. 삭제는 여러 트랜잭션에 걸쳐 진행하며 중간에 멈추면 다음 실행이 처음 단계부터 다시 한다([계정 데이터 삭제](../domain/account-data-retention.md)). 같은 ADR에 따라 일간 통계 배치는 삭제됨 계정의 다시 계산 표시를 저장 없이 지운다.
 - 실행 방식은 두 가지다: `poe batch-jobs serve`(스케줄 있는 job을 주기 실행하는 상시 프로세스)와 `poe batch-jobs run JOB_NAME`(한 번 실행하고 결과를 exit 코드로 알림).
-- batch 설정([src/mosemo/entrypoints/batch/config.py](../../src/mosemo/entrypoints/batch/config.py))은 `LABEL_MODEL`과 `ANALYTICS_REPROCESS_PER_RUN`(기본 600, 0이면 정의 재처리 중지, 음수 거절)을 읽는다. `ANALYTICS_TEST_WAIT_*`는 테스트 전용이다.
+- batch 설정([src/mosemo/entrypoints/batch/config.py](../../src/mosemo/entrypoints/batch/config.py))은 필수 비밀값 `TYPESAFE_API_KEY`(라벨 제안기용, `SecretStr`)와 `ANALYTICS_REPROCESS_PER_RUN`(기본 600, 0이면 정의 재처리 중지, 음수 거절)을 읽는다. `ANALYTICS_TEST_WAIT_*`는 테스트 전용이다.
 - job은 `JobReport`(로그에 붙일 카운터 `fields`, 예외 없이 실패한 실행을 알리는 `failed`)를 돌려줄 수 있다. 카운터는 결과 로그 한 줄(`batch job completed`/`batch job failed`)에 더해지고, `failed=True`면 실패 로그를 남기고 실패로 판정한다.
 - 스케줄러는 UTC `AsyncIOScheduler`이며 모든 job에 `max_instances=1`, `coalesce=True`, `misfire_grace_time=None`을 적용한다. 종료할 때는 실행 중 job을 취소하고 최대 10초 기다린다.
 - 상시 프로세스는 단일 인스턴스를 가정하며 분산 잠금이 없다.

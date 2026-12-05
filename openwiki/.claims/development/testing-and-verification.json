@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f1b4027583e891c202d3eb0e594ccd545eb75ff8895b1df7caca55d8367e4c07",
+  "pageVersion": "sha256:86a38163658df16734b4eaf08b17162cd74e3474958d9a66e44c7a44e89b4144",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
@@ -60,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml#L1-L221",
-          "version": "repo-lines-v1:sha256:6eb3bd71da781f03a6b292705b4914932d64508193bd9674e84c722360f9c543:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwNmUxYjMyZmEwOTA3OWFlMmYwMDAxZmZmMGVjYTI3YjQ5ODU5NTdkNGViNDg1NzkyOWIzY2YwNThmYWFlNTQxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzM2E3OTNiM2I1YTcwOGFkNTRlZTJjOWUwN2RlMThjNjZhYzcwM2VjNDBkMmU5OTVmZDAxOTNjZjQzNDg2NzliIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "version": "repo-lines-v1:sha256:60661b7d03b84cff07c75250a318a43df5f585ce2ae1fd997dc0f922dc77f1d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwNmUxYjMyZmEwOTA3OWFlMmYwMDAxZmZmMGVjYTI3YjQ5ODU5NTdkNGViNDg1NzkyOWIzY2YwNThmYWFlNTQxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzM2E3OTNiM2I1YTcwOGFkNTRlZTJjOWUwN2RlMThjNjZhYzcwM2VjNDBkMmU5OTVmZDAxOTNjZjQzNDg2NzliIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -175,11 +175,11 @@
       "statement": "label_eval_run.py는 이미 오류 없는 행이 있는 키 (case_id, engine, batch_size, rep)는 다시 호출하지 않고 오류 행만 있는 키는 다시 호출하며, oracle·random을 뺀 엔진은 --max-requests가 필수이고 남은 호출 수 × 최대 시도 횟수(결정 모델 엔진은 1)가 그 값을 넘으면 호출 전에 거절한다.",
       "evidence": [
         {
-          "resource": "repo://scripts/label_eval_run.py#L198-L245",
+          "resource": "repo://scripts/label_eval_run.py#L297-L344",
           "version": "repo-lines-v1:sha256:d4a4b1ce6d4bc854325d161d0ad850a072a0ab2fd4525fdf629c81b7d75a4502:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2NTJhNGM2ZTI0YmU0NjIyNjFmZDIzZTBjODM1NTdmNGJhMTdhOGJjNjMwMGM5ZjZiZGIwNmI2NTY1M2FmMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MGM2NDQ1YmRhNDNlMzhhNTM4NDQyYWY5OTNkY2E5MGQ0MTZiYjg2ODRmYjdjYzczMGM5ODU1N2Y4YWU5ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwZDNjMGMwZmM3NDk3MGExY2U5NDZlMjc3YWIwNGRiNTI2MDE3MDc4MzA2ZjhiZTRlNWQ0ZWE3MGQzMmM0YWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2UzZjI0YWI0N2MyZjVhOWQzMzdmMzc3ZWQ4NTczZmE1NjU4NDA3NjQwMmYxYWYwNTRhM2RlZDYxOTQ2MmYifQ"
         },
         {
-          "resource": "repo://scripts/label_eval_run.py#L942-L989",
+          "resource": "repo://scripts/label_eval_run.py#L1041-L1088",
           "version": "repo-lines-v1:sha256:3d3f6e5a86336febb40a484f893f50407f5884de45691665c1d2c44f687900ca:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5NzdmNDhmMGNhNDM5YzM4MGY0YjVkYTFlNjZiYmIxMDE3MTE1NjhkODk3MzlmZmY5YmM2MmMxNzFkMGZmYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjYmQxOGQ1NzQ5YmU2NDRmOGQ2MGE4NjcyMTQ2ZTlhMTBlNzMyYzI5OTg2ZGJhZTFlM2E1M2RhZWQzNDVjNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkYTJmMzYwY2M1Yjk5MzFjNGJmNWVjNjFkMTkxZjYxODhmM2UxMDRkZDBiMmVhM2FiZmEzNzhkZmZlODAwYjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3NjY5NjdiOTk4ZjgyNjcwYTVlYTE5YjRiNWI0YmU2YzhmMmY1NzlhMTNlMGQ3ZTA3OTYzNmNjMzVmYWVjNjkifQ"
         }
       ]
@@ -189,7 +189,7 @@
       "statement": "label_eval_run.py에서 모델·HTTP·타임아웃 실패와 스키마 불일치·응답 불일치는 예외 타입 이름만 담은 오류 행이 되고, 그 밖의 예외는 실행을 멈추지만 이미 쓴 행은 남아 재실행이 이어받는다.",
       "evidence": [
         {
-          "resource": "repo://scripts/label_eval_run.py#L783-L830",
+          "resource": "repo://scripts/label_eval_run.py#L882-L929",
           "version": "repo-lines-v1:sha256:1315845762aad06ba6f2b5cec3a6616e9c4eda298df23542a06e7e3a599a71a0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0M2NiZDZiOWRkMzU0ODI5MTUzYTZiYWRlZWY2YmNlMzI0YmUxM2MyYWUzMmU2MjdiOWFmOTk5ZDE5YzYyMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiZTFlOGRhZmU2Zjk1MjU2OGMwODg1OTk3ZTc1ODJmZDA0NDk4ZDliMGNiMzVjYmIyNzQ3YzU2MzFhYzMzOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzZmUxNmMxNGY4NDA3NzEwMDZkZDE2M2RlMGY1MDFmNGZjMjE0MmQxYzYwOWU1Y2UxMmZhZDUwN2JjZjAwNWQifQ"
         }
       ]
@@ -219,15 +219,15 @@
       "statement": "label_eval_run.py의 결정 모델 엔진 b·b-none·c·c-none은 httpx2로 호출당 요청 하나를 재시도 없이 보내며, c 계열은 --c-route(aimlapi·openrouter·ollama)가 필수이고 그 밖의 엔진에 --c-route를 주면 거절한다.",
       "evidence": [
         {
-          "resource": "repo://scripts/label_eval_run.py#L544-L565",
+          "resource": "repo://scripts/label_eval_run.py#L643-L664",
           "version": "repo-lines-v1:sha256:77b615d0993c9f3670aa89c6c455b6265cceb3e7b171583cde5d24b5aa35615c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiM2YwN2FjM2MwOTM2ZGUwYmZhOTJhMWM2M2U4OGY3MjE3NzgwNGIxNjJhZjkyYTdkYmQ3OTRlMDhiMjRiNDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MDFjMWNlYjQxMzUzZjkzOWMxNmQ3YjkyYzg2Y2JjMTAwY2E1NjdjMGU5MGU4MTA1OGQ2OTlkZDZjM2U0MGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMTM2NGQzYTg2MGUyMGM3OWIxNzg4M2Y2NjVmNjc3Zjk3MDgwYTgwOWFlODRlN2IwMjdhY2ExZDA1NGQ5MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExODRlZjhhYmEyNTQ1ZmZlNDM0N2JhMmE1YTY4Nzg5NWUwNjU0MDI4MTlhYmY4OWFiYzY2MTQ0YzE1MjkzZjYifQ"
         },
         {
-          "resource": "repo://scripts/label_eval_run.py#L649-L695",
+          "resource": "repo://scripts/label_eval_run.py#L748-L794",
           "version": "repo-lines-v1:sha256:09455eaf265af8b86dda2e7edb6d6eac40e92c2e28cfa20907d2b32624d8ef6f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYjFlYmZjNWE3ZTFkMDg2Yjg1YWZiMGM0OWVjZWUwZTFlNzdmNjQ5NzU2ODg1OTVkMjE2NjhmNjhmOTg2NmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MGZmNTljMmJmNzFkOWZiNDA2Y2QzYmFlNjA5ZDAzNGQyMTY2MzI1MTc3ZGM2Y2NmNTUzYTNjY2FlY2NjMTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3ODJkNDJkMGFhNzU3MWNlYzhiODMyOTExY2UzY2QwNGM3YjM0MTIzZTQyNDQ1MjJkOTViNTA0YjU2MDdlZmQifQ"
         },
         {
-          "resource": "repo://scripts/label_eval_run.py#L917-L1004",
+          "resource": "repo://scripts/label_eval_run.py#L1016-L1103",
           "version": "repo-lines-v1:sha256:fad4620c1bacf9b72c099f973332a1b37cdf16a3481e526e495b8084881770c9:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkYWUxYzljOWQ4YTIxZmY3MDY0OTNjOTQ2NGI5NmUzMTMxOTkxYTFhMDUxODExZjhjZGY0NDZhM2MxZGY5MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlMTcyZTEyMjIyMTg4NTZjYTI0NWM1ZjQyYjQ0NzY2YjE4OTk3NjNlN2FmOGY0MjFhNjRkZDcwYmM3NzQ4MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxNWYwMDA4YmY3ZGRjNzMxMDY0Mjk2N2JlNjY3NjRjZTJjODlmZGE3NzA1YWIxNWM3YWZlYjllZjYzMzY4MGQifQ"
         }
       ]
@@ -238,7 +238,7 @@
       "evidence": [
         {
           "resource": "repo://docs/label-engine-eval.md#L1-L30",
-          "version": "repo-lines-v1:sha256:fcaee30a367515a724b0a3c1b839ea68465d7fb94338b46021a24bdaf7f6b3b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ODNjOGQ5Yzk2MTg4NTMwM2QwODY3MzNiZTNlNDcxNWFjMjg2YjNmMjZhZGZjMTQ3ZDE0Yjc2MTZlMmUxMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjYTYzY2FkZDU4ZDgxNjdlZTViMTBjYTc0ODUyMDUyYjhlOThjN2RjNjBhNDc0MWQ3YTNkNzExNDkzNzQzMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1NjhkYzI5NDFiNGVkYzUwNjEyMDNmNTgzNWYwMmY1Y2Q0YWNkNzhkMmVkYmI0MGExMTA1ZjRkYmUxMWUzNDAifQ"
+          "version": "repo-lines-v1:sha256:09ef996ba41e857750f8be6a49270b5aa6b50a2627b3fb9127e5f243a3ee4d43:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ODNjOGQ5Yzk2MTg4NTMwM2QwODY3MzNiZTNlNDcxNWFjMjg2YjNmMjZhZGZjMTQ3ZDE0Yjc2MTZlMmUxMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjYTYzY2FkZDU4ZDgxNjdlZTViMTBjYTc0ODUyMDUyYjhlOThjN2RjNjBhNDc0MWQ3YTNkNzExNDkzNzQzMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1NjhkYzI5NDFiNGVkYzUwNjEyMDNmNTgzNWYwMmY1Y2Q0YWNkNzhkMmVkYmI0MGExMTA1ZjRkYmUxMWUzNDAifQ"
         },
         {
           "resource": "repo://tests/unit/scripts/test_label_eval_docs.py#L1-L45",
@@ -255,7 +255,7 @@
           "version": "repo-lines-v1:sha256:e14648c12412aea7c852cd803da90bb15bbc04f3a8a06f966457133e845fdc9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZGY5NDJiMDY4ZGM2MGYyOGNjMjIzMGY5YzZhNDQxNWM1MTFmNjhhYjY5NjIwOTk3Yzk5MjQ0NGU2M2U4NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMzUwYWZkMTkyMGUwNDdkNjQ0ZDk2OTYwODFmZTAyNzljN2ZkZWRlZTM4MDNjODk3ZTA0OGVjNzYwMmM2ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyOTA3OWIyZWIyMDUzYjZlOWUyOWE0MGE3MTcyYWE2YzMzMTExZDAwOThkYjVjOGU3ZWQwNGQxMjlhNzlhOTQifQ"
         },
         {
-          "resource": "repo://scripts/label_eval_run.py#L163-L177",
+          "resource": "repo://scripts/label_eval_run.py#L262-L276",
           "version": "repo-lines-v1:sha256:e73ead979d4f0f3c0f5d8d9446ab5d7b35744fb83abe8db85f908326058e2e0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZGY5NDJiMDY4ZGM2MGYyOGNjMjIzMGY5YzZhNDQxNWM1MTFmNjhhYjY5NjIwOTk3Yzk5MjQ0NGU2M2U4NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZWViNWMyNWZmMGZlYTBkZTBjNDM2YmEyMzgwNDQ3YzdhYTc5ODg0YWZjNTVlMDE1YTYyZGEzNTI3YTUwMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzMTZjMTU1Y2E2MzBhMmMzM2Y0OTFmYTY2OTY1YjgxYTQzMWMwZTBlZDYyOTY2NGY5MTM1Nzc0NTUwMTk1MDMifQ"
         }
       ]
@@ -275,11 +275,11 @@
       "statement": "label_eval_run.py는 a·a-batch 엔진의 provider별 API 키를 OPENAI_API_KEY·GOOGLE_API_KEY 한 변수에서만 읽고, 모델을 만들기 전에 확인해 없으면 거절한다.",
       "evidence": [
         {
-          "resource": "repo://scripts/label_eval_run.py#L64-L68",
+          "resource": "repo://scripts/label_eval_run.py#L57-L61",
           "version": "repo-lines-v1:sha256:2411dd1ce4654a804c3d1b78e0f21a9e5fdfd1be38117dc85c4cf8db46eb5038:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODk4MGJhMDIwY2FjNjFhOGI5NGJjYmM3NzkyNGExM2RkMjM2OTMxOGExMjZjZmYzYjhhYTQ4OGU5MjlhMTM1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTk0NGI4YjA1NDZjNjNjYmMyYTE2YjAyOGVhZTNiNmFiZmZmNGRhMjMwYjA5MzkwMGVjMjE2ZWExZmY2MjgyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTVmOGQxZDUxYjFmMjI3Y2RmNDUwZTc5N2QzZGFkODUzMmExZTUyZWQwMzgzODBiMjRkNzc0MDE3OTdmNDEzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNiOWUyYjZjYTE4MWZiYTlkYTEwMTcyMTE5ZDlhMDQ3MTljMDNkYzJiNjVjNTFjNmJhYjA5YWQ4Nzg2OTE1YSJ9"
         },
         {
-          "resource": "repo://scripts/label_eval_run.py#L981-L987",
+          "resource": "repo://scripts/label_eval_run.py#L1080-L1086",
           "version": "repo-lines-v1:sha256:17e073472027cc99f8c2565bfa9f3976871ede8da10f493c3271c9915cd068ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI0YTExYTA0MzQ2ODI1NzYyYWZiYmRiMDZjMjIyOWZmOTM4ZmFhNmIwZGU3OTRmNTk3ZjUxNzExZTJhNGQ0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE2ODM2ODEyODEwYTdlYTZjYjQxZGI3MjIxMzdmZjdhOGY0M2ExMjBkZWRlNThhYmMyOWEyMTZhODAxNThlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjJhMmE5Mzg2NGVjMTJhNGY0MWYzZWZiMzMyMjc2NWI4YmViNTY4ZjM0Yjk1N2FkYzhmZjU2YmJlN2ExMzZkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWVhMjk2ZTYyMDllYTk3MjQxYmU1YThjNTgzNWRmZmQ0Yzg1MTRhMTlhZmQ3Nzc4MzJkNjgzMWY1Mzc0NDNmMSJ9"
         }
       ]
@@ -391,10 +391,20 @@
           "version": "repo-lines-v1:sha256:ad88844530a2762449618288a3668b142b567f87f4fc28f3ca599729e6912302:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ4ODg0NDUzMGEyNzYyNDQ5NjE4Mjg4YTM2NjhiMTQyYjU2N2Y4N2Y0ZmMyOGYzY2E1OTk3MjllNjkxMjMwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ4ODg0NDUzMGEyNzYyNDQ5NjE4Mjg4YTM2NjhiMTQyYjU2N2Y4N2Y0ZmMyOGYzY2E1OTk3MjllNjkxMjMwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmM5NDQxNmI5NWU0ZmY4MWJlNjU2ODk1YjYzNTA0OTczNTZhOTQ3YjgzZjMxYzcxZTI1OWUzMDkxMDk4YjQxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIyZjA1ZWFkNTE2ZTA4ZTAyN2U3MDM2ZmNlZTZhYTM1ODc4ZjM4MGUwMWY0OWVhNzlkOTQxMzljMTEyZmU2OCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_ea7ce2d1e8af4f3a82da220ffb1bfa08",
+      "statement": "label_eval_run.py는 mosemo.labeling을 import하지 않고 2026-12-04 이전 PydanticAI 라벨 제안 어댑터의 사본을 스크립트 안에 두어 a 엔진의 계약을 유지한다.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/label_eval_run.py#L81-L186",
+          "version": "repo-lines-v1:sha256:168f1993c58dfd7fb38a7cee7e44952ff1658a518e82d9137d698349efb3fb38:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ODM0N2VkYTZhNWY2ODQzMTUxZjNiOTQzYjU4NDY2NmNmNzMyMjY1ZDA0NGY4MmRmYzQ2NmQxZjFjNThiMDU5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlYWIyNTU4OTcwMWFjYzRiNmM5MjJmOTFiMDA4OWYzZWY5NjRhMzcwNmJlNTgyN2M4NzAyNjdhOThhMjRkZTRkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiYjBkZWYzZjA3ZjFiMjYyZjQxMGRkZjlhNmNhYjQ3OWJlMDFmNDgxYzg0MWQ1NTQyYmVmNGY0NjRiODQ5Mjg1In0"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T20:21:35.862Z"
+    "at": "2026-12-05T00:26:27.347Z"
   }
 }

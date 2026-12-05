@@ -5,7 +5,7 @@ description: 삭제 표시를 받은 계정의 데이터를 retention BC의 매�
 tags: [retention, account-deletion, batch-job, purge]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-05T00:26:27.347Z
 sources:
   - id: openwiki-source-6584408941e87d55802553ce
     resource: repo://src/mosemo/retention/application/purge.py
@@ -15,7 +15,7 @@ sources:
     resource: repo://src/mosemo/retention/domain/purges.py
   - id: openwiki-source-d69d9b9555cea40bff9f05d3
     resource: repo://src/mosemo/retention/infrastructure/tables.py
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
 ---
 
 # 계정 데이터 삭제(retention)
@@ -33,7 +33,7 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 
 `PurgeStep` 순서는 다른 행이 참조하는 행을 먼저 지우지 않도록 정해져 있다.
 
-1. `timeline_segments` → 2. `label_confirmations` → 3. `label_proposals` → 4. `activity_records` → 5. `focus_sessions` → 6. `batch_receipts` → 7. `agent_answer_records` → 8. `agent_questions` → 9. `agent_conversations` → 10. `daily_stats` → 11. `daily_markers` → 12. `labels`
+1. `timeline_segments` → 2. `label_confirmations` → 3. `label_proposals` → 4. `label_suggestion_thresholds` → 5. `activity_records` → 6. `focus_sessions` → 7. `batch_receipts` → 8. `agent_answer_records` → 9. `agent_questions` → 10. `agent_conversations` → 11. `daily_stats` → 12. `daily_markers` → 13. `labels`
 
 identity 행(기기, 인가 코드, 계정)은 마지막 마무리 트랜잭션에서 지운다.
 

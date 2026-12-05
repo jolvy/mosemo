@@ -5,7 +5,7 @@ description: PRD·요구사항·용어집으로 본 Mosemo 서버의 기능 범�
 tags: [domain, prd, glossary, api]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-05T00:26:27.347Z
 sources:
   - id: openwiki-source-8e9d01622c02cac4ba03a4c8
     resource: repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/mosemo/identity/application/accounts.py
   - id: openwiki-source-4cd5f40751206be23fa2ad3f
     resource: repo://src/mosemo/observation/presentation/focus_sessions/schemas.py
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
 ---
 
 # 제품 기능과 도메인 용어
@@ -68,7 +68,9 @@ BC 사이 의존과 패키지 구조는 [현재 구조](../architecture/current-
 ### 활동 해석
 
 - **라벨**: 사용자가 활동의 의미로 붙이는 사용자별 대표 분류. 한 구간에 최대 하나.
-- **라벨 제안**: AI가 사용 중인 라벨 중에서 골라 제시한 확정 전 판단. 이미 만든 제안은 조용히 바뀌지 않는다.
+- **라벨 제안**: AI가 사용 중인 라벨 중에서 골라 제시한 확정 전 판단. 이미 만든 제안은 조용히 바뀌지 않는다. 같은 활동을 같은 선택으로 반복 확정했으면 AI에 묻지 않고 그 선택을 제시한다.
+- **제안 강도 / 제안 문턱**: AI가 고른 답의 확률이 계정별 제안 문턱 이상이면 일반 제안, 미만이면 약한 제안이다(복사한 제안은 일반 제안, 미분류 제안은 강도 없음). 강도는 제안을 만들 때 정해져 바뀌지 않고, 문턱은 계정 시간대 04:00 경계로 하루 최대 한 번 조정된다.
+- **미분류**: 어느 라벨에도 넣지 않아 라벨이 없는 구간의 상태. 라벨 제안이 제시하거나(미분류 제안) 사용자가 확정할 수 있다.
 - **확정 라벨**: 사용자가 승인하거나 다른 라벨을 골라 확정한 라벨. 최신 확정값만 집계와 이후 제안에 반영된다([ADR 0005](../../docs/adr/0005-separate-observation-and-personal-label-confirmation.md)).
 - **미분류**: 근거가 부족해 라벨이 없는 상태. AI가 남겨 두거나 사용자가 미분류로 확정할 수 있다.
 - **라벨별 활동 시간 / 검토 대기 활동 시간 / 불투명 활동 시간**: 확정 시간, 미확정 시간, 불투명 시간을 서로 섞지 않고 따로 집계한다.
