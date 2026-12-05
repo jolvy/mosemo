@@ -4,6 +4,7 @@ from fastapi.sse import ServerSentEvent
 from pydantic import TypeAdapter
 
 from mosemo.agent.application.questions import (
+    AnswerCancelled,
     AnswerFailed,
     AnswerSaved,
     QuestionAccepted,
@@ -26,6 +27,7 @@ from mosemo.agent.presentation.schemas import (
     ConversationSummaryResponse,
     EvidenceResponse,
     QuestionAcceptedEvent,
+    QuestionCancelledEvent,
     QuestionRequest,
     QuestionResponse,
 )
@@ -111,6 +113,10 @@ class AgentMapper:
             case AnswerSaved(question=question):
                 return ServerSentEvent(
                     event="done", data=self.to_question_response(question)
+                )
+            case AnswerCancelled(question_id=question_id):
+                return ServerSentEvent(
+                    event="cancelled", data=QuestionCancelledEvent(id=question_id)
                 )
             case AnswerFailed():
                 return ServerSentEvent(

@@ -21,9 +21,12 @@ from mosemo.agent.application.questions import (
     AnswerTasks,
     AnswerWriter,
     AskQuestion,
+    CheckStop,
     FinishAnswer,
     MakeAnswer,
     QuestionAttempts,
+    StopAnswer,
+    StopProgress,
     StreamQuestion,
 )
 from mosemo.agent.application.usage import AlwaysAllowUsagePolicy, UsagePolicy
@@ -39,11 +42,15 @@ from mosemo.agent.infrastructure.answer_records import AnswerRecordRepository
 from mosemo.agent.infrastructure.conversations import (
     ConversationListQuery,
     ConversationRepository,
+    QuestionStopQuery,
 )
 from mosemo.agent.infrastructure.purges import AgentRowDeleter
 from mosemo.agent.infrastructure.tables import map_tables
 from mosemo.agent.presentation.error_docs import ERROR_DOCS
-from mosemo.agent.presentation.router import create_router
+from mosemo.agent.presentation.router import (
+    create_conversation_router,
+    create_question_router,
+)
 from mosemo.analytics.public import PeriodLapseReader, PeriodStatsReader
 from mosemo.identity.public import AccountDirectory
 from mosemo.labels.public import LabelCatalog
@@ -118,7 +125,7 @@ class AgentQuestions:
     """The question collaborators built once when an assembly root starts.
 
     The answer model and the usage policy are arguments of `ask_question`,
-    `stream_question` and `router` so that the assembly root, or a test,
+    `stream_question`, `stop_answer` and `router` so that the assembly root, or a test,
     picks them. `sessions` opens the answer jobs' own sessions; the answer
     jobs the question use cases built here start are kept to be waited for or
     cancelled.
@@ -187,6 +194,43 @@ class AgentQuestions:
             clock=self._clock,
         )
 
+    def stop_answer(
+        self,
+        *,
+        usage: UsagePolicy,
+        settings: QuestionSettings,
+        dispatcher: EventDispatcher,
+    ) -> StopAnswer:
+        """The stop request; `usage` is only the attempts' collaborator, the
+        stop never asks it."""
+        conversations = ConversationRepository()
+        return StopAnswer(
+            attempts=self._attempts(
+                conversations=conversations, usage=usage, settings=settings
+            ),
+            progress=StopProgress(
+                stops=QuestionStopQuery(), conversations=conversations
+            ),
+            settings=settings,
+            dispatcher=dispatcher,
+            clock=self._clock,
+        )
+
+    def _attempts(
+        self,
+        *,
+        conversations: ConversationRepository,
+        usage: UsagePolicy,
+        settings: QuestionSettings,
+    ) -> QuestionAttempts:
+        return QuestionAttempts(
+            accounts=self._accounts,
+            conversations=conversations,
+            records=AnswerRecordRepository(),
+            usage=usage,
+            settings=settings,
+        )
+
     def _answering(
         self,
         *,
@@ -197,12 +241,8 @@ class AgentQuestions:
     ) -> tuple[QuestionAttempts, AnswerJob]:
         """The acceptance and the answer job the question use cases share."""
         conversations = ConversationRepository()
-        attempts = QuestionAttempts(
-            accounts=self._accounts,
-            conversations=conversations,
-            records=AnswerRecordRepository(),
-            usage=usage,
-            settings=settings,
+        attempts = self._attempts(
+            conversations=conversations, usage=usage, settings=settings
         )
         make = MakeAnswer(
             requests=AnswerRequests(
@@ -220,9 +260,11 @@ class AgentQuestions:
         return attempts, AnswerJob(
             sessions=self._sessions,
             make=make,
+            check_stop=CheckStop(stops=QuestionStopQuery()),
             finish=FinishAnswer(
                 attempts=attempts, dispatcher=dispatcher, clock=self._clock
             ),
+            settings=settings,
         )
 
     def router(
@@ -233,32 +275,43 @@ class AgentQuestions:
         settings: QuestionSettings,
         dispatcher: EventDispatcher,
     ) -> APIRouter:
-        """The question and conversation routes."""
+        """The question, answer stop and conversation routes."""
         conversations = ConversationRepository()
-        return create_router(
-            ask_question=self.ask_question(
-                model=model,
-                usage=usage,
-                settings=settings,
-                dispatcher=dispatcher,
-            ),
-            stream_question=self.stream_question(
-                model=model,
-                usage=usage,
-                settings=settings,
-                dispatcher=dispatcher,
-            ),
-            list_conversations=ListConversations(
-                accounts=self._accounts, conversations=ConversationListQuery()
-            ),
-            get_conversation=GetConversation(
-                accounts=self._accounts, conversations=conversations
-            ),
-            delete_conversation=DeleteConversation(
-                accounts=self._accounts,
-                conversations=conversations,
-                settings=settings,
-                dispatcher=dispatcher,
-                clock=self._clock,
-            ),
+        router = APIRouter()
+        router.include_router(
+            create_question_router(
+                ask_question=self.ask_question(
+                    model=model,
+                    usage=usage,
+                    settings=settings,
+                    dispatcher=dispatcher,
+                ),
+                stream_question=self.stream_question(
+                    model=model,
+                    usage=usage,
+                    settings=settings,
+                    dispatcher=dispatcher,
+                ),
+                stop_answer=self.stop_answer(
+                    usage=usage, settings=settings, dispatcher=dispatcher
+                ),
+            )
         )
+        router.include_router(
+            create_conversation_router(
+                list_conversations=ListConversations(
+                    accounts=self._accounts, conversations=ConversationListQuery()
+                ),
+                get_conversation=GetConversation(
+                    accounts=self._accounts, conversations=conversations
+                ),
+                delete_conversation=DeleteConversation(
+                    accounts=self._accounts,
+                    conversations=conversations,
+                    settings=settings,
+                    dispatcher=dispatcher,
+                    clock=self._clock,
+                ),
+            )
+        )
+        return router

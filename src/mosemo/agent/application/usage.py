@@ -19,7 +19,10 @@ class UsagePolicy(ABC):
 
     @abstractmethod
     async def record_usage(self, db_session: AsyncSession, usage: AnswerUsage) -> None:
-        """After an answer was made and saved, only then."""
+        """After making an answer, in its finish: for a saved answer and for
+        a question the account stopped, also one stopped before any text and
+        so not saved. Never for a question no answer was made for or an
+        answer dropped because its acceptance expired."""
 
 
 class AlwaysAllowUsagePolicy(UsagePolicy):

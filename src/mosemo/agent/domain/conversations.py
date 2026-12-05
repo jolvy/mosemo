@@ -270,11 +270,21 @@ class Conversation(AggregateRoot):
         self.last_asked_at = own.accepted_at
         return own
 
-    def cancel(self, *, question_id: UUID, accepted_at: datetime) -> None:
-        """Remove the caller's own acceptance if it is still there."""
+    def cancel(self, *, question_id: UUID, accepted_at: datetime) -> bool:
+        """Remove the caller's own acceptance if it is still there; return
+        whether it was."""
         own = self._own_acceptance(question_id, accepted_at=accepted_at)
-        if own is not None:
-            self.questions.remove(own)
+        if own is None:
+            return False
+        self.questions.remove(own)
+        return True
+
+    def answered_question(self, question_id: UUID) -> Question | None:
+        """The question with this identifier once it is answered."""
+        for question in self.answered_questions():
+            if question.id == question_id:
+                return question
+        return None
 
     def _pending(self) -> list[Question]:
         return [question for question in self.questions if question.is_pending()]
