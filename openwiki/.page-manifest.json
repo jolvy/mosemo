@@ -16,11 +16,11 @@
       "completedRunId": "1a07aac1-68de-4037-a5b0-45b6771b6053"
     },
     "/openwiki/decisions/active-decisions.md": {
-      "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
-      "sourceFingerprint": "sha256:6d84b979be78c394121c5fffdfcdd19d0689dd8ccdecf55f7cf80afb0c5e7ea4",
-      "pageVersion": "sha256:3308f28bc3978aa21a3a6d36a35d8fd0738a65f9c1a0883038d55ea6c41a46f7",
+      "pageVersion": "sha256:715662bbc8d7d8fbef724c744725fd23a34422d7e615246d9b424174f5dfb8b7",
       "completedBy": "claude-code",
-      "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
+      "completedRunId": "a8db1be6-8c9e-4b07-8748-cb9ed9ea1534",
+      "gitHead": "56f5b2fa643bea3a52404a8ee8a22e55262f8b34",
+      "sourceFingerprint": "sha256:45d570aa646af4436838b9ede309c3f9a61bcf7ee5ff3f27abaa5d832cb26044"
     },
     "/openwiki/decisions/active-prds.md": {
       "gitHead": "4855eb8b65788f7e5794a5800af50f9e0e795b0f",
@@ -51,11 +51,11 @@
       "completedRunId": "81545cf3-34b5-4b33-b799-949c5f31d926"
     },
     "/openwiki/domain/activity-agent.md": {
-      "pageVersion": "sha256:10e165b62f5e8d22ea9532395f173b7ccb9e2b7d03b134426754a5b29d28d549",
+      "pageVersion": "sha256:24f18974ef5195cb95f99cb6479f3282d7a771e5918027bb37226df7b1ca91a2",
       "completedBy": "claude-code",
-      "completedRunId": "81d4a7ed-679a-4272-9165-89b144c4d6dd",
-      "gitHead": "f30fbf4bb5eb3a176992e13cc086329566f55588",
-      "sourceFingerprint": "sha256:0ff448d59071d8ea200c84d017ac5761e6251d51b29603ce4e7259fbdead77dd"
+      "completedRunId": "a8db1be6-8c9e-4b07-8748-cb9ed9ea1534",
+      "gitHead": "56f5b2fa643bea3a52404a8ee8a22e55262f8b34",
+      "sourceFingerprint": "sha256:45d570aa646af4436838b9ede309c3f9a61bcf7ee5ff3f27abaa5d832cb26044"
     },
     "/openwiki/domain/activity-analytics.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
@@ -65,11 +65,11 @@
       "completedRunId": "a9df54e2-abde-4c39-a027-2e186dc846d7"
     },
     "/openwiki/domain/product-overview.md": {
-      "gitHead": "4855eb8b65788f7e5794a5800af50f9e0e795b0f",
-      "sourceFingerprint": "sha256:e36b8957df167a1bc5d63f6da9ce3302886bc5c5ee33e2cc4d9b4ebf4f9bfea1",
-      "pageVersion": "sha256:5bb92e87247f4baa54ba6bdbad413701f269867bb9dbe9592b10ea678de5addb",
+      "pageVersion": "sha256:e3ca531ccab30d881aeca4d30c2b49c2df6c0b55720be1470291a9d6a170948b",
       "completedBy": "claude-code",
-      "completedRunId": "ea3b8ae1-7153-4ffe-8dd6-16b636c7ec55"
+      "completedRunId": "a8db1be6-8c9e-4b07-8748-cb9ed9ea1534",
+      "gitHead": "56f5b2fa643bea3a52404a8ee8a22e55262f8b34",
+      "sourceFingerprint": "sha256:45d570aa646af4436838b9ede309c3f9a61bcf7ee5ff3f27abaa5d832cb26044"
     },
     "/openwiki/operations/aws-eks-lab.md": {
       "gitHead": "2a0a6c707fad9149fa6292bd5464778ea3fe7414",
