@@ -6,6 +6,7 @@ The API runs as a process started by the fixture with `AGENT_MODEL=test`
 is created in the database and its access token is issued with the test JWT
 key instead of Kakao. The test model fills the lookups with fixed arguments,
 so only statuses and the response shape are checked, not evidence numbers.
+A streamed question is read line by line as it comes.
 """
 
 from collections.abc import AsyncIterator
@@ -20,10 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.platform.clock import utc_now
+from tests.support.agent import stream_events
 from tests.support.e2e import E2eSystem
 from tests.support.identity import token_service
 
 QUESTIONS = "/api/v1/agent/questions"
+STREAM = "/api/v1/agent/questions/stream"
 CONVERSATIONS = "/api/v1/agent/conversations"
 
 
@@ -111,3 +114,32 @@ async def test_ask_follow_up_list_get_and_delete_a_conversation(
         client, "GET", f"{CONVERSATIONS}/{conversation_id}", status=404
     )
     assert missing.json()["error"]["status"] == "AGENT_CONVERSATION_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_a_streamed_question_is_accepted_then_done_and_kept(
+    client: httpx2.AsyncClient,
+) -> None:
+    """TC-18: the events of a streamed question over real HTTP."""
+    question_id = str(uuid4())
+    async with client.stream(
+        "POST",
+        STREAM,
+        json={"id": question_id, "conversationId": None, "text": "오늘 집중은?"},
+    ) as response:
+        assert response.status_code == 200
+        assert response.headers["Content-Type"].startswith("text/event-stream")
+        lines = [line async for line in response.aiter_lines()]
+
+    events = stream_events(lines)
+    assert events[0].name == "accepted"
+    assert events[0].data["id"] == question_id
+    assert events[-1].name == "done"
+    done = events[-1].data
+    assert done["id"] == question_id
+    assert done["conversationId"] == events[0].data["conversationId"]
+
+    conversation = (
+        await call(client, "GET", f"{CONVERSATIONS}/{done['conversationId']}")
+    ).json()
+    assert conversation["questions"] == [done]

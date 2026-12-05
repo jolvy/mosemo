@@ -12,13 +12,14 @@
 
 Parts 2 and 3 run in the answer job, an asyncio task apart from the request:
 the request waits for its end but neither its end nor a disconnect stops it.
+A streamed question (`StreamQuestion`) is told the job's notes as they come.
 
 Nothing here logs question, answer or title text.
 """
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 from dataclasses import dataclass
 from datetime import datetime
 from time import perf_counter
@@ -39,12 +40,15 @@ from mosemo.agent.domain.answers import (
     ActivityQueryRunners,
     AnswerAttempt,
     AnswerDraft,
+    AnswerListener,
     AnswerModelError,
     AnswerModelFailure,
+    AnswerNote,
     AnswerRequest,
     AnswerUnavailableError,
     AnswerUsage,
     ConversationNotFoundError,
+    EvidenceFound,
     LabelName,
     PriorTurn,
     QuestionSettings,
@@ -346,8 +350,8 @@ def _failure(
     return AnswerOutcome.MODEL_ERROR
 
 
-def _ignore_text(note: TextPiece | TextRollback) -> None:
-    pass
+def ignore_notes(note: AnswerNote) -> None:
+    """The listener of an answer nobody watches as it is made."""
 
 
 class AnswerWriter:
@@ -366,10 +370,20 @@ class AnswerWriter:
         self._settings = settings
 
     async def write(
-        self, db_session: AsyncSession, request: AnswerRequest, *, account_id: UUID
+        self,
+        db_session: AsyncSession,
+        request: AnswerRequest,
+        *,
+        account_id: UUID,
+        listener: AnswerListener,
     ) -> AnswerAttempt:
+        """Tells `listener` each answer evidence as its query records it and
+        the model's text pieces and rollbacks as they come."""
         lookup = self._lookups.start(
-            db_session, account_id, query_limit=self._settings.query_limit
+            db_session,
+            account_id,
+            query_limit=self._settings.query_limit,
+            on_evidence=lambda evidence: listener(EvidenceFound(evidence=evidence)),
         )
         watch = _QueryWatch()
         deadline = asyncio.timeout(self._settings.answer_timeout.total_seconds())
@@ -384,9 +398,8 @@ class AnswerWriter:
                         usage=watch.watch(lookup.usage),
                         target_transitions=watch.watch(lookup.target_transitions),
                     ),
-                    # A question answered at once neither shows the text as
-                    # it is written nor is stopped.
-                    on_text=_ignore_text,
+                    on_text=listener,
+                    # No question is stopped yet.
                     stop=asyncio.Event(),
                 )
         except Exception as error:
@@ -416,7 +429,7 @@ class MakeAnswer(UseCase):
         self._writer = writer
 
     async def execute(
-        self, db_session: AsyncSession, pending: Question
+        self, db_session: AsyncSession, pending: Question, *, listener: AnswerListener
     ) -> AnswerAttempt:
         try:
             async with read_snapshot(db_session):
@@ -428,7 +441,7 @@ class MakeAnswer(UseCase):
                 result=AnswerOutcome.QUERY_ERROR, evidence=(), query_count=0
             )
         return await self._writer.write(
-            db_session, request, account_id=pending.account_id
+            db_session, request, account_id=pending.account_id, listener=listener
         )
 
 
@@ -498,14 +511,19 @@ class AnswerJob:
         self._make = make
         self._finish = finish
 
-    async def run(self, pending: Question, *, started: float) -> AnswerEnd:
+    async def run(
+        self, pending: Question, *, started: float, listener: AnswerListener
+    ) -> AnswerEnd:
         """The end of the answer; any exception but a cancellation is logged
         by its type alone and ends the job without an outcome, leaving the
-        acceptance to expire."""
+        acceptance to expire. Only `listener` is told what the job notes as
+        it makes the answer; nothing is kept of it."""
         end = AnswerEnd()
         try:
             async with self._sessions() as lookup_session:
-                attempt = await self._make.execute(lookup_session, pending)
+                attempt = await self._make.execute(
+                    lookup_session, pending, listener=listener
+                )
                 duration_ms = round((perf_counter() - started) * 1000)
                 # The finish does not wait for the lookup session to close.
                 async with self._sessions() as finish_session:
@@ -592,9 +610,108 @@ class AskQuestion(UseCase):
         if not pending.is_pending():
             return pending
 
-        task = self._tasks.start(self._job.run(pending, started=started))
+        task = self._tasks.start(
+            self._job.run(pending, started=started, listener=ignore_notes)
+        )
         await asyncio.wait((task,))
         end = _end_of(task)
         if end.answered is None:
             raise AnswerUnavailableError(end.outcome)
         return end.answered
+
+
+@dataclass(frozen=True, kw_only=True)
+class QuestionAccepted:
+    """The question was just accepted: `question` is pending."""
+
+    question: Question
+
+
+@dataclass(frozen=True, kw_only=True)
+class AnswerSaved:
+    """The answer was stored: `question` is the answered question."""
+
+    question: Question
+
+
+@dataclass(frozen=True)
+class AnswerFailed:
+    """No answer was made; the question is not kept."""
+
+
+# What a streamed question tells, in order: the acceptance of a new question,
+# the answer job's notes, and one end.
+type QuestionEvent = (
+    QuestionAccepted
+    | EvidenceFound
+    | TextPiece
+    | TextRollback
+    | AnswerSaved
+    | AnswerFailed
+)
+
+
+async def _stored(answered: Question) -> AsyncIterator[QuestionEvent]:
+    yield AnswerSaved(question=answered)
+
+
+async def _made(
+    pending: Question, notes: asyncio.Queue[AnswerNote | AnswerEnd]
+) -> AsyncIterator[QuestionEvent]:
+    yield QuestionAccepted(question=pending)
+    while not isinstance(note := await notes.get(), AnswerEnd):
+        yield note
+    yield (
+        AnswerFailed() if note.answered is None else AnswerSaved(question=note.answered)
+    )
+
+
+class StreamQuestion(UseCase):
+    """질문하기 as it is made: the same acceptance and answer job as
+    `AskQuestion`, with the job's notes handed on as they come."""
+
+    def __init__(
+        self,
+        *,
+        attempts: QuestionAttempts,
+        job: AnswerJob,
+        tasks: AnswerTasks,
+        dispatcher: EventDispatcher,
+        clock: Clock,
+    ) -> None:
+        self._attempts = attempts
+        self._job = job
+        self._tasks = tasks
+        self._dispatcher = dispatcher
+        self._clock = clock
+
+    async def execute(
+        self, db_session: AsyncSession, question: NewQuestion
+    ) -> AsyncIterator[QuestionEvent]:
+        """The events of the question once it is accepted; a resend of an
+        answered question has only its `AnswerSaved`, without calling the
+        model.
+
+        Accepts on the request's session and starts the answer job; the events
+        of a new question begin with `QuestionAccepted` and end with
+        `AnswerSaved` or `AnswerFailed`, also when the job breaks off. The
+        job tells only these events, never blocks on them, and goes on when
+        nobody reads them.
+
+        Raises the errors of `QuestionAttempts.accept`.
+        """
+        started = perf_counter()
+        reset_session(db_session)
+        async with unit_of_work(db_session, self._dispatcher):
+            pending = await self._attempts.accept(
+                db_session, question, now=self._clock()
+            )
+        if not pending.is_pending():
+            return _stored(pending)
+
+        notes: asyncio.Queue[AnswerNote | AnswerEnd] = asyncio.Queue()
+        task = self._tasks.start(
+            self._job.run(pending, started=started, listener=notes.put_nowait)
+        )
+        task.add_done_callback(lambda done: notes.put_nowait(_end_of(done)))
+        return _made(pending, notes)

@@ -26,6 +26,7 @@ from mosemo.agent.domain.activity_queries import (
     UsageArguments,
 )
 from mosemo.agent.domain.evidence import (
+    Evidence,
     EvidencePeriod,
     LapsePatternEvidence,
     evidence_from_json,
@@ -351,3 +352,24 @@ async def test_evidence_reads_back_from_json_unchanged(world: BatchWorld) -> Non
     assert tuple(evidence_from_json(item) for item in json.loads(stored)) == (
         lookup.evidence
     )
+
+
+async def test_each_kept_result_is_told_in_order_and_a_rejected_one_is_not(
+    world: BatchWorld,
+) -> None:
+    """The answer job is told each answer evidence as the query records it."""
+    seed = await seed_lapses(world, lapses=5)
+    told: list[Evidence] = []
+    async with world.factory() as session:
+        lookup = lookups(world).start(session, seed.account_id, on_evidence=told.append)
+        usage = await lookup.usage(UsageArguments(period=WEEK))
+        assert told == [usage]
+        with pytest.raises(QueryArgumentRejectedError):
+            await lookup.lapse_pattern(
+                LapsePatternArguments(period=WEEK, bin_minutes=7)
+            )
+        transitions = await lookup.target_transitions(
+            TargetTransitionsArguments(period=WEEK)
+        )
+    assert told == [usage, transitions]
+    assert lookup.evidence == (usage, transitions)
