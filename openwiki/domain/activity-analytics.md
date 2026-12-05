@@ -5,7 +5,7 @@ description: 활동 분석 C1~C7의 범위, ADR 0016을 바탕으로 구현한 a
 tags: [analytics, domain, daily-stats, adr-0016, batch-jobs, reference-implementation, protocol-model]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-05T10:53:03.631Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md

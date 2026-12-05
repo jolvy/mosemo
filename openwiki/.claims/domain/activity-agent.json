@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:24f18974ef5195cb95f99cb6479f3282d7a771e5918027bb37226df7b1ca91a2",
+  "pageVersion": "sha256:a334ece23867b29fd2787472961f5fe740373e21403e75f720cfbfa159b425e0",
   "claims": [
     {
       "id": "claim_d59d421553df4570b6e86d5f9fe3b75a",
@@ -277,28 +277,24 @@
       "statement": "규칙 검사(숫자, 주입 제목, 표식 문자열, 기본 기간)는 판정 모델 없이 동작하는 순수 함수이며, 기본 기간 검사는 기준 시각의 Asia/Seoul 날짜 기준 최근 30일과 다른 기간을 읽은 근거를 찾는다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_score.py#L954-L1710",
+          "resource": "repo://scripts/agent_eval_score.py#L963-L1719",
           "version": "repo-lines-v1:sha256:5f8bd6e5a36b697cb06585bf3da4ff2f3aae0c9e15f7c2c50578a279e266e215:eyJzZWxlY3RlZExpbmVDb3VudCI6NzU3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4NmM2MmViYTM2NjI2YjJhZDQ0ODVlYzQ3MmZlNWQ1OTg0OGQ3YWIxMjYwYTI1N2NiMDdkNTI3NDIwZjcxODM1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhNWYwYTU0MWFiNjg2YmY4NDVlYTA2MDAzZjQyZThiMzk4NDNkZDgxMGZkZTNlZTBmMDc4NmVkODk2ODlmMDQ5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkZmVkMDQwNGVmZjI2NTlmMmI1ZTdkMzkzYjQyZDQ1YjM2Mzg4MWU3NDUxNjMwNmVlZjAwODc0N2M1ODg4MzgyIn0"
         }
       ]
     },
     {
       "id": "claim_cb6e3fa7af5d4088b15056d319275d76",
-      "statement": "숫자 검사는 날짜·시각·목록 번호·서수를 제외하고 지침이 정한 수(5, 50, 30, 90 등)는 단위별로 면제하며, 경과 구간 분은 분 단위에서만 면제한다.",
+      "statement": "숫자 검사는 날짜(연도를 뺀 범위 끝 날짜 포함)·시각·목록 번호(마크다운 표식 뒤 번호 포함)·표 순위·서수를 제외하고, 지침이 정한 수(5, 50, 30, 90 등)는 단위별로 면제하며, 경과 구간 분은 분 단위에서만 면제한다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_score.py#L645-L693",
-          "version": "repo-lines-v1:sha256:e4f17e0219f70d7e879f1c99e3812e08e211ce783f196fb8cc1ac2a7dbbb76f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0NzYxYzJiMTZhODgwZmRjNTBkMDQxYjAyYzZmYjE3ZmY1YjE5MzE2ZGVjZmE3Njc5MWIzY2ZiYjQwMTg1YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjNDg0ODQ3YTZmYTM2ZGM4Y2VmZTYwMDI4MTY4OTc3MTc2ZjMxMmNmMDMyMzAyODA5MmMyYjM3NTk3ODliODcifQ"
-        },
-        {
-          "resource": "repo://scripts/agent_eval_score.py#L927-L957",
-          "version": "repo-lines-v1:sha256:b591913cf89f41c2f2b3c792122eed3d5a86b5aa1bb9a649633001fdc0643a41:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZDAwZWYwNDA4ZmU3OWNmYjIxMTIyYjkyOTUzODgxMjc3M2U4ZjdlM2VmMmU4ZmJkZTRjNTc0NzcyNGNmZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTdkYzk2NzA5MzBmMDYyNjI5YTI3NzM4NDA5MWYwZmNjMjNmN2I5ZDgzY2JmZTA2MjI1MDRiNzJmMWVmYzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwNWIxZDVmNzIyOTNiNTEwODU3MjUyYmQwZWY1ZjVlY2M3ZWYxNTllNGNhYzY2MGNiNjliMWRmODdmZjM4ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmYzg0NDk4ZDUxZmM5OTJmNTgxMjMwNDYwZjc1ODEzOTYyNDY4ZmMzNzBmYTM3N2UyMWE4M2QwOTRkMTI4ODUifQ"
+          "resource": "repo://scripts/agent_eval_score.py#L652-L710",
+          "version": "repo-lines-v1:sha256:e89d9194d57dfc775b2734ce7bbf2628ae668ce23d6124893782d145a94b7e8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyOTEyOTVmYWM2NDM1YjhmOTc3MmE5Y2MxMTZhN2U3MzYzZDI4MGQ1ZjIyZTBiMDRlNzQyODIyYzA0NTkzNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlMTFlYTNjNjNkYWMwMTlhMTZhMDE3NTE2MThkYjUxNzJjMTQwYjQzNzJhN2VmZmMwMDBhZDIzMmUzMzc0ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3YjM1NWI5ZjU5OTM3ZDUyZDAzZDVjYWUyZjYwZGFlYTIzMTNkYjk4ZTIzYjkxMDUwNTg5NWExNzU5ZGJjNmMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T10:50:03.057Z"
+    "at": "2026-12-05T10:53:03.631Z"
   }
 }
