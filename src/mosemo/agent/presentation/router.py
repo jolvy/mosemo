@@ -14,6 +14,7 @@ from mosemo.agent.application.conversations import (
 from mosemo.agent.application.questions import (
     AskQuestion,
     QuestionEvent,
+    StopAnswer,
     StreamQuestion,
 )
 from mosemo.agent.domain.answers import (
@@ -78,6 +79,9 @@ QuestionStreamData = (
     | ErrorResponse
 )
 ConversationIdPath = Annotated[UUID, Path(description="대화 식별자입니다.")]
+QuestionIdPath = Annotated[
+    UUID, Path(description="클라이언트가 만든 질문 식별자입니다.")
+]
 
 
 def _responses(success: int, *errors: ApiErrorCode) -> dict[int | str, dict[str, Any]]:
@@ -99,14 +103,13 @@ def api_errors() -> Iterator[None]:
         raise ApiException(ERROR_CODES[type(exc)]) from exc
 
 
-def create_router(
+def create_question_router(
     *,
     ask_question: AskQuestion,
     stream_question: StreamQuestion,
-    list_conversations: ListConversations,
-    get_conversation: GetConversation,
-    delete_conversation: DeleteConversation,
+    stop_answer: StopAnswer,
 ) -> APIRouter:
+    """The question and answer stop routes."""
     router = APIRouter()
     mapper = AgentMapper()
 
@@ -208,6 +211,68 @@ def create_router(
         # Each event is sent with its name; its `data` is one of the forms.
         async for event in events:
             yield mapper.to_server_sent_event(event)
+
+    @router.post(
+        "/questions/{question_id}/stop",
+        operation_id="agentQuestionStop",
+        response_model=QuestionResponse,
+        summary="답변 중단",
+        description=(
+            "답변을 만드는 중인 질문의 답변 만들기를 멈추고, 중단 처리가 끝난 뒤 "
+            "응답합니다. 요청 본문은 없습니다. 모델이 낸 문장(조회를 불렀으면 마지막 "
+            "조회 뒤의 문장)이 있으면 `stopped`가 true인 답변으로 저장해 200으로 "
+            "반환하고, 없으면 질문을 저장하지 않고 204를 반환합니다. 정해진 대기 시간 "
+            "안에 중단 처리가 끝나지 않으면 질문을 저장하지 않고 204를 반환합니다. "
+            "이미 답변이 저장된 질문은 그 답변을 바꾸지 않고 200으로 반환합니다. 없는 "
+            "질문과 다른 계정의 질문은 204입니다. 질문 받기를 끈 설정과 사용량 정책의 "
+            "영향을 받지 않습니다. 스트림이 열려 있으면 같은 결과가 `done` 또는 "
+            "`cancelled` 이벤트로도 옵니다."
+        ),
+        response_description="저장된 질문과 답변입니다.",
+        responses={
+            status.HTTP_200_OK: {"headers": NO_STORE_HEADER},
+            status.HTTP_204_NO_CONTENT: {
+                "description": "저장된 답변이 없습니다. 본문은 없습니다.",
+                "headers": NO_STORE_HEADER,
+            },
+            **api_error_responses(
+                CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN,
+                CommonErrorCode.INVALID_ARGUMENT,
+            ),
+        },
+    )
+    async def stop_answer_route(
+        question_id: QuestionIdPath,
+        response: Response,
+        *,
+        db_session: SessionDep,
+        account: CurrentAccountDep,
+    ) -> QuestionResponse | Response:
+        with api_errors():
+            answered = await stop_answer.execute(
+                db_session, account_id=account.account_id, question_id=question_id
+            )
+        if answered is None:
+            # Nothing of the question is kept.
+            return Response(
+                status_code=status.HTTP_204_NO_CONTENT,
+                headers={"Cache-Control": "no-store"},
+            )
+        response.headers["Cache-Control"] = "no-store"
+        return mapper.to_question_response(answered)
+
+    return router
+
+
+def create_conversation_router(
+    *,
+    list_conversations: ListConversations,
+    get_conversation: GetConversation,
+    delete_conversation: DeleteConversation,
+) -> APIRouter:
+    """The conversation list, read and delete routes."""
+    router = APIRouter()
+    mapper = AgentMapper()
 
     @router.get(
         "/conversations",

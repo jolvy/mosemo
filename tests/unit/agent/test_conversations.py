@@ -392,17 +392,33 @@ class TestCancel:
         answered = accept_and_answer(conversation, START)
         pending = accept(conversation, START + timedelta(minutes=1))
 
-        conversation.cancel(question_id=pending.id, accepted_at=pending.accepted_at)
+        removed = conversation.cancel(
+            question_id=pending.id, accepted_at=pending.accepted_at
+        )
 
+        assert removed
         assert conversation.questions == [answered]
 
     def test_without_an_own_acceptance_nothing_changes(self) -> None:
         conversation = new_conversation()
         pending = accept(conversation, START)
 
-        conversation.cancel(question_id=pending.id, accepted_at=START - EXPIRY)
+        removed = conversation.cancel(
+            question_id=pending.id, accepted_at=START - EXPIRY
+        )
 
+        assert not removed
         assert conversation.questions == [pending]
+
+
+def test_only_an_answered_question_is_given_by_its_identifier() -> None:
+    conversation = new_conversation()
+    answered = accept_and_answer(conversation, START)
+    pending = accept(conversation, START + timedelta(minutes=1))
+
+    assert conversation.answered_question(answered.id) is answered
+    assert conversation.answered_question(pending.id) is None
+    assert conversation.answered_question(uuid4()) is None
 
 
 def test_a_question_without_an_answer_has_none_to_give() -> None:

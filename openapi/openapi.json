@@ -7018,7 +7018,7 @@
               "application/json": {
                 "examples": {
                   "AGENT_ANSWER_UNAVAILABLE": {
-                    "description": "답변을 만들지 못했거나 질문 받기가 꺼져 있습니다. 질문은 저장하지 않으며 같은 질문 id로 다시 보낼 수 있습니다. 스트리밍 질문은 질문 받기가 꺼져 있을 때만 이 응답을 받고, 접수 뒤 답변을 만들지 못하면 같은 본문의 `error` 이벤트로 받습니다.",
+                    "description": "답변을 만들지 못했거나 질문 받기가 꺼져 있거나 문장 없이 답변 중단되었습니다. 질문은 저장하지 않으며 같은 질문 id로 다시 보낼 수 있습니다. 스트리밍 질문은 질문 받기가 꺼져 있을 때만 이 응답을 받고, 접수 뒤 답변을 만들지 못하면 같은 본문의 `error` 이벤트로, 문장 없이 답변 중단되면 `cancelled` 이벤트로 받습니다.",
                     "summary": "Answer unavailable",
                     "value": {
                       "error": {
@@ -7430,7 +7430,7 @@
               "application/json": {
                 "examples": {
                   "AGENT_ANSWER_UNAVAILABLE": {
-                    "description": "답변을 만들지 못했거나 질문 받기가 꺼져 있습니다. 질문은 저장하지 않으며 같은 질문 id로 다시 보낼 수 있습니다. 스트리밍 질문은 질문 받기가 꺼져 있을 때만 이 응답을 받고, 접수 뒤 답변을 만들지 못하면 같은 본문의 `error` 이벤트로 받습니다.",
+                    "description": "답변을 만들지 못했거나 질문 받기가 꺼져 있거나 문장 없이 답변 중단되었습니다. 질문은 저장하지 않으며 같은 질문 id로 다시 보낼 수 있습니다. 스트리밍 질문은 질문 받기가 꺼져 있을 때만 이 응답을 받고, 접수 뒤 답변을 만들지 못하면 같은 본문의 `error` 이벤트로, 문장 없이 답변 중단되면 `cancelled` 이벤트로 받습니다.",
                     "summary": "Answer unavailable",
                     "value": {
                       "error": {
@@ -7465,6 +7465,257 @@
           }
         ],
         "summary": "에이전트에게 스트리밍 질문",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/v1/agent/questions/{question_id}/stop": {
+      "post": {
+        "description": "답변을 만드는 중인 질문의 답변 만들기를 멈추고, 중단 처리가 끝난 뒤 응답합니다. 요청 본문은 없습니다. 모델이 낸 문장(조회를 불렀으면 마지막 조회 뒤의 문장)이 있으면 `stopped`가 true인 답변으로 저장해 200으로 반환하고, 없으면 질문을 저장하지 않고 204를 반환합니다. 정해진 대기 시간 안에 중단 처리가 끝나지 않으면 질문을 저장하지 않고 204를 반환합니다. 이미 답변이 저장된 질문은 그 답변을 바꾸지 않고 200으로 반환합니다. 없는 질문과 다른 계정의 질문은 204입니다. 질문 받기를 끈 설정과 사용량 정책의 영향을 받지 않습니다. 스트림이 열려 있으면 같은 결과가 `done` 또는 `cancelled` 이벤트로도 옵니다.",
+        "operationId": "agentQuestionStop",
+        "parameters": [
+          {
+            "description": "클라이언트가 만든 질문 식별자입니다.",
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "description": "클라이언트가 만든 질문 식별자입니다.",
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionResponse"
+                }
+              }
+            },
+            "description": "저장된 질문과 답변입니다.",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "저장된 답변이 없습니다. 본문은 없습니다.",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_INVALID_ACCESS_TOKEN": {
+                    "description": "Bearer 액세스 토큰이 유효하지 않거나 누락되었습니다.",
+                    "summary": "Invalid access token",
+                    "value": {
+                      "error": {
+                        "code": 401,
+                        "details": [],
+                        "message": "Invalid or expired access token",
+                        "status": "AUTH_INVALID_ACCESS_TOKEN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "WWW-Authenticate": {
+                "description": "클라이언트가 사용해야 하는 인증 방식입니다.",
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "REQUEST_ROUTE_NOT_FOUND": {
+                    "description": "요청한 API route를 찾을 수 없습니다.",
+                    "summary": "Route not found",
+                    "value": {
+                      "error": {
+                        "code": 404,
+                        "details": [],
+                        "message": "API route not found",
+                        "status": "REQUEST_ROUTE_NOT_FOUND"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "REQUEST_METHOD_NOT_ALLOWED": {
+                    "description": "요청 method가 해당 API route에서 허용되지 않습니다.",
+                    "summary": "Method not allowed",
+                    "value": {
+                      "error": {
+                        "code": 405,
+                        "details": [],
+                        "message": "Method not allowed",
+                        "status": "REQUEST_METHOD_NOT_ALLOWED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Method Not Allowed",
+            "headers": {
+              "Allow": {
+                "description": "해당 route에서 허용되는 HTTP method 목록입니다.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_ARGUMENT": {
+                    "description": "요청 입력값 검증에 실패했습니다.",
+                    "summary": "Invalid argument",
+                    "value": {
+                      "error": {
+                        "code": 422,
+                        "details": [
+                          {
+                            "loc": [
+                              "body",
+                              "users",
+                              0,
+                              "email"
+                            ],
+                            "msg": "Field required",
+                            "type": "missing"
+                          }
+                        ],
+                        "message": "Request validation failed.",
+                        "status": "INVALID_ARGUMENT"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_SERVER_ERROR": {
+                    "description": "예상하지 못한 서버 오류가 발생했습니다.",
+                    "summary": "Internal server error",
+                    "value": {
+                      "error": {
+                        "code": 500,
+                        "details": [],
+                        "message": "Internal server error",
+                        "status": "INTERNAL_SERVER_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "답변 중단",
         "tags": [
           "agent"
         ]

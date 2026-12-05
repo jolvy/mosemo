@@ -151,12 +151,21 @@ DEFAULT_ANSWER_TIMEOUT = timedelta(seconds=45)
 
 @dataclass(frozen=True, kw_only=True)
 class QuestionSettings:
-    """Whether questions are taken, how long making an answer may take and
-    how many activity queries it may call."""
+    """Whether questions are taken, how long making an answer may take, how
+    many activity queries it may call, and the pacing of an answer stop.
+
+    The stop values are not settings of the assembly root; tests shorten them.
+    """
 
     questions_enabled: bool = True
     answer_timeout: timedelta = DEFAULT_ANSWER_TIMEOUT
     query_limit: int = DEFAULT_QUERY_LIMIT
+    # How often an answer job reads whether a stop was requested.
+    stop_check_interval: timedelta = timedelta(seconds=0.5)
+    # How long a stop request waits for the answer job to finish.
+    stop_wait: timedelta = timedelta(seconds=5)
+    # How often a stop request reads whether the answer job finished.
+    stop_poll_interval: timedelta = timedelta(seconds=0.25)
 
     @property
     def acceptance_expiry(self) -> timedelta:
@@ -166,7 +175,9 @@ class QuestionSettings:
 
 @dataclass(frozen=True, kw_only=True)
 class AnswerUsage:
-    """What one successful answer used, handed to the usage policy."""
+    """What making one answer used, handed to the usage policy: a saved
+    answer, or a question the account stopped, also one stopped before any
+    text and so not saved."""
 
     account_id: UUID
     model: str

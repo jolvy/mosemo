@@ -14,6 +14,10 @@ Parts 2 and 3 run in the answer job, an asyncio task apart from the request:
 the request waits for its end but neither its end nor a disconnect stops it.
 A streamed question (`StreamQuestion`) is told the job's notes as they come.
 
+답변 중단 (`StopAnswer`) only stores a stop mark on the pending question; the
+answer job reads it (`CheckStop`) on a session of its own while it makes the
+answer, stops the model and finishes with what was made by then.
+
 Nothing here logs question, answer or title text.
 """
 
@@ -70,7 +74,10 @@ from mosemo.agent.domain.evidence import (
     evidence_to_json,
 )
 from mosemo.agent.infrastructure.answer_records import AnswerRecordRepository
-from mosemo.agent.infrastructure.conversations import ConversationRepository
+from mosemo.agent.infrastructure.conversations import (
+    ConversationRepository,
+    QuestionStopQuery,
+)
 from mosemo.identity.public import AccountDirectory, AccountNotFoundError
 from mosemo.labels.public import LabelCatalog
 from mosemo.platform.database.transactions import (
@@ -84,6 +91,9 @@ from mosemo.shared.application.use_case import UseCase
 
 logger = logging.getLogger(__name__)
 OPERATION = "agent_answer"
+# The outcomes whose model usage the usage policy is told: a saved answer and
+# a question the account stopped, saved or not.
+_USED = frozenset({AnswerOutcome.ANSWERED, AnswerOutcome.STOPPED})
 
 
 class QuestionAttempts:
@@ -167,7 +177,7 @@ class QuestionAttempts:
             await self._save_or_delete(db_session, conversation)
         draft = attempt.result
         if isinstance(draft, AnswerDraft):
-            if answered is not None:
+            if outcome in _USED:
                 await self._usage.record_usage(
                     db_session,
                     AnswerUsage(
@@ -218,13 +228,20 @@ class QuestionAttempts:
             return draft, None
         if conversation is None:
             return AnswerOutcome.EXPIRED, None
+        if draft.stopped and not draft.text:
+            # Stopped before any text: the question is not kept.
+            if conversation.cancel(
+                question_id=pending.id, accepted_at=pending.accepted_at
+            ):
+                return AnswerOutcome.STOPPED, None
+            return AnswerOutcome.EXPIRED, None
         try:
             answered = conversation.attach_answer(
                 question_id=pending.id,
                 accepted_at=pending.accepted_at,
                 answer=Answer(
                     text=draft.text,
-                    stopped=False,
+                    stopped=draft.stopped,
                     insufficient_evidence=answer_is_insufficient(attempt.evidence),
                     evidence=[evidence_to_json(item) for item in attempt.evidence],
                     answered_at=now,
@@ -233,7 +250,60 @@ class QuestionAttempts:
             )
         except AnswerDiscardedError:
             return AnswerOutcome.EXPIRED, None
+        if draft.stopped:
+            return AnswerOutcome.STOPPED, answered
         return AnswerOutcome.ANSWERED, answered
+
+    async def request_stop(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        question_id: UUID,
+        now: datetime,
+    ) -> Question | None:
+        """The answered question unchanged, or the pending question now
+        marked as stop requested; None when the account has no such question,
+        also after its expired acceptance was dropped.
+
+        Raises identity's `AccountNotFoundError` for a deleted account.
+        """
+        await self._accounts.ensure_active(db_session, account_id)
+        conversation = await self._conversations.find_locked_by_question(
+            db_session, account_id=account_id, question_id=question_id
+        )
+        if conversation is None:
+            return None
+        stored = conversation.request_stop(
+            question_id=question_id,
+            now=now,
+            expiry=self._settings.acceptance_expiry,
+        )
+        await self._save_or_delete(db_session, conversation)
+        return stored
+
+    async def drop_unfinished_stop(
+        self, db_session: AsyncSession, pending: Question
+    ) -> Question | None:
+        """After the stop wait: drop the stopped acceptance whose answer
+        making did not finish, or return the question answered meanwhile.
+
+        None when nothing is left to give: the acceptance was dropped, or the
+        question is gone or accepted anew, which stays as it is.
+        """
+        conversation = await self._conversations.find_locked(
+            db_session,
+            account_id=pending.account_id,
+            conversation_id=pending.conversation_id,
+        )
+        if conversation is None:
+            return None
+        if conversation.drop_unfinished_stop(
+            question_id=pending.id, accepted_at=pending.accepted_at
+        ):
+            await self._save_or_delete(db_session, conversation)
+            return None
+        return conversation.answered_question(pending.id)
 
     async def _conversation_for(
         self, db_session: AsyncSession, question: NewQuestion, *, now: datetime
@@ -376,9 +446,11 @@ class AnswerWriter:
         *,
         account_id: UUID,
         listener: AnswerListener,
+        stop: asyncio.Event,
     ) -> AnswerAttempt:
         """Tells `listener` each answer evidence as its query records it and
-        the model's text pieces and rollbacks as they come."""
+        the model's text pieces and rollbacks as they come; once `stop` is
+        set the model stops and its draft is what was made by then."""
         lookup = self._lookups.start(
             db_session,
             account_id,
@@ -399,8 +471,7 @@ class AnswerWriter:
                         target_transitions=watch.watch(lookup.target_transitions),
                     ),
                     on_text=listener,
-                    # No question is stopped yet.
-                    stop=asyncio.Event(),
+                    stop=stop,
                 )
         except Exception as error:
             result = _failure(
@@ -429,7 +500,12 @@ class MakeAnswer(UseCase):
         self._writer = writer
 
     async def execute(
-        self, db_session: AsyncSession, pending: Question, *, listener: AnswerListener
+        self,
+        db_session: AsyncSession,
+        pending: Question,
+        *,
+        listener: AnswerListener,
+        stop: asyncio.Event,
     ) -> AnswerAttempt:
         try:
             async with read_snapshot(db_session):
@@ -441,8 +517,29 @@ class MakeAnswer(UseCase):
                 result=AnswerOutcome.QUERY_ERROR, evidence=(), query_count=0
             )
         return await self._writer.write(
-            db_session, request, account_id=pending.account_id, listener=listener
+            db_session,
+            request,
+            account_id=pending.account_id,
+            listener=listener,
+            stop=stop,
         )
+
+
+class CheckStop(UseCase):
+    """중단 표시 확인: whether a stop was requested for the answer job's own
+    acceptance, in one short read snapshot."""
+
+    def __init__(self, *, stops: QuestionStopQuery) -> None:
+        self._stops = stops
+
+    async def execute(self, db_session: AsyncSession, pending: Question) -> bool:
+        async with read_snapshot(db_session):
+            return await self._stops.stop_requested(
+                db_session,
+                account_id=pending.account_id,
+                question_id=pending.id,
+                accepted_at=pending.accepted_at,
+            )
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -505,23 +602,28 @@ class AnswerJob:
         *,
         sessions: async_sessionmaker[AsyncSession],
         make: MakeAnswer,
+        check_stop: CheckStop,
         finish: FinishAnswer,
+        settings: QuestionSettings,
     ) -> None:
         self._sessions = sessions
         self._make = make
+        self._check_stop = check_stop
         self._finish = finish
+        self._settings = settings
 
     async def run(
         self, pending: Question, *, started: float, listener: AnswerListener
     ) -> AnswerEnd:
         """The end of the answer; any exception but a cancellation is logged
         by its type alone and ends the job without an outcome, leaving the
-        acceptance to expire. Only `listener` is told what the job notes as
-        it makes the answer; nothing is kept of it."""
+        acceptance to expire. A failed stop check is such an exception. Only
+        `listener` is told what the job notes as it makes the answer; nothing
+        is kept of it."""
         end = AnswerEnd()
         try:
             async with self._sessions() as lookup_session:
-                attempt = await self._make.execute(
+                attempt = await self._make_watched(
                     lookup_session, pending, listener=listener
                 )
                 duration_ms = round((perf_counter() - started) * 1000)
@@ -540,6 +642,45 @@ class AnswerJob:
                 extra={"operation": OPERATION, "error_code": type(error).__name__},
             )
         return end
+
+    async def _make_watched(
+        self,
+        db_session: AsyncSession,
+        pending: Question,
+        *,
+        listener: AnswerListener,
+    ) -> AnswerAttempt:
+        """Makes the answer on the lookup session `db_session` while the
+        stop check runs beside it; a stop check that fails ends the making
+        with its error."""
+        stop = asyncio.Event()
+        watch = asyncio.create_task(self._watch_stop(pending, stop))
+        making = asyncio.create_task(
+            self._make.execute(db_session, pending, listener=listener, stop=stop)
+        )
+        try:
+            await asyncio.wait((watch, making), return_when=asyncio.FIRST_COMPLETED)
+            if watch.done() and not making.done():
+                # Returns once the stop is set, or raises the check's error;
+                # a making that ended too keeps its attempt.
+                watch.result()
+            return await making
+        finally:
+            watch.cancel()
+            making.cancel()
+            # The lookup session is not used once this returns.
+            await asyncio.wait((watch, making))
+
+    async def _watch_stop(self, pending: Question, stop: asyncio.Event) -> None:
+        """Sets `stop` once a stop is requested for the own acceptance; reads
+        on a session apart from the lookup session."""
+        interval = self._settings.stop_check_interval.total_seconds()
+        async with self._sessions() as check_session:
+            while True:
+                if await self._check_stop.execute(check_session, pending):
+                    stop.set()
+                    return
+                await asyncio.sleep(interval)
 
 
 class AnswerTasks:
@@ -592,14 +733,15 @@ class AskQuestion(UseCase):
     async def execute(
         self, db_session: AsyncSession, question: NewQuestion
     ) -> Question:
-        """The answered question; a resend of an answered question returns it
-        without calling the model.
+        """The answered question, also one stopped with text; a resend of an
+        answered question returns it without calling the model.
 
         Accepts on the request's session, then waits for the answer job it
         starts; the job goes on when this waiting is cancelled.
 
-        Raises `AnswerUnavailableError` when no answer was made, and the
-        errors of `QuestionAttempts.accept`.
+        Raises `AnswerUnavailableError` when no answer was made, also when it
+        was stopped before any text, and the errors of
+        `QuestionAttempts.accept`.
         """
         started = perf_counter()
         reset_session(db_session)
@@ -634,6 +776,13 @@ class AnswerSaved:
     question: Question
 
 
+@dataclass(frozen=True, kw_only=True)
+class AnswerCancelled:
+    """The answer was stopped before any text; the question is not kept."""
+
+    question_id: UUID
+
+
 @dataclass(frozen=True)
 class AnswerFailed:
     """No answer was made; the question is not kept."""
@@ -647,6 +796,7 @@ type QuestionEvent = (
     | TextPiece
     | TextRollback
     | AnswerSaved
+    | AnswerCancelled
     | AnswerFailed
 )
 
@@ -661,9 +811,12 @@ async def _made(
     yield QuestionAccepted(question=pending)
     while not isinstance(note := await notes.get(), AnswerEnd):
         yield note
-    yield (
-        AnswerFailed() if note.answered is None else AnswerSaved(question=note.answered)
-    )
+    if note.answered is not None:
+        yield AnswerSaved(question=note.answered)
+    elif note.outcome is AnswerOutcome.STOPPED:
+        yield AnswerCancelled(question_id=pending.id)
+    else:
+        yield AnswerFailed()
 
 
 class StreamQuestion(UseCase):
@@ -694,7 +847,8 @@ class StreamQuestion(UseCase):
 
         Accepts on the request's session and starts the answer job; the events
         of a new question begin with `QuestionAccepted` and end with
-        `AnswerSaved` or `AnswerFailed`, also when the job breaks off. The
+        `AnswerSaved`, `AnswerCancelled` (stopped before any text) or
+        `AnswerFailed`, also when the job breaks off. The
         job tells only these events, never blocks on them, and goes on when
         nobody reads them.
 
@@ -715,3 +869,91 @@ class StreamQuestion(UseCase):
         )
         task.add_done_callback(lambda done: notes.put_nowait(_end_of(done)))
         return _made(pending, notes)
+
+
+class StopProgress:
+    """Reads, inside the caller's read snapshot, whether a stopped
+    acceptance is still being made."""
+
+    def __init__(
+        self, *, stops: QuestionStopQuery, conversations: ConversationRepository
+    ) -> None:
+        self._stops = stops
+        self._conversations = conversations
+
+    async def read(
+        self, db_session: AsyncSession, pending: Question
+    ) -> tuple[bool, Question | None]:
+        """Whether the acceptance is no longer being made, and then the
+        question if it is answered."""
+        if await self._stops.is_making(
+            db_session,
+            account_id=pending.account_id,
+            question_id=pending.id,
+            accepted_at=pending.accepted_at,
+        ):
+            return False, None
+        conversation = await self._conversations.find(
+            db_session,
+            account_id=pending.account_id,
+            conversation_id=pending.conversation_id,
+        )
+        if conversation is None:
+            return True, None
+        return True, conversation.answered_question(pending.id)
+
+
+class StopAnswer(UseCase):
+    """답변 중단: marks the pending question as stop requested and waits for
+    its answer job to finish, on the request's session one transaction after
+    another; neither the switch for questions nor the usage policy applies.
+
+    The answer job is told only through the stored stop mark.
+    """
+
+    def __init__(
+        self,
+        *,
+        attempts: QuestionAttempts,
+        progress: StopProgress,
+        settings: QuestionSettings,
+        dispatcher: EventDispatcher,
+        clock: Clock,
+    ) -> None:
+        self._attempts = attempts
+        self._progress = progress
+        self._settings = settings
+        self._dispatcher = dispatcher
+        self._clock = clock
+
+    async def execute(
+        self, db_session: AsyncSession, *, account_id: UUID, question_id: UUID
+    ) -> Question | None:
+        """The answered question once the stop is handled, also one answered
+        before the request; None when nothing of the question is kept.
+
+        A stop whose answer job does not finish within the stop wait drops
+        the acceptance. Raises identity's `AccountNotFoundError` for a
+        deleted account.
+        """
+        reset_session(db_session)
+        async with unit_of_work(db_session, self._dispatcher):
+            stored = await self._attempts.request_stop(
+                db_session,
+                account_id=account_id,
+                question_id=question_id,
+                now=self._clock(),
+            )
+        if stored is None or not stored.is_pending():
+            return stored
+        deadline = perf_counter() + self._settings.stop_wait.total_seconds()
+        while perf_counter() < deadline:
+            await asyncio.sleep(self._settings.stop_poll_interval.total_seconds())
+            reset_session(db_session)
+            async with read_snapshot(db_session):
+                finished, answered = await self._progress.read(db_session, stored)
+            if finished:
+                return answered
+        reset_session(db_session)
+        async with unit_of_work(db_session, self._dispatcher):
+            return await self._attempts.drop_unfinished_stop(db_session, stored)

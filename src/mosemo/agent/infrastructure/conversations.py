@@ -1,6 +1,7 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import make_transient_to_detached
@@ -8,6 +9,7 @@ from sqlalchemy.orm import make_transient_to_detached
 from mosemo.agent.domain.conversations import (
     Conversation,
     ConversationSummary,
+    QuestionStatus,
 )
 from mosemo.agent.infrastructure.tables import agent_conversations, agent_questions
 
@@ -141,3 +143,54 @@ class ConversationListQuery:
             )
             for row in result
         ]
+
+
+class QuestionStopQuery:
+    """Reads one acceptance's question row by its primary key: whether a stop
+    was requested for it and whether its answer is still being made."""
+
+    async def stop_requested(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        question_id: UUID,
+        accepted_at: datetime,
+    ) -> bool:
+        """Whether the pending question accepted at `accepted_at` has a stop
+        request."""
+        return bool(
+            await db_session.scalar(
+                select(
+                    exists().where(
+                        agent_questions.c.account_id == account_id,
+                        agent_questions.c.id == question_id,
+                        agent_questions.c.status == QuestionStatus.PENDING,
+                        agent_questions.c.accepted_at == accepted_at,
+                        agent_questions.c.stop_requested_at.is_not(None),
+                    )
+                )
+            )
+        )
+
+    async def is_making(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        question_id: UUID,
+        accepted_at: datetime,
+    ) -> bool:
+        """Whether the question accepted at `accepted_at` is still pending."""
+        return bool(
+            await db_session.scalar(
+                select(
+                    exists().where(
+                        agent_questions.c.account_id == account_id,
+                        agent_questions.c.id == question_id,
+                        agent_questions.c.status == QuestionStatus.PENDING,
+                        agent_questions.c.accepted_at == accepted_at,
+                    )
+                )
+            )
+        )

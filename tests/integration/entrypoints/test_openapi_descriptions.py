@@ -234,19 +234,24 @@ def test_success_responses_document_content_and_important_headers(
         "analyticsFocusSessionGet": {"Cache-Control"},
         "agentQuestionsAsk": {"Cache-Control"},
         "agentQuestionsStream": {"Cache-Control"},
+        "agentQuestionStop": {"Cache-Control"},
         "agentConversationsList": {"Cache-Control"},
         "agentConversationGet": {"Cache-Control"},
         "agentConversationDelete": {"Cache-Control"},
     }
+    # The answer stop answers 200 with the stored answer or 204 without one.
+    success_codes = {"agentQuestionStop": {"200", "204"}}
     for operation_id, header_names in expected_headers.items():
         success_responses = {
             code: response
             for code, response in operations_by_id[operation_id]["responses"].items()
             if 200 <= int(code) < 400
         }
-        assert len(success_responses) == 1
-        response = next(iter(success_responses.values()))
-        assert set(response["headers"]) == header_names
+        assert len(success_responses) == len(success_codes.get(operation_id, "1"))
+        if operation_id in success_codes:
+            assert set(success_responses) == success_codes[operation_id]
+        for response in success_responses.values():
+            assert set(response["headers"]) == header_names
 
 
 def test_openapi_uses_one_common_error_schema_and_framework_validation_detail(
@@ -579,7 +584,8 @@ def test_exported_openapi_matches_runtime_schema(
 
 
 def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
-    """AC-9112: five paths, five error codes, evidence told apart by kind."""
+    """AC-9112: six operations, five error codes, evidence told apart by
+    kind."""
     paths = openapi_document["paths"]
     agent = {
         (method, path)
@@ -591,6 +597,7 @@ def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
     assert agent == {
         ("post", "/api/v1/agent/questions"),
         ("post", "/api/v1/agent/questions/stream"),
+        ("post", "/api/v1/agent/questions/{question_id}/stop"),
         ("get", "/api/v1/agent/conversations"),
         ("get", "/api/v1/agent/conversations/{conversation_id}"),
         ("delete", "/api/v1/agent/conversations/{conversation_id}"),
@@ -690,3 +697,24 @@ def test_the_streamed_question_documents_its_event_forms(
     for code, response in operation["responses"].items():
         if code != "200":
             assert set(response["content"]) == {"application/json"}, code
+
+
+def test_the_answer_stop_documents_its_two_success_responses(
+    openapi_document: dict[str, Any],
+) -> None:
+    """TC-13, AC-9112: 200 with the question and answer, or 204 without a
+    body; no request body and no new error code."""
+    operation = openapi_document["paths"]["/api/v1/agent/questions/{question_id}/stop"][
+        "post"
+    ]
+    responses = operation["responses"]
+
+    assert "requestBody" not in operation
+    assert responses["200"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/QuestionResponse"
+    }
+    assert "content" not in responses["204"]
+    assert set(responses) == {"200", "204", "401", "404", "405", "422", "500"}
+    [parameter] = operation["parameters"]
+    assert parameter["name"] == "question_id"
+    assert parameter["schema"]["format"] == "uuid"
