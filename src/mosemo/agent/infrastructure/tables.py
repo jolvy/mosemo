@@ -47,7 +47,13 @@ agent_conversations = Table(
     ),
 )
 
-ANSWER_COLUMNS = ("answer_text", "insufficient_evidence", "evidence", "answered_at")
+ANSWER_COLUMNS = (
+    "answer_text",
+    "stopped",
+    "insufficient_evidence",
+    "evidence",
+    "answered_at",
+)
 
 agent_questions = Table(
     "agent_questions",
@@ -84,6 +90,9 @@ agent_questions = Table(
     # None is SQL NULL, not JSON null, so a pending row meets the CHECK.
     Column("evidence", JSONB(none_as_null=True), nullable=True),
     Column("answered_at", DateTime(timezone=True), nullable=True),
+    Column("stopped", Boolean, nullable=True),
+    # Set while a stop is requested for a pending question.
+    Column("stop_requested_at", DateTime(timezone=True), nullable=True),
     PrimaryKeyConstraint("account_id", "id"),
     CheckConstraint(
         "(status = 'answered' AND "
@@ -92,6 +101,9 @@ agent_questions = Table(
         + " AND ".join(f"{name} IS NULL" for name in ANSWER_COLUMNS)
         + ")",
         name="answer",
+    ),
+    CheckConstraint(
+        "status = 'pending' OR stop_requested_at IS NULL", name="stop_requested"
     ),
     # One question in answer making per conversation.
     Index(

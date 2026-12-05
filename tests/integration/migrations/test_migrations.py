@@ -32,6 +32,7 @@ CONFIDENCE_REVISION = "b0c1d2e3f4a5"
 CONFIRMATION_ACTIVITY_REVISION = "c1d2e3f4a5b6"
 THRESHOLD_REVISION = "d2e3f4a5b6c7"
 EMBEDDING_REVISION = "e3f4a5b6c7d8"
+ANSWER_STOP_REVISION = "f4a5b6c7d8e9"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -262,7 +263,7 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [EMBEDDING_REVISION]
+    assert ScriptDirectory.from_config(config).get_heads() == [ANSWER_STOP_REVISION]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -1746,4 +1747,171 @@ def test_embedding_migration_adds_extensions_and_table_and_drops_only_the_table(
                 "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE",
             )
         ],
+    }
+
+
+async def insert_agent_questions(database_url: str) -> dict[str, UUID]:
+    """An answered and a pending question with an answered record, before #503."""
+    ids = {
+        "account_id": uuid4(),
+        "conversation_id": uuid4(),
+        "answered": uuid4(),
+        "pending": uuid4(),
+        "record": uuid4(),
+    }
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            for statement in (
+                (
+                    "INSERT INTO accounts (id, provider, provider_subject) "
+                    "VALUES (:account_id, 'KAKAO', :subject)"
+                ),
+                (
+                    "INSERT INTO agent_conversations "
+                    "(id, account_id, title, created_at, last_asked_at) VALUES "
+                    "(:conversation_id, :account_id, 't', '2026-11-01T00:00:00Z', "
+                    "'2026-11-01T00:00:00Z')"
+                ),
+                (
+                    "INSERT INTO agent_questions (account_id, id, conversation_id, "
+                    "text, status, accepted_at, answer_text, insufficient_evidence, "
+                    "evidence, answered_at) VALUES "
+                    "(:account_id, :answered, :conversation_id, 'q', 'answered', "
+                    "'2026-11-01T00:00:00Z', 'a', false, '[]', '2026-11-01T00:00:05Z'), "
+                    "(:account_id, :pending, :conversation_id, 'q', 'pending', "
+                    "'2026-11-01T00:01:00Z', NULL, NULL, NULL, NULL)"
+                ),
+                (
+                    "INSERT INTO agent_answer_records "
+                    "(id, account_id, created_at, outcome, duration_ms, tool_calls) "
+                    "VALUES (:record, :account_id, '2026-11-01T00:00:05Z', "
+                    "'answered', 0, 0)"
+                ),
+            ):
+                await connection.execute(
+                    text(statement), {**ids, "subject": f"migration-{uuid4()}"}
+                )
+    finally:
+        await engine.dispose()
+    return ids
+
+
+async def insert_stopped_record(database_url: str, account_id: UUID) -> None:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            await connection.execute(
+                text(
+                    "INSERT INTO agent_answer_records "
+                    "(id, account_id, created_at, outcome, duration_ms, tool_calls) "
+                    "VALUES (:id, :account_id, '2026-11-01T00:02:00Z', "
+                    "'stopped', 0, 0)"
+                ),
+                {"id": uuid4(), "account_id": account_id},
+            )
+    finally:
+        await engine.dispose()
+
+
+async def answer_stop_state(database_url: str, account_id: UUID) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            columns = (
+                await connection.execute(
+                    text(
+                        "SELECT column_name, data_type, is_nullable "
+                        "FROM information_schema.columns "
+                        "WHERE table_name = 'agent_questions' "
+                        "AND column_name IN ('stopped', 'stop_requested_at') "
+                        "ORDER BY column_name"
+                    )
+                )
+            ).all()
+            checks = (
+                await connection.execute(
+                    text(
+                        "SELECT conname FROM pg_constraint WHERE conname IN ("
+                        "'agent_questions_answer_check', "
+                        "'agent_questions_stop_requested_check', "
+                        "'agent_answer_records_outcome_check') ORDER BY conname"
+                    )
+                )
+            ).scalars()
+            stopped = (
+                await connection.execute(
+                    text(
+                        "SELECT status, stopped FROM agent_questions "
+                        "WHERE account_id = :account_id ORDER BY status"
+                    )
+                    if columns
+                    else text(
+                        "SELECT status, NULL FROM agent_questions "
+                        "WHERE account_id = :account_id ORDER BY status"
+                    ),
+                    {"account_id": account_id},
+                )
+            ).all()
+            outcomes = (
+                await connection.execute(
+                    text(
+                        "SELECT outcome FROM agent_answer_records "
+                        "WHERE account_id = :account_id ORDER BY outcome"
+                    ),
+                    {"account_id": account_id},
+                )
+            ).scalars()
+            return {
+                "columns": [tuple(row) for row in columns],
+                "checks": list(checks),
+                "stopped": [tuple(row) for row in stopped],
+                "outcomes": list(outcomes),
+            }
+    finally:
+        await engine.dispose()
+
+
+def test_answer_stop_migration_fills_answered_rows_and_drops_stopped_records(
+    integration_database_url: str,
+) -> None:
+    """TC-16: answered rows become not stopped; the downgrade deletes stopped
+    records and the two columns."""
+    config = alembic_config(integration_database_url)
+    command.downgrade(config, EMBEDDING_REVISION)
+    try:
+        ids = asyncio.run(insert_agent_questions(integration_database_url))
+        account_id = ids["account_id"]
+        command.upgrade(config, ANSWER_STOP_REVISION)
+        asyncio.run(insert_stopped_record(integration_database_url, account_id))
+        upgraded = asyncio.run(answer_stop_state(integration_database_url, account_id))
+        command.downgrade(config, EMBEDDING_REVISION)
+        downgraded = asyncio.run(
+            answer_stop_state(integration_database_url, account_id)
+        )
+        asyncio.run(delete_accounts_by_id(integration_database_url, account_id))
+    finally:
+        command.upgrade(config, "head")
+
+    assert upgraded == {
+        "columns": [
+            ("stop_requested_at", "timestamp with time zone", "YES"),
+            ("stopped", "boolean", "YES"),
+        ],
+        "checks": [
+            "agent_answer_records_outcome_check",
+            "agent_questions_answer_check",
+            "agent_questions_stop_requested_check",
+        ],
+        "stopped": [("answered", False), ("pending", None)],
+        "outcomes": ["answered", "stopped"],
+    }
+    assert downgraded == {
+        "columns": [],
+        "checks": [
+            "agent_answer_records_outcome_check",
+            "agent_questions_answer_check",
+        ],
+        "stopped": [("answered", None), ("pending", None)],
+        "outcomes": ["answered"],
     }

@@ -211,6 +211,7 @@ class QuestionAttempts:
                 accepted_at=pending.accepted_at,
                 answer=Answer(
                     text=draft.text,
+                    stopped=False,
                     insufficient_evidence=answer_is_insufficient(attempt.evidence),
                     evidence=[evidence_to_json(item) for item in attempt.evidence],
                     answered_at=now,

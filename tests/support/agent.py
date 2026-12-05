@@ -40,9 +40,10 @@ async def add_conversation(session: AsyncSession, account_id: UUID) -> UUID:
 
 
 def answered(minutes: int) -> dict[str, object]:
-    """The four answer columns of a question answered `minutes` after START."""
+    """The answer columns of a question answered `minutes` after START."""
     return {
         "answer_text": "오후에 이탈이 많았습니다.",
+        "stopped": False,
         "insufficient_evidence": False,
         "evidence": [],
         "answered_at": START + timedelta(minutes=minutes),
