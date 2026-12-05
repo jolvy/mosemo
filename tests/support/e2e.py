@@ -1,8 +1,8 @@
 """The E2E system: the real API and Consumer processes and the batch job process.
 
 Every process gets the same settings: the CI Tests job names with the test
-values of `ApiConfig`, the test database and Kafka, a fake
-`TYPESAFE_API_KEY` and `AGENT_MODEL` (PydanticAI's `test` model).
+values of `ApiConfig`, the test database and Kafka, fake `TYPESAFE_API_KEY`
+and `GOOGLE_API_KEY`, and `AGENT_MODEL` (PydanticAI's `test` model).
 Inherited application settings are dropped so a local `.env` or a provider key
 cannot leak in; nothing calls an outside network.
 """
@@ -89,6 +89,7 @@ def process_environment(
         AUTH_JWT_SECRET_KEY=api_config.auth.jwt_secret_key.get_secret_value(),
         AUTH_MACOS_CALLBACK_URI=api_config.auth.macos_callback_uri,
         TYPESAFE_API_KEY="fake-typesafe-api-key",
+        GOOGLE_API_KEY="fake-google-api-key",
         AGENT_MODEL="test",
         BATCH_ENABLED="true",
         BATCH_TOPIC=kafka.topic,

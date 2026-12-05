@@ -23,7 +23,8 @@ Terraform state·plan, 로컬 handoff·Secret은 이미지에 복사하지 않�
 
 API·consumer·batch·migration은 **같은 새 이미지 digest**를 사용한다. 기존 삭제한 ECR
 이미지의 digest는 재사용할 수 없다. batch는 label proposal 작업을 시작 시와 5분마다 실행하는
-스케줄러 1개다. `TYPESAFE_API_KEY`(Secret)로 TypeSafe Jev를 부른다.
+스케줄러 1개다. `TYPESAFE_API_KEY`(Secret)로 TypeSafe Jev를 부르고, 매 실행 앞에서 `GOOGLE_API_KEY`(Secret)로
+Gemini 임베딩을 불러 확정한 활동 문맥의 빠진 임베딩을 채운다.
 같은 작업이 두 프로세스에서 돌지 않도록 replicas=1, maxSurge=0이다. HTTP Service·probe는 없고,
 deploy.sh는 시작 직후 실행한 작업의 성공 로그로 확인한다. 측정 프로필 세션에서는 batch를 띄우지 않는다
 ([5단계 측정 세션](#5단계-측정-세션)).

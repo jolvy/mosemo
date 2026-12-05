@@ -511,6 +511,7 @@ class BatchProcess:
         environment.update(
             MOSEMO_ENV="test",
             TYPESAFE_API_KEY="fake-typesafe-api-key",
+            GOOGLE_API_KEY="fake-google-api-key",
             DB_DATABASE=str(self.url.database),
             DB_USER=str(self.url.username),
             DB_PASSWORD=str(self.url.password),

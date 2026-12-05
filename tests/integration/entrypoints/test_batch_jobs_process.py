@@ -17,9 +17,12 @@ DB_PASSWORD = "batch-jobs-secret-password"
 
 
 TYPESAFE_API_KEY = "batch-jobs-typesafe-key"
+GOOGLE_API_KEY = "batch-jobs-google-key"
 
 
-def process_environment(typesafe_api_key: str | None):
+def process_environment(
+    typesafe_api_key: str | None, google_api_key: str | None = GOOGLE_API_KEY
+):
     # Close the socket after reserving the port: a bound but unclosed socket makes
     # macOS time out instead of refusing the connection.
     with socket.socket() as unavailable:
@@ -37,16 +40,24 @@ def process_environment(typesafe_api_key: str | None):
     )
     environment.pop("LABEL_MODEL", None)
     environment.pop("TYPESAFE_API_KEY", None)
+    environment.pop("GOOGLE_API_KEY", None)
     if typesafe_api_key is not None:
         environment["TYPESAFE_API_KEY"] = typesafe_api_key
+    if google_api_key is not None:
+        environment["GOOGLE_API_KEY"] = google_api_key
     return environment
 
 
-def run_process(module: str, *arguments: str, typesafe_api_key: str | None):
+def run_process(
+    module: str,
+    *arguments: str,
+    typesafe_api_key: str | None,
+    google_api_key: str | None = GOOGLE_API_KEY,
+):
     return subprocess.run(
         [sys.executable, "-m", module, *arguments],
         cwd=ROOT,
-        env=process_environment(typesafe_api_key),
+        env=process_environment(typesafe_api_key, google_api_key),
         capture_output=True,
         text=True,
         timeout=30,
@@ -62,6 +73,7 @@ def assert_no_leak(result: subprocess.CompletedProcess[str]) -> None:
     assert "Traceback" not in result.stderr
     assert DB_PASSWORD not in result.stdout + result.stderr
     assert TYPESAFE_API_KEY not in result.stdout + result.stderr
+    assert GOOGLE_API_KEY not in result.stdout + result.stderr
 
 
 @pytest.mark.asyncio
@@ -209,6 +221,24 @@ def test_missing_or_malformed_typesafe_api_key_fails_with_a_fixed_message(
 ):
     result = run_process(
         "mosemo.entrypoints.batch", "serve", typesafe_api_key=typesafe_api_key
+    )
+
+    assert result.returncode == 1
+    assert result.stderr == "Batch job process failed\n"
+    assert result.stdout == ""
+    assert_no_leak(result)
+
+
+@pytest.mark.parametrize("google_api_key", [None, "", f" {GOOGLE_API_KEY}"])
+def test_missing_or_malformed_google_api_key_fails_with_a_fixed_message(
+    google_api_key,
+):
+    """AC-6."""
+    result = run_process(
+        "mosemo.entrypoints.batch",
+        "serve",
+        typesafe_api_key=TYPESAFE_API_KEY,
+        google_api_key=google_api_key,
     )
 
     assert result.returncode == 1

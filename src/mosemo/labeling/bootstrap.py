@@ -1,5 +1,6 @@
 """Labeling assembly for the assembly roots: mapping, object graph, router, job."""
 
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 
 from fastapi import APIRouter
@@ -11,7 +12,8 @@ from mosemo.labeling.application.confirmations import (
     ConfirmSegmentLabels,
     LabelConfirmationDirectory,
 )
-from mosemo.labeling.application.ports import LabelSuggester
+from mosemo.labeling.application.embeddings import FillActivityEmbeddings
+from mosemo.labeling.application.ports import ActivityEmbedder, LabelSuggester
 from mosemo.labeling.application.proposals import (
     ConfirmedExampleSelector,
     ProposalAttempts,
@@ -24,7 +26,10 @@ from mosemo.labeling.application.purge import LabelingPurger
 from mosemo.labeling.application.states import GetSegmentLabelState
 from mosemo.labeling.application.timeline import GetLabelTimeline
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
-from mosemo.labeling.infrastructure.embeddings import ActivityEmbeddingStore
+from mosemo.labeling.infrastructure.embeddings import (
+    ActivityEmbeddingStore,
+    GeminiActivityEmbedder,
+)
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
 from mosemo.labeling.infrastructure.suggestions import JevLabelSuggester
 from mosemo.labeling.infrastructure.tables import map_tables
@@ -45,6 +50,7 @@ __all__ = [
     "create_label_confirmation_directory",
     "create_label_proposal_job",
     "create_labeling_purger",
+    "label_proposal_run",
     "map_tables",
 ]
 
@@ -120,6 +126,17 @@ class Labeling:
             get_segment_label_state=self.get_segment_label_state,
         )
 
+    def fill_activity_embeddings(
+        self, embedder: ActivityEmbedder
+    ) -> FillActivityEmbeddings:
+        """The batch use case that embeds confirmed activity contexts."""
+        return FillActivityEmbeddings(
+            accounts=self._accounts,
+            embeddings=ActivityEmbeddingStore(),
+            embedder=embedder,
+            dispatcher=self._dispatcher,
+        )
+
     def label_proposals(self, suggester: LabelSuggester) -> LabelProposals:
         """The batch proposal use cases over the same collaborators."""
         confirmations = ConfirmationRepository()
@@ -163,20 +180,43 @@ class LabelProposals:
         self.sweep_label_proposals = SweepLabelProposals(scan=scan)
 
 
+type SessionStep = Callable[[AsyncSession], Awaitable[object]]
+
+
+def label_proposal_run(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    fill: SessionStep,
+    sweep: SessionStep,
+) -> Callable[[], Awaitable[None]]:
+    """The proposal job's run: fill missing embeddings once, then sweep."""
+
+    async def run() -> None:
+        async with session_factory() as db_session:
+            await fill(db_session)
+        async with session_factory() as db_session:
+            await sweep(db_session)
+
+    return run
+
+
 def create_label_proposal_job(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     typesafe_api_key: str,
+    google_api_key: str,
     labeling: Labeling,
 ) -> BatchJob:
-    """The label proposal job: a full sweep on start and every five minutes."""
+    """The label proposal job: a full sweep on start and every five minutes,
+    each after filling missing activity embeddings."""
     # Constructed up front so a malformed key fails before the first run.
+    embedder = GeminiActivityEmbedder(google_api_key)
     proposals = labeling.label_proposals(JevLabelSuggester(typesafe_api_key))
-
-    async def run() -> None:
-        async with session_factory() as db_session:
-            await proposals.sweep_label_proposals.execute(db_session)
-
+    run = label_proposal_run(
+        session_factory,
+        fill=labeling.fill_activity_embeddings(embedder).execute,
+        sweep=proposals.sweep_label_proposals.execute,
+    )
     return BatchJob(
         LABEL_PROPOSAL_JOB_NAME,
         run,
