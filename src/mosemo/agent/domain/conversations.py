@@ -32,6 +32,8 @@ class Answer:
     """The text and evidence made for one question."""
 
     text: str
+    # True when answer making was stopped and the text is what was made by then.
+    stopped: bool
     insufficient_evidence: bool
     evidence: Evidence
     answered_at: datetime
@@ -74,6 +76,9 @@ class Question:
     insufficient_evidence: bool | None = None
     evidence: Evidence | None = None
     answered_at: datetime | None = None
+    stopped: bool | None = None
+    # When a stop was first requested; only a pending question has one.
+    stop_requested_at: datetime | None = None
 
     def is_pending(self) -> bool:
         return self.status == QuestionStatus.PENDING
@@ -97,6 +102,7 @@ class Question:
     def answer(self) -> Answer:
         if (
             self.answer_text is None
+            or self.stopped is None
             or self.insufficient_evidence is None
             or self.evidence is None
             or self.answered_at is None
@@ -104,6 +110,7 @@ class Question:
             raise ValueError("the question has no answer")
         return Answer(
             text=self.answer_text,
+            stopped=self.stopped,
             insufficient_evidence=self.insufficient_evidence,
             evidence=self.evidence,
             answered_at=self.answered_at,
@@ -112,6 +119,8 @@ class Question:
     def record_answer(self, answer: Answer) -> None:
         self.status = QuestionStatus.ANSWERED
         self.answer_text = answer.text
+        self.stopped = answer.stopped
+        self.stop_requested_at = None
         self.insufficient_evidence = answer.insufficient_evidence
         self.evidence = answer.evidence
         self.answered_at = answer.answered_at
@@ -204,6 +213,38 @@ class Conversation(AggregateRoot):
             raise ConversationBusyError
         self.questions.remove(stored)
         return None
+
+    def request_stop(
+        self, *, question_id: UUID, now: datetime, expiry: timedelta
+    ) -> Question | None:
+        """Take a stop request for a question this conversation has.
+
+        Returns the answered question unchanged, or the pending question marked
+        as stop requested (keeping the first request's time), or None after
+        dropping its expired acceptance; the caller then deletes the
+        conversation if it is empty.
+        """
+        stored = self._question(question_id)
+        if not stored.is_pending():
+            return stored
+        if stored.is_expired(now=now, expiry=expiry):
+            self.questions.remove(stored)
+            return None
+        if stored.stop_requested_at is None:
+            stored.stop_requested_at = now
+        return stored
+
+    def drop_unfinished_stop(self, *, question_id: UUID, accepted_at: datetime) -> bool:
+        """Remove the acceptance accepted at `accepted_at` when a stop was
+        requested and its answer making did not end within the wait.
+
+        Returns whether it was removed; other rows are left alone.
+        """
+        own = self._own_acceptance(question_id, accepted_at=accepted_at)
+        if own is None or own.stop_requested_at is None:
+            return False
+        self.questions.remove(own)
+        return True
 
     def attach_answer(
         self,

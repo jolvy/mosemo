@@ -247,6 +247,7 @@ async def test_a_new_conversation_is_listed_with_the_first_question_as_title(
     assert body["askedAt"] == "2026-11-09T15:00:00Z"
     assert body["answer"] == {
         "text": ANSWER_TEXT,
+        "stopped": False,
         "insufficientEvidence": False,
         "evidence": [],
     }
@@ -480,6 +481,7 @@ async def test_a_conversation_shows_its_stored_answers_in_order(
         "questions": [first, second],
     }
     assert shown_later == shown
+    assert [q["answer"]["stopped"] for q in shown["questions"]] == [False, False]
     assert fresh["answer"]["evidence"] != first["answer"]["evidence"]
 
 

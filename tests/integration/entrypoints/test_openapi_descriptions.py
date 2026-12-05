@@ -605,6 +605,9 @@ def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
         (503, "AGENT_ANSWER_UNAVAILABLE"),
     }
     schemas = openapi_document["components"]["schemas"]
+    # TC-13: every answer says whether it was stopped.
+    assert schemas["AnswerResponse"]["properties"]["stopped"]["type"] == "boolean"
+    assert "stopped" in schemas["AnswerResponse"]["required"]
     evidence = schemas["AnswerResponse"]["properties"]["evidence"]["items"]
     assert evidence["discriminator"]["propertyName"] == "kind"
     assert evidence["discriminator"]["mapping"] == {
