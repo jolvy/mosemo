@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/current-structure.md": {
+      "gitHead": "b1e8652d1697d9d216ef6df1dd563570a09b560c",
+      "sourceFingerprint": "sha256:da9fa5be619607eabab193223cf203df252d6b28191c6698af26606887efa07a",
       "pageVersion": "sha256:066c566d2cb7af6acc4a1721fa40d86685ded6d37d082fc4ac6f6bb81c418dc4",
       "completedBy": "claude-code",
-      "completedRunId": "1a07aac1-68de-4037-a5b0-45b6771b6053",
-      "gitHead": "b1e8652d1697d9d216ef6df1dd563570a09b560c",
-      "sourceFingerprint": "sha256:da9fa5be619607eabab193223cf203df252d6b28191c6698af26606887efa07a"
+      "completedRunId": "1a07aac1-68de-4037-a5b0-45b6771b6053"
     },
     "/openwiki/architecture/persistence-and-messaging.md": {
+      "gitHead": "b1e8652d1697d9d216ef6df1dd563570a09b560c",
+      "sourceFingerprint": "sha256:da9fa5be619607eabab193223cf203df252d6b28191c6698af26606887efa07a",
       "pageVersion": "sha256:c6e5ff69185007995ace044718a3843c647ed3e2df70dc2958833e32a37160e8",
       "completedBy": "claude-code",
-      "completedRunId": "1a07aac1-68de-4037-a5b0-45b6771b6053",
-      "gitHead": "b1e8652d1697d9d216ef6df1dd563570a09b560c",
-      "sourceFingerprint": "sha256:da9fa5be619607eabab193223cf203df252d6b28191c6698af26606887efa07a"
+      "completedRunId": "1a07aac1-68de-4037-a5b0-45b6771b6053"
     },
     "/openwiki/decisions/active-decisions.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
@@ -51,11 +51,11 @@
       "completedRunId": "81545cf3-34b5-4b33-b799-949c5f31d926"
     },
     "/openwiki/domain/activity-agent.md": {
-      "gitHead": "fdbc4896dc55ed2f7730c3b7ba93719249b58549",
-      "sourceFingerprint": "sha256:8f953de8059f1983edde23236828c1fdefdb5fe4596a585df8ad724c64d5e7a7",
-      "pageVersion": "sha256:6aca5c6cc1ee7c64de7a317f70fbad337a260f77c3efcd29bfd80c047f48bfae",
+      "pageVersion": "sha256:10e165b62f5e8d22ea9532395f173b7ccb9e2b7d03b134426754a5b29d28d549",
       "completedBy": "claude-code",
-      "completedRunId": "ffc78021-1f4f-4a3a-b3b0-609eb5b899f5"
+      "completedRunId": "81d4a7ed-679a-4272-9165-89b144c4d6dd",
+      "gitHead": "f30fbf4bb5eb3a176992e13cc086329566f55588",
+      "sourceFingerprint": "sha256:0ff448d59071d8ea200c84d017ac5761e6251d51b29603ce4e7259fbdead77dd"
     },
     "/openwiki/domain/activity-analytics.md": {
       "gitHead": "c90d9e4992a42b4419774f3b9eacb7ffb2a4333b",
