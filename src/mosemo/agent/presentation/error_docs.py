@@ -30,10 +30,10 @@ ERROR_DOCS: Mapping[ApiErrorCode, ErrorDocs] = {
     AgentErrorCode.AGENT_ANSWER_UNAVAILABLE: ErrorDocs(
         summary="Answer unavailable",
         description=(
-            "답변을 만들지 못했거나 질문 받기가 꺼져 있습니다. 질문은 저장하지 않으며 "
-            "같은 질문 id로 다시 보낼 수 있습니다. 스트리밍 질문은 질문 받기가 꺼져 "
+            "답변을 만들지 못했거나 질문 받기가 꺼져 있거나 문장 없이 답변 중단되었습니다. "
+            "질문은 저장하지 않으며 같은 질문 id로 다시 보낼 수 있습니다. 스트리밍 질문은 질문 받기가 꺼져 "
             "있을 때만 이 응답을 받고, 접수 뒤 답변을 만들지 못하면 같은 본문의 "
-            "`error` 이벤트로 받습니다."
+            "`error` 이벤트로, 문장 없이 답변 중단되면 `cancelled` 이벤트로 받습니다."
         ),
     ),
 }

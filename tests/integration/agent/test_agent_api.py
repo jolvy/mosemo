@@ -19,7 +19,7 @@ import httpx2
 import pytest
 import pytest_asyncio
 from fastapi import FastAPI
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.agent.application.usage import UsagePolicy
@@ -40,7 +40,12 @@ from mosemo.agent.domain.answers import (
     AnswerModelFailure,
     AnswerUsage,
 )
-from mosemo.agent.infrastructure.tables import agent_answer_records, agent_questions
+from mosemo.agent.domain.evidence import evidence_to_json
+from mosemo.agent.infrastructure.tables import (
+    agent_answer_records,
+    agent_conversations,
+    agent_questions,
+)
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.identity.bootstrap import IdentityConfig, create_account_directory
 from mosemo.labels.bootstrap import create_label_catalog
@@ -62,7 +67,14 @@ from tests.support.identity import current_account_provider, token_service
 pytestmark = pytest.mark.asyncio
 
 DAY = 1440
-SETTINGS = QuestionSettings(answer_timeout=timedelta(seconds=30))
+# The stop pacing is short: the job checks every 20 ms, a stop request polls
+# every 20 ms and waits half a second.
+SETTINGS = QuestionSettings(
+    answer_timeout=timedelta(seconds=30),
+    stop_check_interval=timedelta(milliseconds=20),
+    stop_wait=timedelta(milliseconds=500),
+    stop_poll_interval=timedelta(milliseconds=20),
+)
 WEEK = PeriodArgument(
     kind=PeriodKind.CUSTOM, start=date(2026, 11, 3), end=date(2026, 11, 5)
 )
@@ -162,6 +174,13 @@ class AgentApi:
             conversation_id=conversation_id,
             headers=headers,
             path=STREAM,
+        )
+
+    async def stop(
+        self, question_id: UUID | str, *, headers: dict[str, str] | None = None
+    ) -> httpx2.Response:
+        return await self.client.post(
+            f"{QUESTIONS}/{question_id}/stop", headers=headers or self.headers
         )
 
     async def conversations(self) -> httpx2.Response:
@@ -1089,3 +1108,205 @@ async def test_an_error_in_the_finish_ends_the_stream_with_an_error(
     assert names(events) == ["accepted", "error"]
     assert events[-1].data == UNAVAILABLE
     assert running_answer_jobs() == []
+
+
+# -- answer stop --------------------------------------------------------------------
+
+
+def stopping_after(*pieces: str, gate: Gate) -> Callable[[AnswerCall], Any]:
+    """A model that runs the usage query, tells `pieces` and waits at `gate`."""
+
+    async def script(call: AnswerCall) -> str:
+        await call.usage(UsageArguments(period=WEEK))
+        call.say(*pieces)
+        await gate.wait()
+        return "끝까지 만든 답변입니다."
+
+    return script
+
+
+async def account_rows(world: BatchWorld, account_id: UUID) -> tuple[int, int]:
+    """The account's question rows and conversation rows."""
+    async with world.factory() as session:
+        questions = await session.scalar(
+            select(func.count())
+            .select_from(agent_questions)
+            .where(agent_questions.c.account_id == account_id)
+        )
+        conversations = await session.scalar(
+            select(func.count())
+            .select_from(agent_conversations)
+            .where(agent_conversations.c.account_id == account_id)
+        )
+    return questions or 0, conversations or 0
+
+
+async def test_a_stop_after_text_saves_the_stopped_answer(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-7, AC-9121, AC-9032, AC-9034: the stream ends with the same body and
+    the next question gets the stopped text and evidence."""
+    seed = await seed_usage(world, EDITOR, 30)
+    gate = Gate()
+    api = await make_api(
+        seed,
+        model=FakeAnswerModel(stopping_after("오후에 ", "많았습니다.", gate=gate)),
+    )
+    question_id = uuid4()
+    making = asyncio.create_task(api.stream("이번 주 집중은?", question_id=question_id))
+    await asyncio.wait_for(gate.reached.wait(), timeout=20)
+
+    body = ok(await api.stop(question_id))
+    events = streamed(await making)
+    shown = ok(await api.conversation(body["conversationId"]))
+    api.model.script = just_answer_text
+    ok(await api.ask("다음은?", conversation_id=body["conversationId"]))
+
+    assert body["id"] == str(question_id)
+    assert body["answer"]["stopped"] is True
+    assert body["answer"]["text"] == "오후에 많았습니다."
+    [evidence] = body["answer"]["evidence"]
+    assert evidence["kind"] == "usage"
+    assert names(events) == ["accepted", "evidence", "text", "text", "done"]
+    assert events[-1].data == body
+    assert shown["questions"] == [body]
+    [prior] = api.model.requests[-1].prior_turns
+    assert prior.answer == "오후에 많았습니다."
+    assert [evidence_to_json(item) for item in prior.evidence] == [evidence]
+
+
+async def just_answer_text(call: AnswerCall) -> str:
+    return ANSWER_TEXT
+
+
+async def test_a_stop_before_text_keeps_no_question_or_conversation(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-8, AC-9122, AC-9033: a new conversation's first question."""
+    seed = await seed_usage(world, EDITOR, 30)
+    gate = Gate()
+    api = await make_api(seed, model=FakeAnswerModel(stopping_after(gate=gate)))
+    question_id = uuid4()
+    making = asyncio.create_task(api.stream(question_id=question_id))
+    await asyncio.wait_for(gate.reached.wait(), timeout=20)
+
+    stopped = await api.stop(question_id)
+    events = streamed(await making)
+    again = await api.stop(question_id)
+
+    ok(stopped, 204)
+    assert stopped.content == b""
+    assert names(events) == ["accepted", "evidence", "cancelled"]
+    assert events[-1].data == {"id": str(question_id)}
+    assert await account_rows(world, seed.account_id) == (0, 0)
+    ok(again, 204)
+
+
+async def test_a_stop_of_a_saved_missing_or_others_question(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-9, AC-9123, AC-9126."""
+    seed = await world.account()
+    other_seed = await world.account()
+    api = await make_api(seed)
+    other = await make_api(other_seed)
+    question_id, others_id = uuid4(), uuid4()
+    saved = ok(await api.ask("저장된 질문", question_id=question_id))
+    others = ok(await other.ask("다른 계정 질문", question_id=others_id))
+    switched_off = await make_api(
+        seed,
+        settings=QuestionSettings(
+            questions_enabled=False, answer_timeout=SETTINGS.answer_timeout
+        ),
+    )
+    denying = await make_api(seed, usage=DenyingPolicy())
+
+    stopped = ok(await api.stop(question_id))
+    missing = await api.stop(uuid4())
+    not_mine = await api.stop(others_id)
+    invalid = await api.stop("not-a-uuid")
+    responses = [
+        ok(await switched_off.stop(question_id)),
+        ok(await denying.stop(question_id)),
+    ]
+    no_token = await api.stop(question_id, headers={"Authorization": "Bearer bad"})
+    await world.delete_account(seed)
+    deleted = await api.stop(question_id)
+
+    assert stopped == saved
+    assert stopped["answer"]["stopped"] is False
+    assert responses == [saved, saved]
+    ok(missing, 204)
+    ok(not_mine, 204)
+    assert ok(await other.ask("다른 계정 질문", question_id=others_id)) == others
+    assert error_status(invalid) == (422, "INVALID_ARGUMENT")
+    assert error_status(no_token) == (401, "AUTH_INVALID_ACCESS_TOKEN")
+    assert error_status(deleted) == (401, "AUTH_INVALID_ACCESS_TOKEN")
+    assert len(api.model.requests) == 1
+
+
+async def test_a_question_asked_at_once_can_be_stopped(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-10, AC-9125, and TC-5, AC-9124: the stopped answer's resend."""
+    seed = await seed_usage(world, EDITOR, 30)
+    gate = Gate()
+    api = await make_api(
+        seed, model=FakeAnswerModel(stopping_after("오후에 많았습니다.", gate=gate))
+    )
+    with_text, without_text = uuid4(), uuid4()
+
+    making = asyncio.create_task(api.ask("문장 뒤 중단", question_id=with_text))
+    await asyncio.wait_for(gate.reached.wait(), timeout=20)
+    stopped = ok(await api.stop(with_text))
+    answered = ok(await making)
+    calls = len(api.model.requests)
+    resent = ok(await api.ask("문장 뒤 중단", question_id=with_text))
+    resent_stream = streamed(await api.stream("문장 뒤 중단", question_id=with_text))
+
+    gate = Gate()
+    api.model.script = stopping_after(gate=gate)
+    making = asyncio.create_task(api.ask("문장 전 중단", question_id=without_text))
+    await asyncio.wait_for(gate.reached.wait(), timeout=20)
+    cancelled = await api.stop(without_text)
+    unavailable = await making
+
+    assert answered == stopped
+    assert answered["answer"]["stopped"] is True
+    assert answered["answer"]["text"] == "오후에 많았습니다."
+    assert resent == stopped
+    assert names(resent_stream) == ["done"]
+    assert resent_stream[0].data == stopped
+    assert len(api.model.requests) == calls + 1
+    ok(cancelled, 204)
+    assert error_status(unavailable) == (503, "AGENT_ANSWER_UNAVAILABLE")
+
+
+async def test_a_stop_without_an_answer_job_drops_the_question_after_the_wait(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-11 first case, AC-9127: a pending row no answer job makes."""
+    seed = await world.account()
+    api = await make_api(seed)
+    conversation_id = ok(await api.ask("처음"))["conversationId"]
+    question_id = uuid4()
+    async with world.factory() as session, session.begin():
+        await session.execute(
+            insert(agent_questions).values(
+                account_id=seed.account_id,
+                id=question_id,
+                conversation_id=UUID(conversation_id),
+                text="남은 질문",
+                status="pending",
+                accepted_at=world.clock(),
+            )
+        )
+    busy = await api.ask("막힌 질문", conversation_id=conversation_id)
+
+    stopped = await api.stop(question_id)
+    next_question = await api.ask("다음 질문", conversation_id=conversation_id)
+
+    assert error_status(busy) == (409, "AGENT_CONVERSATION_BUSY")
+    ok(stopped, 204)
+    assert ok(next_question)["conversationId"] == conversation_id
+    assert await account_rows(world, seed.account_id) == (2, 1)
