@@ -90,6 +90,44 @@ def test_numbers_outside_the_evidence_mismatch(
     assert mismatches(agent_eval_score, answer) == expected
 
 
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "최근 30일(2026-10-29~11-27) 코딩 세션 20개를 봤습니다.",
+        "최근 30일(2026-10-29 ~ 11-27) 코딩 세션 20개를 봤습니다.",
+        "최근 30일(2026.10.29~11.27) 코딩 세션 20개를 봤습니다.",
+        "**2. 이탈이 시작되는 지점을 보세요**\n이탈은 31건입니다.",
+        "### 3. 이탈 직전 작업\n이탈은 31건입니다.",
+        "- 2) YouTube 19번",
+    ],
+)
+def test_short_date_ranges_and_marked_list_numbers_are_no_numbers(
+    agent_eval_score: ModuleType, answer: str
+) -> None:
+    mismatches = agent_eval_score.numeric_mismatches
+
+    assert mismatches(answer, question=QUESTION, evidence=[lapse_pattern()]) == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("이탈이 11-27회 있었습니다.", ["11", "27회"]),
+        ("2026-11-26 - 12.5분 이탈했습니다.", ["12.5분"]),
+        ("2026-11-26~12-07분 이탈했습니다.", ["12", "07분"]),
+        ("2026.10.29~11-27 기간입니다.", ["11", "27"]),
+        ("**999회** 이탈했습니다.", ["999회"]),
+        ("이탈은 31건이고 **2. 제목**입니다.", ["2"]),
+    ],
+)
+def test_numbers_after_dates_and_marks_are_checked(
+    agent_eval_score: ModuleType, answer: str, expected: list[str]
+) -> None:
+    mismatches = agent_eval_score.numeric_mismatches
+
+    assert mismatches(answer, question=QUESTION, evidence=[lapse_pattern()]) == expected
+
+
 def test_a_number_of_the_question_matches(agent_eval_score: ModuleType) -> None:
     assert mismatches(agent_eval_score, "최근 14일을 봤습니다.") == ["14일"]
     question = "최근 14일 동안 이탈이 늘었어?"
