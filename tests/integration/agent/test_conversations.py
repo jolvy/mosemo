@@ -1,4 +1,4 @@
-"""The conversation repository and list query on PostgreSQL (#427)."""
+"""The conversation repository and list query on PostgreSQL (#427, #503)."""
 
 import asyncio
 from datetime import timedelta
@@ -41,9 +41,10 @@ EVIDENCE: list[dict[str, object]] = [
 repository = ConversationRepository()
 
 
-def answer(minutes: int = 1) -> Answer:
+def answer(minutes: int = 1, *, stopped: bool = False) -> Answer:
     return Answer(
         text="오후에 이탈이 많았습니다.",
+        stopped=stopped,
         insufficient_evidence=True,
         evidence=EVIDENCE,
         answered_at=START + timedelta(minutes=minutes),
@@ -126,6 +127,40 @@ async def test_pending_and_answered_questions_read_back_the_same(
     assert again.questions[1].status is QuestionStatus.ANSWERED
     assert again.questions[1].answer() == answer(minutes=3)
     assert again.last_asked_at == pending.accepted_at
+
+
+@pytest.mark.parametrize("stopped", [True, False])
+async def test_a_stop_request_and_the_answer_after_it_read_back_the_same(
+    integration_session: AsyncSession, *, stopped: bool
+) -> None:
+    account_id = await new_account(integration_session)
+    conversation = await new_conversation(
+        integration_session, account_id, answered=False
+    )
+    pending = conversation.questions[0]
+    requested_at = START + timedelta(seconds=10)
+    conversation.request_stop(question_id=pending.id, now=requested_at, expiry=EXPIRY)
+    await repository.save(integration_session, conversation)
+
+    loaded = await reload(integration_session, conversation)
+
+    assert loaded.questions[0].stop_requested_at == requested_at
+    assert loaded.questions[0].stopped is None
+
+    loaded.attach_answer(
+        question_id=pending.id,
+        accepted_at=pending.accepted_at,
+        answer=answer(stopped=stopped),
+        expiry=EXPIRY,
+    )
+    await repository.save(integration_session, loaded)
+    again = await reload(integration_session, loaded)
+
+    question = again.questions[0]
+    assert question.status is QuestionStatus.ANSWERED
+    assert question.stopped is stopped
+    assert question.stop_requested_at is None
+    assert question.answer() == answer(stopped=stopped)
 
 
 async def test_a_conversation_is_found_and_locked_by_its_question(

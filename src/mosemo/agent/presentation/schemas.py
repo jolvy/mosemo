@@ -260,6 +260,12 @@ class AnswerResponse(ApiResponseModel):
     """질문 하나의 답변입니다."""
 
     text: str = Field(description="모델이 쓴 답변 문장입니다.")
+    stopped: bool = Field(
+        description=(
+            "답변 중단으로 끝난 답변이면 true입니다. 이때 `text`는 중단할 때까지 "
+            "모델이 낸 문장입니다."
+        )
+    )
     insufficient_evidence: bool = Field(
         description="답변 근거의 이탈 패턴 항목 중 하나라도 근거 부족이면 true입니다."
     )

@@ -1,4 +1,4 @@
-"""The answer record fields and outcomes (#426)."""
+"""The answer record fields and outcomes (#426, #503)."""
 
 from mosemo.agent.domain.answer_records import AnswerOutcome, AnswerRecord
 
@@ -20,7 +20,7 @@ def test_a_record_has_no_text_or_conversation_field() -> None:
     }
 
 
-def test_the_outcomes_are_the_six_of_the_plan() -> None:
+def test_the_outcomes_are_the_seven_of_the_plans() -> None:
     assert [outcome.value for outcome in AnswerOutcome] == [
         "answered",
         "model_error",
@@ -28,4 +28,5 @@ def test_the_outcomes_are_the_six_of_the_plan() -> None:
         "tool_limit",
         "query_error",
         "expired",
+        "stopped",
     ]

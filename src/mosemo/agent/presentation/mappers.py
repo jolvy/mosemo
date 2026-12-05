@@ -40,6 +40,7 @@ class AgentMapper:
             asked_at=question.accepted_at,
             answer=AnswerResponse(
                 text=answer.text,
+                stopped=answer.stopped,
                 insufficient_evidence=answer.insufficient_evidence,
                 evidence=_EVIDENCE.validate_python(answer.evidence),
             ),

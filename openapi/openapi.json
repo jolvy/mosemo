@@ -478,6 +478,11 @@
             "title": "Insufficientevidence",
             "type": "boolean"
           },
+          "stopped": {
+            "description": "답변 중단으로 끝난 답변이면 true입니다. 이때 `text`는 중단할 때까지 모델이 낸 문장입니다.",
+            "title": "Stopped",
+            "type": "boolean"
+          },
           "text": {
             "description": "모델이 쓴 답변 문장입니다.",
             "title": "Text",
@@ -486,6 +491,7 @@
         },
         "required": [
           "text",
+          "stopped",
           "insufficientEvidence",
           "evidence"
         ],

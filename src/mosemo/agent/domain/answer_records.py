@@ -15,6 +15,7 @@ class AnswerOutcome(StrEnum):
     TOOL_LIMIT = "tool_limit"
     QUERY_ERROR = "query_error"
     EXPIRED = "expired"
+    STOPPED = "stopped"
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
