@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bc06c13920086d06129c73856628976b7c3333472e2a14c4ccd1ffabedb33161",
+  "pageVersion": "sha256:db380d3e4426df013184106e83a6ab8b4f3ca1ee77cb7699e594c729757b7b57",
   "claims": [
     {
       "id": "claim_a8566894407046f1b480ac28882ee551",
@@ -239,7 +239,7 @@
           "version": "repo-lines-v1:sha256:583f07dc8034aadffb02dcd41f1e59e0d29ac0e79091387d456b401032cdbbe8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlZTlkZTJlMTRkNDQ1MTdiYjcwNzZhNWZmNmI2NjE2YThmMWViZTBmZTUzYmI4OWQ5ZTA2ODkzOTY1MDEyODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyNDkwOTExN2VhZDRlNDIzMTcyOGM1M2U5MWZmYTBjNjA0ZWUxZDgwMjZmYmEyODBhYzg2ZjFkYWVkMGM1MDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/mosemo/labeling/infrastructure/tables.py#L53-L68",
+          "resource": "repo://src/mosemo/labeling/infrastructure/tables.py#L54-L69",
           "version": "repo-lines-v1:sha256:6a62b14e24fb23565b78305886f15df8bb65ff11edec08d6027fb0a2f08da5f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ODI4N2VlMzRlZDExMjdmY2JhZTZmNDY4ZDlmZWM1OTNmYmNiNDZkYTYwNDczNTA1M2E5ZWFjMTgzNmE4NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhOTBhZjk1OTFkMDU2NmJjODM2ZWNhM2Q3ZWMxZWMxODM2ZmJhZDVlMDg2YjdiMjA5NzA0ZDQ1MDYxNzQ3M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjZWFhZmY4YjFmYzQ1NDQwZmU1MjE4NzE0ZTBiNWZiMmVmZjMyZjE2N2IyZmYzMTJhMjc5YjJiZjFkYTU0ZGQifQ"
         },
         {
@@ -433,10 +433,30 @@
           "version": "repo-lines-v1:sha256:4b5a02969e4a35ee2013446dd181fbb50cc2cc7d02406261f09c56633194a4f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmODc2NjQ5ODM4M2FmYjA3NjIwYzg3YzAzNjVjYjYwMzEzMjljOGVjMWVhMGYyYTMwYzNlZTk1YzRmYjhiOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0NDYyMWUwNWNlMzQ5YTI3ZTgzMzZjYzY4ZTQyOTI3N2Q4ZmE2MzJhNWY0OTkyYmJkMzAzYzMxZDNkODU5ZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzZjA2MWIwMDdjZGJlOWRiMjkyOTA0OTY2M2M4OTBlYTJjYmY5YjQ2ODIzMGJhZGI5MjQ5YTg0MGI2Y2ZiMTAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_217c7ed3ba8545afbaf9422bdb9af9c8",
+      "statement": "리비전 e3f4a5b6c7d8은 vector와 pg_trgm 확장을 켜고 (account_id, md5(activity)) 유니크 인덱스를 가진 label_activity_embeddings 표(Vector(768))를 만들며, downgrade는 표만 지우고 확장은 남긴다.",
+      "evidence": [
+        {
+          "resource": "repo://migrations/versions/2026-12-08_0000_e3f4a5b6c7d8_add_label_activity_embeddings.py#L22-L55",
+          "version": "repo-lines-v1:sha256:6bf8e05643d5e7ce8a63d17f311d2a8c65cfdc0e773c1dff8386e48fd3428045:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmODc2NjQ5ODM4M2FmYjA3NjIwYzg3YzAzNjVjYjYwMzEzMjljOGVjMWVhMGYyYTMwYzNlZTk1YzRmYjhiOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzZDFlMjQzMWIzOWNlZmQ5YzdlYjM4ZDBkZmE2MjIxNjlmOWIzNWFmNzAwODJhNmJmZDVjYjQ5NjcyNTViOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0NDYyMWUwNWNlMzQ5YTI3ZTgzMzZjYzY4ZTQyOTI3N2Q4ZmE2MzJhNWY0OTkyYmJkMzAzYzMxZDNkODU5ZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b2675ac5a4a144c0b1a54ae75a03b166",
+      "statement": "로컬 DB 이미지는 pgvector/pgvector:pg18이다.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L5-L8",
+          "version": "repo-lines-v1:sha256:97176e8c50b52d77f3b058497893562801bca340356c21af406d5f0b5db884b1:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmYzNGY1ZjRlMWYwYmVlNzkzMDA3NzQwMzdmNTNmZmFkZTFkZDhlODhiNTJjMDExOWEyZTM3YTY3ZmJhYmViZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI3NDYzMzRmZGJkNjUxMzIzOWYxMzI2ZGI4YjYxMjc1N2I1YjMyYzA4MDhiNTA4MWE5OTM3ZjY1MzNiOGRiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTczZGNmMWZhYjFiMGExODZmNzllYjdlZjY0Nzc4YjhlYzViMzkyMjU3ZWE0ZjBhZDk2ZWVlMTQ1OGViZDE2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTdiYzA4YjU2NjY0NzY0MjdiZWE1ZDU1MTY0NzkyYWEyZjNkZGJiY2ZhMTViNWEzNDBhMzJiZTY4NzlmMTQ2MSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T00:26:27.347Z"
+    "at": "2026-12-05T05:46:21.259Z"
   }
 }

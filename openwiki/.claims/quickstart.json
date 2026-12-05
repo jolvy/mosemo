@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:475ba056afc8bae61ca0483b6efa800249fa8d26bc0765981d6f40c15ba63dd7",
+  "pageVersion": "sha256:8bf68efb184811580a3badbd8a1c7b60136b8a0e5b648ac2a8b3804c57f5daef",
   "claims": [
     {
       "id": "claim_3b1d76219d594211bbeb646bee3ba670",
@@ -18,7 +18,7 @@
     },
     {
       "id": "claim_f29fb0978623492cbf51f56de4f578e1",
-      "statement": "로컬 Docker Compose는 PostgreSQL db 서비스와 단일 노드 KRaft Kafka 서비스를 제공한다.",
+      "statement": "로컬 Docker Compose는 pgvector/pgvector:pg18 이미지의 PostgreSQL db 서비스와 단일 노드 KRaft Kafka 서비스를 제공한다.",
       "evidence": [
         {
           "resource": "repo://README.md#L58-L73",
@@ -26,7 +26,7 @@
         },
         {
           "resource": "repo://docker-compose.yml#L1-L40",
-          "version": "repo-lines-v1:sha256:c6cc416fd07961ca9a44c9e2d94d04a3392adb3f723304f7fbe041d7928001a5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjAzNGUyZjkyN2JkZjI4YWU4MTRhMjcwYmM5MjViOGRkZGM1MzUyNGViOGViNzY3ZjQzZjQ2MDhlZmExYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTIwMjZlMWMxNTU0OWQ2MTI1OWYxMjczZmZlN2U5MjI3MDQ4NDRkMWI0OGU2YmE5N2VhMjJiZjE2ODAwOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxYzEwYWFiMzljNjk1MDk1MjE0Y2EzNzBkMWI2NDk5MGVjNzk5MmQwYjAwY2I1Yjg0OTYxNmFhNTJjYzNkMDgifQ"
+          "version": "repo-lines-v1:sha256:91db59afe96640589d46fa28aed3db27c291019d1087999c8a1b15787ed6794e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjAzNGUyZjkyN2JkZjI4YWU4MTRhMjcwYmM5MjViOGRkZGM1MzUyNGViOGViNzY3ZjQzZjQ2MDhlZmExYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTIwMjZlMWMxNTU0OWQ2MTI1OWYxMjczZmZlN2U5MjI3MDQ4NDRkMWI0OGU2YmE5N2VhMjJiZjE2ODAwOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxYzEwYWFiMzljNjk1MDk1MjE0Y2EzNzBkMWI2NDk5MGVjNzk5MmQwYjAwY2I1Yjg0OTYxNmFhNTJjYzNkMDgifQ"
         }
       ]
     },
@@ -55,7 +55,7 @@
       "statement": "배치 Consumer와 배치 job은 poe batch-consumer와 poe batch-jobs로, 마이그레이션은 poe migration-dev로 실행한다.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L1006-L1049",
+          "resource": "repo://pyproject.toml#L1007-L1050",
           "version": "repo-lines-v1:sha256:fab60c51f287ff870feaed0217d59e6ba1b85ff89c077d9a3c81b9679d835dfc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNmQ4OTNlOWRkYmQzZWNkOTFiZjNiYjMyZWRkZWE3NGY0YTFiMDkyOGYwZWMyZTIwZjZmZGFiODBhZmUwZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OWQyODc0YjRhMGFiYTM1ZTBhNDZiYjU2ZjBhNTBmN2U2MWUwYzYxZDBhYWM5ZjJjNzY5MDkwZmMwMzgyZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4Mzk0OTlkZmY0MTM4MTJmOGMwYjIyZmVmODNhMWVhMDgzYmM4MjgzZWM2YzMzODZmMTkwY2NjZTU2NjM2MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -79,7 +79,7 @@
           "version": "repo-lines-v1:sha256:98a95817feea04f5541b8dd36cd405433b6a179ddbdff0aef3856dfe8da86d18:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOThhOTU4MTdmZWVhMDRmNTU0MWI4ZGQzNmNkNDA1NDMzYjZhMTc5ZGRiZGZmMGFlZjM4NTZkZmU4ZGE4NmQxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOThhOTU4MTdmZWVhMDRmNTU0MWI4ZGQzNmNkNDA1NDMzYjZhMTc5ZGRiZGZmMGFlZjM4NTZkZmU4ZGE4NmQxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE2NGNkOTM2MzJkZGIzNjQzODE3ZjZjYWJhZDE1NmFlYTAwNjk5Y2FjMDg4YjUyNzZiZDlhMzBmMDY3MjE0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E1NDk2YTY3YTIzZjk5NDI4NTFkNjljMjIzNGJmNjM2ZTMxNWJkNGFlNDFlZjMyMjVmNjk0MTBhMWRlMDI4NyJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L1016-L1025",
+          "resource": "repo://pyproject.toml#L1017-L1026",
           "version": "repo-lines-v1:sha256:320959c17db51e4c8cb7cd578eca2c2e0ff6f234d96a46dc5a829f11fdc6829b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMDAwMmVkYTM3NTRmYTg3NTZiZDdjNjJhNjhjMjc0OGQ0NDRjMmI1ODljNmY5NjkwODJlMTFhZGI5NTE5M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMDM2MjM2YjkzZDFjYTk4MTg0ZDc1NDU2ZmVjYTE5YzQ1ZTY5OTI0NWY3YzUyOTM0MDQ3M2E3NWYyMjMxNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYWVkZGJmOWY3MDQyMjNmNzUxOGZmY2U3YTBiMjhjNzZkMjk4MTdjZjM4OWY0MjdlYWY1ZTFjYmY1M2RmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkZTZkNDliMTlmM2RkZGY0NGZiOTRiZGMzNDU3ZDE5NTNkMDIzNGQzZmJjZTQyNzBhNmI3NjhkNzcwNzY2MWQifQ"
         }
       ]
@@ -97,6 +97,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T00:26:27.347Z"
+    "at": "2026-12-05T05:46:21.259Z"
   }
 }

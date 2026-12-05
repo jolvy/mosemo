@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:27d6b29680b264e684f76ba0afd6d13f28392cb737639174ea35777d88b3edd0",
+  "pageVersion": "sha256:d6f0d7da0ad96bdf03dba35ab45af4f1e6080005d944be2eef8e0211a84c860a",
   "claims": [
     {
       "id": "claim_cc71b027a5e3457ca2b9b5d81e044622",
-      "statement": "PurgeStep은 timeline_segments부터 labels까지 label_suggestion_thresholds와 agent 세 표를 포함해 열세 단계를 참조 관계가 깨지지 않는 순서로 정의하고, identity 행은 마무리 트랜잭션에서 지운다.",
+      "statement": "PurgeStep은 timeline_segments부터 labels까지 label_suggestion_thresholds·label_activity_embeddings와 agent 세 표를 포함해 열네 단계를 참조 관계가 깨지지 않는 순서로 정의하고, identity 행은 마무리 트랜잭션에서 지운다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/retention/domain/purges.py#L9-L29",
-          "version": "repo-lines-v1:sha256:9f420ae00e2819caca5c493c44ed08b78287f2542471af2ca29dc9f6ecf86549:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzYmVmYTZlMTRkNDlhNjUzZTFiY2U5MTZmZDE5NzZjZjE1NzAwYjU4OTdlZmIzNjc4MDU4YmVkNDUwY2E5YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViZWNiYmU3OWQyYWMxZWExYmQ4NTU5M2VhMzc3YmY0NTI1NmQ4YzAzOWE1OGVmODU5NWRhYzAxYzIyOTc0OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1YzczMDAyZDA0ODU1NDJjMjZhYjk0M2RmN2VmMDcxNGVlMDMyZDE4YjIwMzAyZmVhNmQyZTU2NGE2NzMwYjcifQ"
+          "resource": "repo://src/mosemo/retention/domain/purges.py#L9-L30",
+          "version": "repo-lines-v1:sha256:cf59c08cc78e9fa8b845a3ad471dc47e66bf394f06d573cef633dcf1c83596b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzYmVmYTZlMTRkNDlhNjUzZTFiY2U5MTZmZDE5NzZjZjE1NzAwYjU4OTdlZmIzNjc4MDU4YmVkNDUwY2E5YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViZWNiYmU3OWQyYWMxZWExYmQ4NTU5M2VhMzc3YmY0NTI1NmQ4YzAzOWE1OGVmODU5NWRhYzAxYzIyOTc0OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1YzczMDAyZDA0ODU1NDJjMjZhYjk0M2RmN2VmMDcxNGVlMDMyZDE4YjIwMzAyZmVhNmQyZTU2NGE2NzMwYjcifQ"
         }
       ]
     },
@@ -21,7 +21,7 @@
           "version": "repo-lines-v1:sha256:a3eae0c23dc257efc16537f43fd33e73f6ccb9432526c35f6c1ab9be3ad582c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViNjFkNDRjNWE1NjE0MzA0ODRiNGQzOTJkNzI2YjY4ZWQ3ZGZhNTJhYWNjZTA1NjM4ZWRiZjMyYTQ5MzkwNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjYmZiNzVmYjBkNWZlYTQ2NGI4MTI0NWFiMGE1OWE1ZDY0MjE4NDU0YmQ4YWUyMWYzNjk5YjZlODlmMThjNTcifQ"
         },
         {
-          "resource": "repo://src/mosemo/retention/application/purge.py#L157-L188",
+          "resource": "repo://src/mosemo/retention/application/purge.py#L159-L190",
           "version": "repo-lines-v1:sha256:fc8b0e9d9827a6cd350a416cfd057cbf152cee4ac039aa8a4547a3214f3acd9e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNGIzZGQ1NWY5MmIxYTc2YmU5ZTg2YjEzZDdlZmNmNzkzODZmYzQ1MTgzNDc0ZTYyMTA1ODYyNjEzOGI5Y2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyNTNlYTNkNzJiNmExYjhmY2NlMjc4ZTdkNjZjNjM3ODVmOTgwYjBlM2EyMWEwNTU3YjIwNzkzZDhlNDRhNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkYmYxMTZmYjJkZjAzZTY5MzZjOWRjOTFjNTU3NzdlNzgyN2VmM2M5NThjZjNlODE1NDBlNzE1YjZiMWMxOTIifQ"
         }
       ]
@@ -31,7 +31,7 @@
       "statement": "한 계정의 삭제가 예외로 실패하면 로그를 남기고 다른 계정으로 계속 진행하며, 실패한 계정이 하나라도 있으면 job 결과는 실패로 판정된다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/retention/application/purge.py#L97-L156",
+          "resource": "repo://src/mosemo/retention/application/purge.py#L99-L158",
           "version": "repo-lines-v1:sha256:ad07affb3c8b4c02cc64de1ff9ad2f761f7d97a719d5871dda17317ce7c35b62:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MjUwZDFlMDUxMjliMWEyNmJkMGRlOGE0MzI5YThiZmJiNzY0YzA1ZWNlZmVlMWE3NDBhYzg5YzJmZDg5YzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkODk0ZTNlZTVjNzU1MTg0NTE3OGMzNjBkMGJlMTA4ZjFiNjg2NDZiMDIwOTZlMWE3ZjFjNmEwMzhhMzIwMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlOGJlZWQzYmIxMzY3YzcwMjk5MTI1MDBlOGIzN2ZmYzQzMjIwNDU1YWM5NmJlZTVkMGIyMjhjMTg5ZDIxYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlYTY2N2YyYjExNWI5M2JhNGI5YWE0ZDZmNWE2OTBkZjBmMWE3ZmEwZDc1M2RlOTYzNWViMzFjMmI1MjQxNzgifQ"
         },
         {
@@ -59,7 +59,7 @@
       "statement": "account_purges는 외래 키 없이 account_id를 기본 키로 두고 requested_at·started_at·nullable finished_at를 기록해 계정 행 삭제 뒤에도 남는 AccountPurge aggregate의 저장소다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/retention/domain/purges.py#L31-L44",
+          "resource": "repo://src/mosemo/retention/domain/purges.py#L32-L45",
           "version": "repo-lines-v1:sha256:cdbfe433048eead99befeecc373d2a759c6acc7cbd7756e836976703be098b86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNGUwYWUxNTYzNDJjNTFmYTZiMDI4ZWRhNGNhNDg0MjFhZWVjMmU0OWY1NDI2OTBjMTY5MWJiMjM1YTExMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhZGRlZmNmN2I4NGIwMzJkNzY1NjBkM2NiZmRmY2Y1OWU2OThjZWEzNGI2YjlhY2VmM2EwNjE3NDY2NWZiMTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwM2M0MWM2ZmM1Mjc0ZmJiNGY0MjU4NjUzZThkYzEzNzcxYjRjYTQ1NjEyZmYwYmI0MDdmMmZkMDk5MDE0YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -70,17 +70,17 @@
     },
     {
       "id": "claim_393e213e2726425c9fd3426b9284163f",
-      "statement": "AccountDataEraser는 agent의 purge_answer_records·purge_questions·purge_conversations와 labeling의 purge_label_suggestion_thresholds를 포함해 각 BC purger로 PurgeStep 한 배치를 호출자의 트랜잭션 안에서 지운다.",
+      "statement": "AccountDataEraser는 agent의 purge_answer_records·purge_questions·purge_conversations와 labeling의 purge_label_suggestion_thresholds·purge_label_activity_embeddings를 포함해 각 BC purger로 PurgeStep 한 배치를 호출자의 트랜잭션 안에서 지운다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/retention/application/purge.py#L36-L86",
-          "version": "repo-lines-v1:sha256:9d809d2342ddae07840a8f0917f973513b836059e34b2a684309bf932ab1d5b5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhODk0NjkzODdjYTZhZmQxYzBkMzUwNTRmZWYwZWI5NDM3ZjU4M2ViOGRhYWUxMTE3ZDMwMmU2MWJmYzYyYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1YzFjNDYyZTJhMzlkNzQ3NTlmNWUxYjEyNmY3NjgzYTJiNzMwMTE4ZTE4ZjUxMjJiMDhjZWRlZWI2NTBlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MmFkY2ViYTk3ZTI1NjYwZGQyNmQyMTJiOThkZTAxNTAwNTVmMzNjNzY1Zjk4NzE4ODA3MDQwNjM3Zjc5MjYifQ"
+          "resource": "repo://src/mosemo/retention/application/purge.py#L36-L88",
+          "version": "repo-lines-v1:sha256:c5c6692a9fc8ea8bc8d230e74c3a4d82943b933e765c539d5e4198be99f53ce6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhODk0NjkzODdjYTZhZmQxYzBkMzUwNTRmZWYwZWI5NDM3ZjU4M2ViOGRhYWUxMTE3ZDMwMmU2MWJmYzYyYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1YzFjNDYyZTJhMzlkNzQ3NTlmNWUxYjEyNmY3NjgzYTJiNzMwMTE4ZTE4ZjUxMjJiMDhjZWRlZWI2NTBlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MmFkY2ViYTk3ZTI1NjYwZGQyNmQyMTJiOThkZTAxNTAwNTVmMzNjNzY1Zjk4NzE4ODA3MDQwNjM3Zjc5MjYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T00:26:27.347Z"
+    "at": "2026-12-05T05:46:21.259Z"
   }
 }

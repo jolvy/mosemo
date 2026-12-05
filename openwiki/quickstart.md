@@ -5,7 +5,7 @@ description: 처음 보는 사람을 위한 Mosemo 서버 온보딩과 위키 �
 tags: [onboarding, quickstart, setup, wiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T00:26:27.347Z
+    at: 2026-12-05T05:46:21.259Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
@@ -17,7 +17,7 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
+generated: { by: "claude-code", at: "2026-12-05T05:46:21.259Z" }
 ---
 
 # Mosemo 서버 빠른 시작
@@ -38,7 +38,7 @@ Mosemo 서버는 Device가 관찰한 활동을 받아 날짜별 관찰 타임라
 
 ## 2. 로컬 의존 서비스와 개발 서버
 
-[docker-compose.yml](../docker-compose.yml)에 PostgreSQL(`db`)과 단일 노드 Kafka(`kafka`, 토픽 생성용 `kafka-init`)가 있다.
+[docker-compose.yml](../docker-compose.yml)에 PostgreSQL(`db`, pgvector 포함 `pgvector/pgvector:pg18` 이미지)과 단일 노드 Kafka(`kafka`, 토픽 생성용 `kafka-init`)가 있다.
 
 ```sh
 docker compose up -d db
