@@ -4,6 +4,7 @@ plan and the wrapped answer model (AC-9218 status reading)."""
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
@@ -19,6 +20,7 @@ from pydantic_ai.messages import (
 )
 
 from mosemo.agent.domain.answers import (
+    ActivityQueryRunners,
     AnswerModelError,
     AnswerModelFailure,
     AnswerRequest,
@@ -270,14 +272,18 @@ class _Failing:
 
 
 def _runners() -> dict[str, Any]:
-    async def run(arguments: object) -> object:
+    async def run(arguments: Any) -> Any:
         return arguments
 
     return {
-        "lapse_pattern": run,
-        "lapse_context": run,
-        "usage": run,
-        "target_transitions": run,
+        "queries": ActivityQueryRunners(
+            lapse_pattern=run,
+            lapse_context=run,
+            usage=run,
+            target_transitions=run,
+        ),
+        "on_text": lambda note: None,
+        "stop": asyncio.Event(),
     }
 
 
@@ -356,7 +362,8 @@ async def test_a_cancelled_answer_keeps_the_query_call_and_result(
         return UsageEvidence(period=EvidencePeriod(first=day, last=day))
 
     observed = agent_eval_run.ObservedAnswerModel(EvalModel(reply).answer_model())
-    runners = {**_runners(), "usage": usage}
+    runners = _runners()
+    runners["queries"] = replace(runners["queries"], usage=usage)
 
     with pytest.raises(TimeoutError):
         async with asyncio.timeout(0.5):

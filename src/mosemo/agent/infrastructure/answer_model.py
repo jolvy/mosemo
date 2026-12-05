@@ -10,6 +10,7 @@ the cached beginning of the input.
 Nothing here logs question, answer or title text.
 """
 
+import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
@@ -18,19 +19,33 @@ import boto3
 from anthropic import AsyncAnthropic
 from botocore.config import Config
 from openai import AsyncOpenAI
-from pydantic_ai import Agent, ModelRetry, Tool, UsageLimitExceeded
+from pydantic_ai import (
+    Agent,
+    AgentRunEvents,
+    AgentRunResultEvent,
+    ModelRetry,
+    RunCancelled,
+    Tool,
+    UsageLimitExceeded,
+)
 from pydantic_ai.messages import (
+    AgentStreamEvent,
+    FunctionToolCallEvent,
     ModelMessage,
     ModelRequest,
     ModelResponse,
+    PartDeltaEvent,
+    PartStartEvent,
     TextPart,
+    TextPartDelta,
+    ToolCallPart,
     UserPromptPart,
 )
 from pydantic_ai.models import Model, infer_model
 from pydantic_ai.models.anthropic import AnthropicModelSettings
 from pydantic_ai.providers import Provider, infer_provider
 from pydantic_ai.providers.bedrock import BedrockProvider
-from pydantic_ai.usage import UsageLimits
+from pydantic_ai.usage import RunUsage, UsageLimits
 
 from mosemo.agent.domain.activity_queries import (
     LapseContextArguments,
@@ -40,15 +55,15 @@ from mosemo.agent.domain.activity_queries import (
     UsageArguments,
 )
 from mosemo.agent.domain.answers import (
+    ActivityQueryRunners,
     AnswerDraft,
     AnswerModelError,
     AnswerModelFailure,
     AnswerRequest,
-    LapseContextRunner,
-    LapsePatternRunner,
+    AnswerTextListener,
     PriorTurn,
-    TargetTransitionsRunner,
-    UsageRunner,
+    TextPiece,
+    TextRollback,
 )
 from mosemo.agent.domain.evidence import Evidence, evidence_to_json
 
@@ -198,18 +213,11 @@ class _QueryTools:
 
         return run
 
-    def tools(
-        self,
-        *,
-        lapse_pattern: LapsePatternRunner,
-        lapse_context: LapseContextRunner,
-        usage: UsageRunner,
-        target_transitions: TargetTransitionsRunner,
-    ) -> list[Tool[Any]]:
-        run_lapse_pattern = self._run(lapse_pattern)
-        run_lapse_context = self._run(lapse_context)
-        run_usage = self._run(usage)
-        run_target_transitions = self._run(target_transitions)
+    def tools(self, queries: ActivityQueryRunners) -> list[Tool[Any]]:
+        run_lapse_pattern = self._run(queries.lapse_pattern)
+        run_lapse_context = self._run(queries.lapse_context)
+        run_usage = self._run(queries.usage)
+        run_target_transitions = self._run(queries.target_transitions)
 
         async def lapse_pattern_tool(arguments: LapsePatternArguments) -> Any:
             return evidence_to_json(await run_lapse_pattern(arguments))
@@ -269,6 +277,46 @@ class _QueryTools:
         ]
 
 
+class _TextNotes:
+    """Tells the listener each text piece of the run as it streams, and one
+    rollback when a query call follows pieces it was told."""
+
+    def __init__(self, on_text: AnswerTextListener) -> None:
+        self._on_text = on_text
+        self._told = False
+
+    def follow(self, event: AgentStreamEvent) -> None:
+        match event:
+            case (
+                PartStartEvent(part=TextPart(content=text))
+                | PartDeltaEvent(delta=TextPartDelta(content_delta=text))
+            ) if text:
+                self._on_text(TextPiece(text=text))
+                self._told = True
+            case PartStartEvent(part=ToolCallPart()) | FunctionToolCallEvent():
+                if self._told:
+                    self._on_text(TextRollback())
+                    self._told = False
+            case _:
+                pass
+
+
+def _unfinished_text(messages: list[ModelMessage]) -> str:
+    """The text of the response the model was writing when it stopped; empty
+    when it stopped at or after a query call."""
+    last = messages[-1] if messages else None
+    if not isinstance(last, ModelResponse):
+        return ""
+    if any(isinstance(part, ToolCallPart) for part in last.parts):
+        return ""
+    return last.text or ""
+
+
+async def _cancel_when_set(stop: asyncio.Event, events: AgentRunEvents[str]) -> None:
+    await stop.wait()
+    events.cancel()
+
+
 class PydanticAIAnswerModel:
     """The `AnswerModel` port backed by a PydanticAI model.
 
@@ -307,51 +355,71 @@ class PydanticAIAnswerModel:
             settings["anthropic_effort"] = self._effort
         return settings
 
-    async def answer(
-        self,
-        request: AnswerRequest,
-        *,
-        lapse_pattern: LapsePatternRunner,
-        lapse_context: LapseContextRunner,
-        usage: UsageRunner,
-        target_transitions: TargetTransitionsRunner,
-    ) -> AnswerDraft:
-        """Raises `AnswerModelError`, or the error a query raised other than a
-        rejected argument."""
-        queries = _QueryTools()
-        try:
-            agent = Agent(
-                resolve_model(self._model),
-                output_type=str,
-                instructions=INSTRUCTIONS,
-                tools=queries.tools(
-                    lapse_pattern=lapse_pattern,
-                    lapse_context=lapse_context,
-                    usage=usage,
-                    target_transitions=target_transitions,
-                ),
-                model_settings=self._model_settings(),
-                # Rejected arguments are bounded by the request and query limits.
-                retries={"tools": self._request_limit},
-            )
-            result = await agent.run(
-                [current_values(request), request.question],
-                message_history=prior_messages(request.prior_turns),
-                usage_limits=UsageLimits(request_limit=self._request_limit),
-            )
-        except UsageLimitExceeded as error:
-            raise AnswerModelError(AnswerModelFailure.REQUEST_LIMIT) from error
-        except Exception as error:
-            # PydanticAI lets a tool's error out unchanged.
-            if queries.failed:
-                raise
-            raise AnswerModelError(AnswerModelFailure.MODEL_ERROR) from error
-        used = result.usage
+    def _draft(self, text: str, used: RunUsage, *, stopped: bool) -> AnswerDraft:
         return AnswerDraft(
-            text=result.output,
+            text=text,
+            stopped=stopped,
             model=self._model_name,
             prompt_version=PROMPT_VERSION,
             input_tokens=used.input_tokens,
             output_tokens=used.output_tokens,
             cache_read_tokens=used.cache_read_tokens,
         )
+
+    async def answer(
+        self,
+        request: AnswerRequest,
+        *,
+        queries: ActivityQueryRunners,
+        on_text: AnswerTextListener,
+        stop: asyncio.Event,
+    ) -> AnswerDraft:
+        """Raises `AnswerModelError`, or the error a query raised other than a
+        rejected argument."""
+        if stop.is_set():
+            return self._draft("", RunUsage(), stopped=True)
+        tools = _QueryTools()
+        try:
+            agent = Agent(
+                resolve_model(self._model),
+                output_type=str,
+                instructions=INSTRUCTIONS,
+                tools=tools.tools(queries),
+                model_settings=self._model_settings(),
+                # Rejected arguments are bounded by the request and query limits.
+                retries={"tools": self._request_limit},
+            )
+            async with agent.run_stream_events(
+                [current_values(request), request.question],
+                message_history=prior_messages(request.prior_turns),
+                usage_limits=UsageLimits(request_limit=self._request_limit),
+            ) as events:
+                return await self._follow(events, _TextNotes(on_text), stop=stop)
+        except UsageLimitExceeded as error:
+            raise AnswerModelError(AnswerModelFailure.REQUEST_LIMIT) from error
+        except Exception as error:
+            # PydanticAI lets a tool's error out unchanged.
+            if tools.failed:
+                raise
+            raise AnswerModelError(AnswerModelFailure.MODEL_ERROR) from error
+
+    async def _follow(
+        self, events: AgentRunEvents[str], notes: _TextNotes, *, stop: asyncio.Event
+    ) -> AnswerDraft:
+        """The draft of the run's result, or the stopped draft when `stop` is
+        set first: a query running then is cancelled and never ends."""
+        watcher = asyncio.create_task(_cancel_when_set(stop, events))
+        try:
+            async for event in events:
+                if isinstance(event, AgentRunResultEvent):
+                    result = event.result
+                    return self._draft(result.output, result.usage, stopped=False)
+                notes.follow(event)
+        except RunCancelled:
+            return self._draft(
+                _unfinished_text(events.new_messages()), events.usage, stopped=True
+            )
+        finally:
+            watcher.cancel()
+        # The events always end with the run result.
+        raise AnswerModelError(AnswerModelFailure.MODEL_ERROR)

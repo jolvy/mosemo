@@ -22,7 +22,7 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo
 from pydantic_ai.usage import RequestUsage
 from sqlalchemy import Table, select
 
@@ -40,6 +40,7 @@ from mosemo.agent.infrastructure.answer_model import PROMPT_VERSION
 from mosemo.agent.infrastructure.tables import agent_answer_records, agent_questions
 from mosemo.identity.bootstrap import create_account_directory
 from mosemo.labels.bootstrap import create_label_catalog
+from tests.support.agent import StreamedFunctionModel
 from tests.support.analytics_batch import BatchWorld
 from tests.support.analytics_sources import SourceSeed, detailed
 
@@ -75,7 +76,7 @@ class ScriptedModel:
         return self.respond(messages, info)
 
     def answer_model(self) -> PydanticAIAnswerModel:
-        return PydanticAIAnswerModel(FunctionModel(self, model_name="scripted"))
+        return PydanticAIAnswerModel(StreamedFunctionModel(self, model_name="scripted"))
 
 
 def ask_question(world: BatchWorld, model: PydanticAIAnswerModel) -> AskQuestion:

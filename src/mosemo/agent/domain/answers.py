@@ -39,6 +39,34 @@ type TargetTransitionsRunner = Callable[
 
 
 @dataclass(frozen=True, kw_only=True)
+class ActivityQueryRunners:
+    """The four activity queries of one question, as the model calls them."""
+
+    lapse_pattern: LapsePatternRunner
+    lapse_context: LapseContextRunner
+    usage: UsageRunner
+    target_transitions: TargetTransitionsRunner
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextPiece:
+    """The next piece of text the model wrote, following the pieces since the
+    last rollback."""
+
+    text: str
+
+
+@dataclass(frozen=True)
+class TextRollback:
+    """The pieces since the last rollback came before a query call: they are
+    not the answer."""
+
+
+# What the model tells as it writes: a text piece or a rollback.
+type AnswerTextListener = Callable[[TextPiece | TextRollback], None]
+
+
+@dataclass(frozen=True, kw_only=True)
 class PriorTurn:
     """An answered question of the conversation: its text, answer text and
     answer evidence."""
@@ -69,9 +97,11 @@ class AnswerRequest:
 
 @dataclass(frozen=True, kw_only=True)
 class AnswerDraft:
-    """The model's answer text and what making it took."""
+    """The model's answer text and what making it took. A `stopped` draft is
+    the text the model had written when it was told to stop."""
 
     text: str
+    stopped: bool
     model: str
     prompt_version: str
     input_tokens: int
