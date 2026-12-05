@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2b72280d4846521b759272ae54beef4a99639d7fdb543a09921ac6dd04eab83b",
+  "pageVersion": "sha256:1e5fde72f172d3e8fd5ad882d955cc763c80b987b48a8855213a0f991f9f84af",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -270,19 +270,15 @@
     },
     {
       "id": "claim_de5d5c79ab664e0dbb3d8df325814071",
-      "statement": "라벨 제안 job은 TYPESAFE_API_KEY로 JevLabelSuggester를, GOOGLE_API_KEY로 GeminiActivityEmbedder를 만들고, 매 실행 앞에서 빠진 활동 임베딩을 채운 뒤 제안 sweep을 돌린다. LabelingPurger는 임계값 저장소와 활동 임베딩 저장소도 지운다.",
+      "statement": "라벨 제안 job은 TYPESAFE_API_KEY로 JevLabelSuggester를, GOOGLE_API_KEY로 GeminiActivityEmbedder를 만들어 embedder를 빠진 임베딩 채우기와 제안 use case 양쪽에 넘기며, 매 실행 앞에서 빠진 활동 임베딩을 채운 뒤 제안 sweep을 돌린다. LabelingPurger는 임계값 저장소와 활동 임베딩 저장소도 지운다.",
       "evidence": [
-        {
-          "resource": "repo://src/mosemo/labeling/application/embeddings.py#L33-L86",
-          "version": "repo-lines-v1:sha256:81728b6a01e3d20b0dc44e1143bb06c9c06c2a0fbda423fc46654a098f706690:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0ZTlmNTAzY2ViNmY3NjZjYjY4NzE5MDI4MzhiNmM4ZGIzZWM3Mjg1NGVmYTlhMDMzYjJjMmI4YmMwN2E5YzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxN2E2MGUyNTMxNDMwNDU1NWVhMDM2Zjc0NGM3ZjIxYjIzYTFjMjQyNzQ3YWM5YWU3NjRjMmE4NDI3NDQxNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
         {
           "resource": "repo://src/mosemo/labeling/application/purge.py#L14-L59",
           "version": "repo-lines-v1:sha256:87f1faf1c19490b64e982d52489b0f48c2e4f5e61fcb4390ba5e424a9eabaa62:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5NGY0NjcxNjAzOTAzNTUwODYwNDMxNmZkZmExZGY5ZDVmZDkwMTUzNDQwYjc0ODg2NjkxMGZmZTc2M2VmZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkOGJkNWI0ZDljZjYzMGMzYTZmZGU1NjZjMWNlMWY1ZmI5N2QyZWU1ZWViMmFkMGI4ZTk1NTlmZjUzYmM1OWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/mosemo/labeling/bootstrap.py#L180-L224",
-          "version": "repo-lines-v1:sha256:aeffcad3ffea36b83b7e81b9eed1a14a1f4f7a100400730a31ee12d2d519fbaf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMjk1OWI5N2M3ZDAwM2E4NDkzMWY4NWFjNDQ0NGIxMjIwNzg0YmJmNmVlOTFmZmE1NDU1OTI0MjBjNTNhOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhYjc1YTZjNTYxZGYzMDk0OTRlMjAzMDhjY2I1YTMwN2JiYzE2MDU2ODdiMTQzNWNiMGM5ZmZhMTdmNThhZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/mosemo/labeling/bootstrap.py#L140-L224",
+          "version": "repo-lines-v1:sha256:f85b83483e0f616070dd31a1c130009e8c863045b0acd32019d4e9c539502dcf:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZmU5OWZjZTMyODJlN2Y0YzIzYTgzZjFjOWMzYzYzMmM0YWU5YTkxMzI2YTdkZDcxMjY4ZjM4NGIzYTc2NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZDk4MzVjMTI3YzU3NDVkYjkwZDkyNDE2Y2VlZmY1MGU5ZmQyYmQ1YWM2ODM2YjEwMmUzOGYwMzBjMmJhZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmNmY0NzcxNTViZjNiOTZkMzZjODkzOGUzZTcwMjQ3YWJkNGJmYTgyODZjNDk5ZDY0NWIxODU4ZTkwOGNkZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzM2ViZDMzODRmZGFkNGNiYjZiOWNmZmJlOTIzOGI5ZDdjMTMwY2MyMDBlNDZiNjI5MThlODc3MTU1ZDliNjYifQ"
         }
       ]
     },
@@ -291,14 +287,36 @@
       "statement": "ActivityEmbeddingStore는 label_activity_embeddings에 계정·활동 문맥당 하나의 임베딩을 저장하며, 이미 있는 활동은 ON CONFLICT DO NOTHING으로 기존 행을 유지한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/labeling/infrastructure/embeddings.py#L55-L94",
+          "resource": "repo://src/mosemo/labeling/infrastructure/embeddings.py#L60-L99",
           "version": "repo-lines-v1:sha256:a559e045732bea57ec8011387948d0818e69b5a9e8263f8aba27fbb9956d6578:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ODFhMzM4ZmFjOThlNDU0M2UwN2NkY2I0NWY3M2RiNjllNDA4MWYxMmIwNDhlZDFjNjBmMTAxYmFiMjNiYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxNGM5ZWI5NjgyNTMwZTdlMWY1ZTk4YTExYTg3YjRhZWJkMzQ3N2JjYWZkM2MwNTU0ZmZmNmU5ZjcwZmJiNzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_20272956402646cdbfddf61d4408a34b",
+      "statement": "처음 보는 앱·사이트의 제안은 대상 활동 문맥 임베딩(저장본 또는 트랜잭션 밖에서 새로 생성해 저장)으로 SimilarConfirmationQuery를 실행해 유사 확정 예시(최대 6개)를 제안기 입력에 더한다. 후보는 최근 확정 2000건 중 활동 문맥별 최신이며 문자 겹침 순위와 코사인 거리 순위를 1/(60+순위)로 합쳐 상위 20건을 고르고, 임베딩 실패 시 문자 겹침만 쓴다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L240-L360",
+          "version": "repo-lines-v1:sha256:f5bffe08f56632d93a7c1e6407efd560213dbd2ab93a0704799e76fc9af665aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzYzg3MmM4MzJmYWY0NTdlMDBlYzg2Mjg2ZDliNjk1NzlmYjA3OWVlNDdiN2ZlNjI4NGUzYzUyNmIwNjk0Y2EwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4MGVmNGM5OGU2NzczNDc4YzhiNzlmNTM2ODM5OWNiMDViZTcxODc3NjZkNTE3OTNlOThiN2E3ZmJkYTY0N2I3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzYjBmZmJiOTY4MTEyZDI2MGNlOWJiZWI5NmY2MzRkNDVhN2Y4MWVmYjZjMmQ4NWE2ZmQ4MTdhOTM3OTcwMjkzIn0"
+        },
+        {
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L790-L860",
+          "version": "repo-lines-v1:sha256:e9e3d798573b12bddf93e1ac81e2a3ca724397f8d89291ea9591367e08306387:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1YjU3MWQ1MzY0NzI4NTNkNTliOWZhNzA3Nzk5OTlmNzdjMDg5ZjhkNzJiMDk2MzcyZjc0Y2FlMzRiZjJhYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MWFiMGQzZmNlNGU4MDk2YWI0NjBlNDc4ODgwNzU3MDQ0NzUyMWU4YzA1N2M4OTE1NThkMWZmNTg5MDk5YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzODJhMDAwODMwNzNkNGM0NmJmYWJjNGZiZDQzZjViNTFlMjI4MWJmZjY5NzY4ZTdlNzVmYzQyZmY0Mzc4MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2MDY0ZTNkZGMyZThkZGE3MTZjNjkyYWQ5MWE0MTgyOTIwOGYxYTNjZmMyNWU2ZGEyOWY0NTk4YWJkYTUzNjIifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/labeling/domain/suggestions.py#L10-L20",
+          "version": "repo-lines-v1:sha256:365f6aa5f2ed8394a11615c37fdeffc5b87be162fe3cba2ab862070e0404edaf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjNmY1NzY1Y2JlYTc3MjRiNTA1MGU1NmMwOTljOTNmNTQ5Nzg5YTA4ODZmN2RkNmIxMzRiY2E5OTllMWQ5YWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4Zjk5NDY2NTE0YmU2NmM2MjlhZWY4ZDA0ZDgxYzQzYTIzYTc2YTIzZDgyNTg4M2VhZTJiMzAxYTYxNWVhZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0MjYwNjI5ZmI1M2YzOTAzZTlhOTFmMzI4ZjEzMjBjZGViNTQ3YzhlM2RkOWNiNDE0MTI0NzFkNDg2MTUzZjEifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/labeling/infrastructure/embeddings.py",
+          "version": "repo-file-v1:sha256:97b43e259146bf092de590995da1a5f97a5021cfff4843362fcbf023192f4973"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T06:37:10.113Z"
+    "at": "2026-12-05T07:33:53.099Z"
   }
 }
