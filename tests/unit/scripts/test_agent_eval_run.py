@@ -2,6 +2,7 @@
 connection or model call (AC-9305), the clock, the limit waits, the resume
 plan and the wrapped answer model (AC-9218 status reading)."""
 
+import asyncio
 import json
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -10,17 +11,32 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
+from pydantic_ai.messages import (
+    ModelRequest,
+    ModelResponse,
+    ToolCallPart,
+    ToolReturnPart,
+)
 
-from mosemo.agent.domain.answers import AnswerModelError, AnswerModelFailure
+from mosemo.agent.domain.answers import (
+    AnswerModelError,
+    AnswerModelFailure,
+    AnswerRequest,
+)
+from mosemo.agent.domain.evidence import EvidencePeriod, UsageEvidence
 from mosemo.agent.infrastructure.answer_model import PROMPT_VERSION
 from tests.support.agent_eval import (
     CANDIDATE_MODEL,
+    USAGE_CALL,
+    EvalCall,
     EvalModel,
     EvalRun,
     answers,
     case,
     follow_up,
     http_error,
+    text,
+    tool_calls,
     write_questions,
 )
 
@@ -311,3 +327,53 @@ def test_a_malformed_row_in_out_is_refused(eval_run: EvalRun) -> None:
     eval_run.write_rows([{"candidate": CANDIDATE_MODEL}])
 
     assert eval_run() == 2
+
+
+def _parts(messages: list[Any], kind: type, part: type) -> list[Any]:
+    return [
+        item
+        for message in messages
+        if isinstance(message, kind)
+        for item in message.parts
+        if isinstance(item, part)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_answer_keeps_the_query_call_and_result(
+    agent_eval_run: ModuleType,
+) -> None:
+    """The second response never comes; the caller's timeout cancels it."""
+
+    async def reply(call: EvalCall) -> ModelResponse:
+        if not call.answered_tools():
+            return tool_calls(USAGE_CALL)
+        await asyncio.sleep(60)
+        return text()
+
+    async def usage(arguments: object) -> UsageEvidence:
+        day = NOON.date()
+        return UsageEvidence(period=EvidencePeriod(first=day, last=day))
+
+    observed = agent_eval_run.ObservedAnswerModel(EvalModel(reply).answer_model())
+    runners = {**_runners(), "usage": usage}
+
+    with pytest.raises(TimeoutError):
+        async with asyncio.timeout(0.5):
+            await observed.answer(
+                AnswerRequest(
+                    prior_turns=(),
+                    today=NOON.date(),
+                    timezone="Asia/Seoul",
+                    labels=(),
+                    question="이번 주 사용 시간은?",
+                ),
+                **runners,
+            )
+
+    [call] = _parts(observed.messages, ModelResponse, ToolCallPart)
+    [result] = _parts(observed.messages, ModelRequest, ToolReturnPart)
+    assert call.tool_name == result.tool_name == "usage"
+    assert result.tool_call_id == call.tool_call_id
+    observed.start()
+    assert observed.messages == []

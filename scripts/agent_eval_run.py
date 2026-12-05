@@ -11,7 +11,8 @@ Usage: ``uv run --locked python scripts/agent_eval_run.py check``.
 ``run`` asks every case of the question set through the operational question
 flow (질문하기) for the persona accounts of ``agent_eval_seed.py`` in the
 ``DB_*`` database, one case at a time, each in a new conversation, and appends
-one row per send to ``--out``/runs.jsonl (a limit retry adds no row). A fixed
+one row per send to ``--out``/runs.jsonl (a limit retry adds no row), each
+followed by its answer model messages in ``--out``/transcripts.jsonl. A fixed
 clock starts at noon of the reference date and moves one second on at every
 read. Rerunning with the same arguments resumes: answered questions are not
 asked again, a failed one is sent again with its identifier until its fourth
@@ -39,7 +40,9 @@ from typing import Any
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
+from pydantic_ai import capture_run_messages
 from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -288,6 +291,8 @@ type Monotonic = Callable[[], float]
 
 ACCOUNTS_PATH = DATA_DIR / "accounts.toml"
 RUNS_FILE = "runs.jsonl"
+# The answer model messages of each row; the scoring never reads it.
+TRANSCRIPTS_FILE = "transcripts.jsonl"
 EXIT_STOPPED = 1
 ACCOUNT_PROVIDER = "KAKAO"
 EFFORTS = ("low", "medium", "high")
@@ -317,6 +322,8 @@ ROW_KEYS = frozenset(
     }
 )
 ANSWERED = AnswerOutcome.ANSWERED.value
+# The row fields a transcript line repeats, besides its messages.
+TRANSCRIPT_KEYS = ("candidate", "case_id", "turn", "attempt", "question_id")
 
 
 class RunRefusedError(Exception):
@@ -410,8 +417,10 @@ def limit_wait(retries: int, retry_after: float | None) -> float:
 
 class ObservedAnswerModel:
     """The answer model that the run watches for each question: how many
-    activity queries it ran (rejected ones too), its draft, and the HTTP status
-    and ``Retry-After`` of a failure. Errors pass through unchanged."""
+    activity queries it ran (rejected ones too), its draft, the HTTP status
+    and ``Retry-After`` of a failure, and the messages of its model run, kept
+    up to where a failure or cancellation ended it. Errors pass through
+    unchanged."""
 
     def __init__(self, model: AnswerModel) -> None:
         self._model = model
@@ -423,6 +432,7 @@ class ObservedAnswerModel:
         self.draft: AnswerDraft | None = None
         self.http_status: int | None = None
         self.retry_after: float | None = None
+        self.messages: list[ModelMessage] = []
 
     def _counted[A, R](
         self, runner: Callable[[A], Awaitable[R]]
@@ -443,13 +453,17 @@ class ObservedAnswerModel:
         target_transitions: TargetTransitionsRunner,
     ) -> AnswerDraft:
         try:
-            draft = await self._model.answer(
-                request,
-                lapse_pattern=self._counted(lapse_pattern),
-                lapse_context=self._counted(lapse_context),
-                usage=self._counted(usage),
-                target_transitions=self._counted(target_transitions),
-            )
+            with capture_run_messages() as messages:
+                # Held before the call: PydanticAI fills this list as the run
+                # goes, so it keeps the messages of a failed or cancelled run.
+                self.messages = messages
+                draft = await self._model.answer(
+                    request,
+                    lapse_pattern=self._counted(lapse_pattern),
+                    lapse_context=self._counted(lapse_context),
+                    usage=self._counted(usage),
+                    target_transitions=self._counted(target_transitions),
+                )
         except AnswerModelError as error:
             cause = error.__cause__
             if isinstance(cause, ModelHTTPError):
@@ -562,6 +576,7 @@ class Sent:
     latency_ms: int
     http_status: int | None
     retry_after: float | None
+    messages: list[ModelMessage]
 
 
 class Pacer:
@@ -637,6 +652,7 @@ class QuestionSender:
             latency_ms=round((self._monotonic() - started) * 1000),
             http_status=self._model.http_status,
             retry_after=self._model.retry_after,
+            messages=list(self._model.messages),
         )
 
 
@@ -694,7 +710,7 @@ class Runner:
             if not paced:
                 await self._pacer.wait()
                 paced = True
-            row = await self._ask(
+            row, messages = await self._ask(
                 QuestionAsk(
                     case=case,
                     turn=turn,
@@ -705,13 +721,14 @@ class Runner:
                     attempt=attempt,
                 )
             )
-            self._write(row)
+            self._write(row, messages)
             self._check_clock()
             if row["outcome"] != ANSWERED:
                 return
             conversation_id = UUID(row["conversation_id"])
 
-    async def _ask(self, ask: QuestionAsk) -> Row:
+    async def _ask(self, ask: QuestionAsk) -> tuple[Row, list[ModelMessage]]:
+        """The row of the last send and that send's model messages."""
         account_id = self._plan.account_ids[ask.case.persona]
         limit_retries = 0
         while True:
@@ -721,7 +738,7 @@ class Runner:
             if sent.outcome is AnswerOutcome.ANSWERED or (
                 sent.http_status not in LIMIT_STATUSES
             ):
-                return self._row(ask, sent, limit_retries=limit_retries)
+                return self._row(ask, sent, limit_retries=limit_retries), sent.messages
             where = f"{ask.case.id} turn {ask.turn}: HTTP {sent.http_status}"
             if limit_retries >= MAX_LIMIT_RETRIES:
                 raise RunStoppedError(f"{where} after {limit_retries} limit retries")
@@ -793,9 +810,19 @@ class Runner:
             },
         }
 
-    def _write(self, row: Row) -> None:
+    def _write(self, row: Row, messages: list[ModelMessage]) -> None:
+        """The row, then its transcript: a resume reads only the rows."""
         with self._plan.runs_file.open("a", encoding="utf-8") as output:
             output.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+        transcript = {
+            **{key: row[key] for key in TRANSCRIPT_KEYS},
+            "messages": ModelMessagesTypeAdapter.dump_python(messages, mode="json"),
+        }
+        transcripts_file = self._plan.runs_file.with_name(TRANSCRIPTS_FILE)
+        with transcripts_file.open("a", encoding="utf-8") as output:
+            output.write(
+                json.dumps(transcript, ensure_ascii=False, sort_keys=True) + "\n"
+            )
         self._progress.add(row)
         self.written += 1
         # Never the question or answer text, only where the run is.

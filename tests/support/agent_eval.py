@@ -126,6 +126,14 @@ def answers(call: EvalCall) -> ModelResponse:
     return text()
 
 
+USAGE_CALL = ("usage", {"period": {"kind": "this_week"}})
+
+
+def queries_once(call: EvalCall) -> ModelResponse:
+    """One usage query, then the answer."""
+    return text() if call.answered_tools() else tool_calls(USAGE_CALL)
+
+
 # -- question set files ----------------------------------------------------------
 
 
@@ -224,6 +232,19 @@ class EvalRun:
         return [
             json.loads(line)
             for line in self.runs_file.read_text(encoding="utf-8").splitlines()
+            if line
+        ]
+
+    @property
+    def transcripts_file(self) -> Path:
+        return self.out / "transcripts.jsonl"
+
+    def transcripts(self) -> list[dict[str, Any]]:
+        if not self.transcripts_file.exists():
+            return []
+        return [
+            json.loads(line)
+            for line in self.transcripts_file.read_text(encoding="utf-8").splitlines()
             if line
         ]
 

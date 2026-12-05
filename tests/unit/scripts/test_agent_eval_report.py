@@ -763,6 +763,36 @@ def test_the_same_input_gives_the_same_output_without_model_calls(
         assert key in entry
 
 
+def test_rows_without_transcripts_report_as_rows_with_them(report: Report) -> None:
+    """``report`` never reads ``transcripts.jsonl``; a run may leave rows
+    without one (an older directory, a run killed after a row)."""
+    rows, judgments = boundary(report.module)
+    run = report.directory("haiku", rows, judgments)
+    transcripts = [
+        {
+            **{key: row[key] for key in ("candidate", "case_id", "turn", "attempt")},
+            "question_id": f"q-{number}",
+            "messages": [],
+        }
+        for number, row in enumerate(rows)
+    ]
+    write_jsonl(run / "transcripts.jsonl", transcripts)
+    outputs = []
+
+    for kept in (transcripts, transcripts[: len(rows) // 2], None):
+        (run / "transcripts.jsonl").unlink()
+        if kept is not None:
+            write_jsonl(run / "transcripts.jsonl", kept)
+        out = report.tmp_path / f"report-{len(outputs)}"
+        assert report([run], order=[CANDIDATE], out=out) == 0
+        outputs.append(
+            [(out / name).read_bytes() for name in ("summary.json", "report.md")]
+        )
+
+    assert outputs[1] == outputs[0]
+    assert outputs[2] == outputs[0]
+
+
 # -- stops and refusals ------------------------------------------------------------
 
 
