@@ -38,7 +38,7 @@ from mosemo.agent.domain.answers import (
     AnswerModelFailure,
     AnswerUsage,
 )
-from mosemo.agent.infrastructure.tables import agent_answer_records
+from mosemo.agent.infrastructure.tables import agent_answer_records, agent_questions
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.identity.bootstrap import IdentityConfig, create_account_directory
 from mosemo.labels.bootstrap import create_label_catalog
@@ -74,23 +74,21 @@ class DenyingPolicy(UsagePolicy):
 def agent_app(
     world: BatchWorld,
     identity_config: IdentityConfig,
+    questions: AgentQuestions,
     *,
     model: FakeAnswerModel,
     usage: UsagePolicy,
     settings: QuestionSettings,
 ) -> FastAPI:
-    questions = AgentQuestions(
-        accounts=create_account_directory(),
-        labels=create_label_catalog(),
-        lapses=world.analytics.period_lapses,
-        stats=world.analytics.period_stats,
-        clock=world.clock,
-    )
     app = FastAPI()
     register_exception_handlers(app)
     app.include_router(
         questions.router(
-            model=model, usage=usage, settings=settings, dispatcher=world.dispatcher
+            model=model,
+            usage=usage,
+            settings=settings,
+            dispatcher=world.dispatcher,
+            sessions=world.factory,
         ),
         prefix="/api/v1/agent",
     )
@@ -117,6 +115,7 @@ class AgentApi:
     client: httpx2.AsyncClient
     model: FakeAnswerModel
     headers: dict[str, str]
+    questions: AgentQuestions
 
     async def ask(
         self,
@@ -170,9 +169,17 @@ async def make_api(
             settings: QuestionSettings = SETTINGS,
         ) -> AgentApi:
             model = model or FakeAnswerModel()
+            questions = AgentQuestions(
+                accounts=create_account_directory(),
+                labels=create_label_catalog(),
+                lapses=world.analytics.period_lapses,
+                stats=world.analytics.period_stats,
+                clock=world.clock,
+            )
             app = agent_app(
                 world,
                 identity_config,
+                questions,
                 model=model,
                 usage=usage or AlwaysAllowUsagePolicy(),
                 settings=settings,
@@ -188,6 +195,7 @@ async def make_api(
                 client=client,
                 model=model,
                 headers=bearer(identity_config, seed.account_id),
+                questions=questions,
             )
 
         yield make
@@ -532,7 +540,8 @@ async def test_deleting_a_conversation_keeps_the_answer_records(
 async def test_an_answer_is_stored_after_the_client_disconnects(
     world: BatchWorld, make_api: MakeApi
 ) -> None:
-    """TC-9: the ASGI app gets `http.disconnect` while the model is waiting."""
+    """TC-9, AC-9120: the ASGI app gets `http.disconnect` while the model is
+    waiting; the answer job still ends and stores the answer."""
     seed = await world.account()
     api = await make_api(seed)
     waiting, release = asyncio.Event(), asyncio.Event()
@@ -578,14 +587,101 @@ async def test_an_answer_is_stored_after_the_client_disconnects(
     messages.put_nowait({"type": "http.disconnect"})
     await asyncio.sleep(0.1)
     release.set()
-    await request
+    await api.questions.wait_for_answers()
 
-    assert sent[0]["type"] == "http.response.start"
-    assert sent[0]["status"] == 200
     resent = ok(await api.ask("끊어도 돼?", question_id=question_id))
     assert resent["answer"]["text"] == "끊긴 뒤의 답변입니다."
     assert ok(await api.conversation(resent["conversationId"]))["questions"] == [resent]
     assert len(api.model.requests) == 1
+    await request
+    assert sent[0]["type"] == "http.response.start"
+    assert sent[0]["status"] == 200
+
+
+class UsageLedgerDownError(Exception):
+    pass
+
+
+class FailingLedgerPolicy(UsagePolicy):
+    """Allows every question but fails when handed the usage."""
+
+    async def allows(self, db_session: AsyncSession, account_id: UUID) -> bool:
+        return True
+
+    async def record_usage(self, db_session: AsyncSession, usage: AnswerUsage) -> None:
+        raise UsageLedgerDownError(f"cannot record {ANSWER_TEXT}")
+
+
+def running_answer_jobs() -> list[asyncio.Task[Any]]:
+    return [
+        task
+        for task in asyncio.all_tasks()
+        if getattr(task.get_coro(), "__qualname__", None) == "AnswerJob.run"
+    ]
+
+
+async def test_an_error_in_the_finish_is_unavailable_and_logged_by_type(
+    world: BatchWorld, make_api: MakeApi, mosemo_logs: pytest.LogCaptureFixture
+) -> None:
+    """TC-19 case A: the usage policy fails while the answer is attached."""
+    seed = await world.account()
+    api = await make_api(seed, usage=FailingLedgerPolicy())
+    question_text = "마무리가 실패하면?"
+
+    response = await api.ask(question_text)
+
+    assert error_status(response) == (503, "AGENT_ANSWER_UNAVAILABLE")
+    async with world.factory() as session:
+        statuses = list(
+            await session.scalars(
+                select(agent_questions.c.status).where(
+                    agent_questions.c.account_id == seed.account_id
+                )
+            )
+        )
+    # The finish rolled back; the acceptance is left to expire.
+    assert statuses == ["pending"]
+    assert await answer_records(world, seed.account_id) == 0
+    errors = [entry for entry in mosemo_logs.records if entry.levelname == "ERROR"]
+    assert [entry.__dict__.get("error_code") for entry in errors] == [
+        "UsageLedgerDownError"
+    ]
+    for entry in mosemo_logs.records:
+        line = f"{entry.getMessage()} {entry.__dict__}"
+        assert question_text not in line
+        assert ANSWER_TEXT not in line
+    assert running_answer_jobs() == []
+
+
+async def test_cancelled_answer_jobs_end_and_the_acceptance_expires(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """ADR 0019: the API process cancels its answer jobs when it stops."""
+    seed = await world.account()
+    api = await make_api(seed)
+    conversation_id = ok(await api.ask("처음"))["conversationId"]
+    waiting = asyncio.Event()
+
+    async def never(call: AnswerCall) -> str:
+        waiting.set()
+        await asyncio.Event().wait()
+        return "도달하지 않음"
+
+    api.model.script = never
+    making = asyncio.create_task(api.ask("둘째", conversation_id=conversation_id))
+    await waiting.wait()
+
+    await api.questions.cancel_answers()
+
+    assert running_answer_jobs() == []
+    assert error_status(await making) == (503, "AGENT_ANSWER_UNAVAILABLE")
+    api.model.script = read_usage
+    busy = await api.ask("셋째", conversation_id=conversation_id)
+    assert error_status(busy) == (409, "AGENT_CONVERSATION_BUSY")
+    world.clock.advance(SETTINGS.acceptance_expiry + timedelta(seconds=1))
+    following = ok(await api.ask("셋째", conversation_id=conversation_id))
+    assert following["conversationId"] == conversation_id
+    assert following["answer"]["text"] == ANSWER_TEXT
 
 
 async def test_an_invalid_token_keeps_its_response_and_is_not_stored(
