@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T05:46:21.259Z
+    at: 2026-12-05T06:37:10.113Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -49,6 +49,10 @@ sources:
     resource: repo://src/mosemo/entrypoints/consumer/activity_batches.py
   - id: openwiki-source-23befb1041268b878cf2ec94
     resource: repo://src/mosemo/entrypoints/consumer/replay.py
+  - id: openwiki-source-27c8ad8557a3dd8a200e0245
+    resource: repo://src/mosemo/labeling/application/embeddings.py
+  - id: openwiki-source-ecc61ca58fb11d2321ca08b6
+    resource: repo://src/mosemo/labeling/bootstrap.py
   - id: openwiki-source-487810e68fe6510e469b0a67
     resource: repo://src/mosemo/labeling/infrastructure/tables.py
   - id: openwiki-source-c9cecb972e94c477c68a5801
@@ -83,7 +87,7 @@ sources:
     resource: repo://src/mosemo/shared/application/events.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-05T05:46:21.259Z" }
+generated: { by: "claude-code", at: "2026-12-05T06:37:10.113Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -219,14 +223,14 @@ sequenceDiagram
 
 | job | 스케줄 | 하는 일 |
 | --- | --- | --- |
-| 라벨 제안 job(labeling) | 시작 즉시 전체 훑기 후 5분마다 | TypeSafe Jev 제안기로 AI 라벨 제안 |
+| 라벨 제안 job(labeling) | 시작 즉시 전체 훑기 후 5분마다 | 먼저 Gemini 임베딩으로 확정한 활동 문맥의 빠진 임베딩을 채우고(한 번에 최대 100건), TypeSafe Jev 제안기로 AI 라벨 제안 |
 | `analytics-daily-stats` | 5분마다, 시작 즉시 1회 | 끝난 날짜의 다시 계산 표시를 선점해 일간 통계를 저장 |
 | `analytics-definition-mark` | 없음(`run`으로 손으로 실행) | 정의 version이 바뀐 뒤 옛 정의로 저장된 날짜에 정의 재처리 표시를 씀 |
 | `retention-account-purge` | 매일 04:00 KST(`daily_at`, UTC 19:00), 시작 즉시 1회 | 삭제된 계정의 데이터를 지움(observation·labeling·agent·analytics·labels purger를 넘겨 받음) |
 
 - [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)에 따라 계정 삭제 job은 analytics가 아니라 `retention` BC가 만들고 `entrypoints/batch/registry.py`에서 등록한다. 삭제는 여러 트랜잭션에 걸쳐 진행하며 중간에 멈추면 다음 실행이 처음 단계부터 다시 한다([계정 데이터 삭제](../domain/account-data-retention.md)). 같은 ADR에 따라 일간 통계 배치는 삭제됨 계정의 다시 계산 표시를 저장 없이 지운다.
 - 실행 방식은 두 가지다: `poe batch-jobs serve`(스케줄 있는 job을 주기 실행하는 상시 프로세스)와 `poe batch-jobs run JOB_NAME`(한 번 실행하고 결과를 exit 코드로 알림).
-- batch 설정([src/mosemo/entrypoints/batch/config.py](../../src/mosemo/entrypoints/batch/config.py))은 필수 비밀값 `TYPESAFE_API_KEY`(라벨 제안기용, `SecretStr`)와 `ANALYTICS_REPROCESS_PER_RUN`(기본 600, 0이면 정의 재처리 중지, 음수 거절)을 읽는다. `ANALYTICS_TEST_WAIT_*`는 테스트 전용이다.
+- batch 설정([src/mosemo/entrypoints/batch/config.py](../../src/mosemo/entrypoints/batch/config.py))은 필수 비밀값 `TYPESAFE_API_KEY`(라벨 제안기용)와 `GOOGLE_API_KEY`(Gemini 활동 임베딩용)를 둘 다 `SecretStr`로 읽어 `build_jobs`를 통해 라벨 제안 job에 넘기고, `ANALYTICS_REPROCESS_PER_RUN`(기본 600, 0이면 정의 재처리 중지, 음수 거절)을 읽는다. `ANALYTICS_TEST_WAIT_*`는 테스트 전용이다.
 - job은 `JobReport`(로그에 붙일 카운터 `fields`, 예외 없이 실패한 실행을 알리는 `failed`)를 돌려줄 수 있다. 카운터는 결과 로그 한 줄(`batch job completed`/`batch job failed`)에 더해지고, `failed=True`면 실패 로그를 남기고 실패로 판정한다.
 - 스케줄러는 UTC `AsyncIOScheduler`이며 모든 job에 `max_instances=1`, `coalesce=True`, `misfire_grace_time=None`을 적용한다. 종료할 때는 실행 중 job을 취소하고 최대 10초 기다린다.
 - 상시 프로세스는 단일 인스턴스를 가정하며 분산 잠금이 없다.

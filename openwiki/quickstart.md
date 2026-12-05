@@ -5,7 +5,7 @@ description: 처음 보는 사람을 위한 Mosemo 서버 온보딩과 위키 �
 tags: [onboarding, quickstart, setup, wiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T05:46:21.259Z
+    at: 2026-12-05T06:37:10.113Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
@@ -17,7 +17,7 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-12-05T05:46:21.259Z" }
+generated: { by: "claude-code", at: "2026-12-05T06:37:10.113Z" }
 ---
 
 # Mosemo 서버 빠른 시작
@@ -34,7 +34,7 @@ Mosemo 서버는 Device가 관찰한 활동을 받아 날짜별 관찰 타임라
   uv run pre-commit install
   ```
 
-- `.env.example`을 `.env`로 복사해 값을 채운다. `.env`, `.env.test` 같은 비밀값 파일은 커밋하지 않는다. 프로세스별로 필요한 환경 변수는 [README.md](../README.md) 「Environment variables per process」를 본다. API 프로세스는 `AGENT_MODEL`(예: `openai:fake-model`, 로컬 확인용 `test`)이 필수이고, 실제 질문에 답하려면 그 모델 제공자의 키도 필요하다. 배치 job 프로세스는 `DB_*`와 `TYPESAFE_API_KEY`(라벨 제안용)를 필요로 한다.
+- `.env.example`을 `.env`로 복사해 값을 채운다. `.env`, `.env.test` 같은 비밀값 파일은 커밋하지 않는다. 프로세스별로 필요한 환경 변수는 [README.md](../README.md) 「Environment variables per process」를 본다. API 프로세스는 `AGENT_MODEL`(예: `openai:fake-model`, 로컬 확인용 `test`)이 필수이고, 실제 질문에 답하려면 그 모델 제공자의 키도 필요하다. 배치 job 프로세스는 `DB_*`, `TYPESAFE_API_KEY`(라벨 제안용), `GOOGLE_API_KEY`(Gemini 활동 임베딩용)를 필요로 한다.
 
 ## 2. 로컬 의존 서비스와 개발 서버
 

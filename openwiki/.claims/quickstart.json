@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8bf68efb184811580a3badbd8a1c7b60136b8a0e5b648ac2a8b3804c57f5daef",
+  "pageVersion": "sha256:414de0b152336eb9a4cb4b8bb9fbede5c09cf3dc2a401f3b6f63cd60a44f9278",
   "claims": [
     {
       "id": "claim_3b1d76219d594211bbeb646bee3ba670",
@@ -32,11 +32,11 @@
     },
     {
       "id": "claim_6435f6224e6a4aa09ee635fb767059a2",
-      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증하며, API는 AGENT_MODEL을, 배치 job은 DB_*와 TYPESAFE_API_KEY를 필수로 요구한다.",
+      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증하며, API는 AGENT_MODEL을, 배치 job은 DB_*, TYPESAFE_API_KEY, GOOGLE_API_KEY를 필수로 요구한다.",
       "evidence": [
         {
           "resource": "repo://README.md#L38-L52",
-          "version": "repo-lines-v1:sha256:385d928dbc276d441ac56f2d4b2fc1c2472304b6be65e14b9876dd174023055b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NDYyZTI0ODg4Nzc5Y2MyMDlmNGExNjIyZDBkZTllMDNkZDA0NzhhOTJlOTQ0MzNjMzUwODQ0NTBlMzFhMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwY2E5YzEzNmMzMmQ4ZjIwMzU2NWE1NDZiM2NmZDRkZjUwZmFiZmI2ZThkZjAzYmQxMTdmNTA1Nzg3YTQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTUxOTMyMTgyZjIyNGY4NDI2ZGMwMmIwZTI4N2UxZDc0NjA0ZjEzZWI1YjczZDU4OWE5ZDg4MTk3NWE1MjIifQ"
+          "version": "repo-lines-v1:sha256:0e204049c465acce11b095def4c0d2a22739ef70cc880f4e965fca91530cd258:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NDYyZTI0ODg4Nzc5Y2MyMDlmNGExNjIyZDBkZTllMDNkZDA0NzhhOTJlOTQ0MzNjMzUwODQ0NTBlMzFhMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwY2E5YzEzNmMzMmQ4ZjIwMzU2NWE1NDZiM2NmZDRkZjUwZmFiZmI2ZThkZjAzYmQxMTdmNTA1Nzg3YTQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTUxOTMyMTgyZjIyNGY4NDI2ZGMwMmIwZTI4N2UxZDc0NjA0ZjEzZWI1YjczZDU4OWE5ZDg4MTk3NWE1MjIifQ"
         }
       ]
     },
@@ -97,6 +97,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T05:46:21.259Z"
+    "at": "2026-12-05T06:37:10.113Z"
   }
 }
