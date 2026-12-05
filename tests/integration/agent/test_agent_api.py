@@ -27,6 +27,7 @@ from mosemo.agent.bootstrap import (
     AgentQuestions,
     AlwaysAllowUsagePolicy,
     QuestionSettings,
+    create_activity_lookups,
 )
 from mosemo.agent.domain.activity_queries import (
     PeriodArgument,
@@ -88,7 +89,6 @@ def agent_app(
             usage=usage,
             settings=settings,
             dispatcher=world.dispatcher,
-            sessions=world.factory,
         ),
         prefix="/api/v1/agent",
     )
@@ -169,11 +169,17 @@ async def make_api(
             settings: QuestionSettings = SETTINGS,
         ) -> AgentApi:
             model = model or FakeAnswerModel()
+            accounts = create_account_directory()
             questions = AgentQuestions(
-                accounts=create_account_directory(),
+                accounts=accounts,
                 labels=create_label_catalog(),
-                lapses=world.analytics.period_lapses,
-                stats=world.analytics.period_stats,
+                lookups=create_activity_lookups(
+                    accounts=accounts,
+                    lapses=world.analytics.period_lapses,
+                    stats=world.analytics.period_stats,
+                    clock=world.clock,
+                ),
+                sessions=world.factory,
                 clock=world.clock,
             )
             app = agent_app(

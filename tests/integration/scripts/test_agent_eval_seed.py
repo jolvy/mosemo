@@ -106,12 +106,11 @@ def _lookup[T](
         lapses=analytics.period_lapses,
         stats=analytics.period_stats,
         clock=clock,
-        query_limit=100,
     )
     account_id = _account(database, key)
 
     async def run(session: AsyncSession) -> T:
-        return await use(lookups.start(session, account_id))
+        return await use(lookups.start(session, account_id, query_limit=100))
 
     return database.with_session(run)
 
