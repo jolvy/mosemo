@@ -24,12 +24,13 @@ Nothing here logs question, answer or title text.
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from time import perf_counter
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from mosemo.agent.application.activity_lookup import ActivityLookups
@@ -164,7 +165,12 @@ class QuestionAttempts:
         now: datetime,
     ) -> tuple[AnswerOutcome, Question | None]:
         """Attach the answer to the caller's own acceptance or drop it, and
-        write the answer record; return the outcome and the answered question."""
+        write the answer record; return the outcome and the answered question.
+
+        Without its own acceptance a draft is not kept: `stopped` when the
+        answer job saw a stop mark (the stop request dropped the acceptance
+        after its wait), `expired` otherwise.
+        """
         conversation = await self._conversations.find_locked(
             db_session,
             account_id=pending.account_id,
@@ -226,15 +232,18 @@ class QuestionAttempts:
                     question_id=pending.id, accepted_at=pending.accepted_at
                 )
             return draft, None
+        discarded = (
+            AnswerOutcome.STOPPED if attempt.stop_seen else AnswerOutcome.EXPIRED
+        )
         if conversation is None:
-            return AnswerOutcome.EXPIRED, None
+            return discarded, None
         if draft.stopped and not draft.text:
             # Stopped before any text: the question is not kept.
             if conversation.cancel(
                 question_id=pending.id, accepted_at=pending.accepted_at
             ):
                 return AnswerOutcome.STOPPED, None
-            return AnswerOutcome.EXPIRED, None
+            return discarded, None
         try:
             answered = conversation.attach_answer(
                 question_id=pending.id,
@@ -249,7 +258,7 @@ class QuestionAttempts:
                 expiry=self._settings.acceptance_expiry,
             )
         except AnswerDiscardedError:
-            return AnswerOutcome.EXPIRED, None
+            return discarded, None
         if draft.stopped:
             return AnswerOutcome.STOPPED, answered
         return AnswerOutcome.ANSWERED, answered
@@ -303,7 +312,9 @@ class QuestionAttempts:
         ):
             await self._save_or_delete(db_session, conversation)
             return None
-        return conversation.answered_question(pending.id)
+        return conversation.answered_question(
+            pending.id, accepted_at=pending.accepted_at
+        )
 
     async def _conversation_for(
         self, db_session: AsyncSession, question: NewQuestion, *, now: datetime
@@ -617,9 +628,10 @@ class AnswerJob:
     ) -> AnswerEnd:
         """The end of the answer; any exception but a cancellation is logged
         by its type alone and ends the job without an outcome, leaving the
-        acceptance to expire. A failed stop check is such an exception. Only
-        `listener` is told what the job notes as it makes the answer; nothing
-        is kept of it."""
+        acceptance to expire. A stop check failing on the database or its
+        connection is not such an exception: it is read again at the next
+        interval. Only `listener` is told what the job notes as it makes the
+        answer; nothing is kept of it."""
         end = AnswerEnd()
         try:
             async with self._sessions() as lookup_session:
@@ -651,8 +663,9 @@ class AnswerJob:
         listener: AnswerListener,
     ) -> AnswerAttempt:
         """Makes the answer on the lookup session `db_session` while the
-        stop check runs beside it; a stop check that fails ends the making
-        with its error."""
+        stop check runs beside it; the attempt remembers whether the check
+        saw a stop mark. A check failing otherwise than on the database or
+        its connection ends the making with its error."""
         stop = asyncio.Event()
         watch = asyncio.create_task(self._watch_stop(pending, stop))
         making = asyncio.create_task(
@@ -664,7 +677,8 @@ class AnswerJob:
                 # Returns once the stop is set, or raises the check's error;
                 # a making that ended too keeps its attempt.
                 watch.result()
-            return await making
+            attempt = await making
+            return replace(attempt, stop_seen=stop.is_set())
         finally:
             watch.cancel()
             making.cancel()
@@ -673,13 +687,25 @@ class AnswerJob:
 
     async def _watch_stop(self, pending: Question, stop: asyncio.Event) -> None:
         """Sets `stop` once a stop is requested for the own acceptance; reads
-        on a session apart from the lookup session."""
+        on a session apart from the lookup session. A read failing on the
+        database or its connection is logged by its type alone and read
+        again at the next interval; the stop request's drop after its wait
+        covers a mark never seen."""
         interval = self._settings.stop_check_interval.total_seconds()
         async with self._sessions() as check_session:
             while True:
-                if await self._check_stop.execute(check_session, pending):
-                    stop.set()
-                    return
+                try:
+                    if await self._check_stop.execute(check_session, pending):
+                        stop.set()
+                        return
+                except (SQLAlchemyError, OSError) as error:
+                    logger.warning(
+                        "agent stop check failed",
+                        extra={
+                            "operation": OPERATION,
+                            "error_code": type(error).__name__,
+                        },
+                    )
                 await asyncio.sleep(interval)
 
 
@@ -900,7 +926,9 @@ class StopProgress:
         )
         if conversation is None:
             return True, None
-        return True, conversation.answered_question(pending.id)
+        return True, conversation.answered_question(
+            pending.id, accepted_at=pending.accepted_at
+        )
 
 
 class StopAnswer(UseCase):

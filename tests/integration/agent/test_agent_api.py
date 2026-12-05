@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from datetime import date, timedelta
+from time import perf_counter
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -19,7 +20,7 @@ import httpx2
 import pytest
 import pytest_asyncio
 from fastapi import FastAPI
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.agent.application.usage import UsagePolicy
@@ -36,11 +37,16 @@ from mosemo.agent.domain.activity_queries import (
     UsageArguments,
 )
 from mosemo.agent.domain.answers import (
+    ActivityQueryRunners,
+    AnswerDraft,
     AnswerModelError,
     AnswerModelFailure,
+    AnswerRequest,
+    AnswerTextListener,
     AnswerUsage,
 )
 from mosemo.agent.domain.evidence import evidence_to_json
+from mosemo.agent.infrastructure.conversations import QuestionStopQuery
 from mosemo.agent.infrastructure.tables import (
     agent_answer_records,
     agent_conversations,
@@ -55,6 +61,7 @@ from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.agent import (
     ANSWER_TEXT,
     AnswerCall,
+    AnswerScript,
     FakeAnswerModel,
     Gate,
     StreamEvent,
@@ -1310,3 +1317,233 @@ async def test_a_stop_without_an_answer_job_drops_the_question_after_the_wait(
     ok(stopped, 204)
     assert ok(next_question)["conversationId"] == conversation_id
     assert await account_rows(world, seed.account_id) == (2, 1)
+
+
+# -- answer stop on the failure paths -------------------------------------------
+
+
+class CountingUsagePolicy(UsagePolicy):
+    def __init__(self) -> None:
+        self.usages: list[AnswerUsage] = []
+
+    async def allows(self, db_session: AsyncSession, account_id: UUID) -> bool:
+        return True
+
+    async def record_usage(self, db_session: AsyncSession, usage: AnswerUsage) -> None:
+        self.usages.append(usage)
+
+
+class LateStopModel(FakeAnswerModel):
+    """Takes the stop signal but ends only once `late` is set."""
+
+    def __init__(self, script: AnswerScript, *, late: asyncio.Event) -> None:
+        super().__init__(script)
+        self.late = late
+
+    async def answer(
+        self,
+        request: AnswerRequest,
+        *,
+        queries: ActivityQueryRunners,
+        on_text: AnswerTextListener,
+        stop: asyncio.Event,
+    ) -> AnswerDraft:
+        draft = await super().answer(
+            request, queries=queries, on_text=on_text, stop=stop
+        )
+        await asyncio.wait_for(self.late.wait(), timeout=20)
+        return draft
+
+
+async def record_outcomes(world: BatchWorld, account_id: UUID) -> list[str]:
+    async with world.factory() as session:
+        outcomes = await session.scalars(
+            select(agent_answer_records.c.outcome).where(
+                agent_answer_records.c.account_id == account_id
+            )
+        )
+        return sorted(outcomes)
+
+
+async def test_an_answer_ending_after_the_stop_wait_is_dropped_as_stopped(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-11 second case: the stop request drops the acceptance after its
+    wait; the late answer is not stored, the stream is cancelled, and the
+    usage of the text written is handed over."""
+    seed = await seed_usage(world, EDITOR, 30)
+    gate, late = Gate(), asyncio.Event()
+    policy = CountingUsagePolicy()
+    api = await make_api(
+        seed,
+        model=LateStopModel(stopping_after("오후에 ", gate=gate), late=late),
+        usage=policy,
+    )
+    question_id = uuid4()
+    making = asyncio.create_task(api.stream(question_id=question_id))
+    await asyncio.wait_for(gate.reached.wait(), timeout=20)
+
+    stopped = await api.stop(question_id)
+    rows_after_the_wait = await account_rows(world, seed.account_id)
+    late.set()
+    events = streamed(await making)
+
+    ok(stopped, 204)
+    assert rows_after_the_wait == (0, 0)
+    assert names(events) == ["accepted", "evidence", "text", "cancelled"]
+    assert events[-1].data == {"id": str(question_id)}
+    assert await account_rows(world, seed.account_id) == (0, 0)
+    assert await record_outcomes(world, seed.account_id) == ["stopped"]
+    assert [(usage.input_tokens, usage.output_tokens) for usage in policy.usages] == [
+        (120, 30)
+    ]
+
+
+async def test_a_failed_stop_check_read_is_logged_and_the_answer_is_done(
+    world: BatchWorld,
+    make_api: MakeApi,
+    monkeypatch: pytest.MonkeyPatch,
+    mosemo_logs: pytest.LogCaptureFixture,
+) -> None:
+    """TC-19 case B: the first stop check read fails; the job reads again at
+    the next interval and the answer is made and stored."""
+    seed = await world.account()
+    read_stop = QuestionStopQuery.stop_requested
+    reads = 0
+    read_again = asyncio.Event()
+
+    async def failing_once(
+        self: QuestionStopQuery, db_session: AsyncSession, **kwargs: Any
+    ) -> bool:
+        nonlocal reads
+        reads += 1
+        if reads == 1:
+            raise ConnectionResetError("connection lost")
+        read_again.set()
+        return await read_stop(self, db_session, **kwargs)
+
+    monkeypatch.setattr(QuestionStopQuery, "stop_requested", failing_once)
+
+    async def after_a_second_read(call: AnswerCall) -> str:
+        call.say(ANSWER_TEXT)
+        await asyncio.wait_for(read_again.wait(), timeout=20)
+        return call.told
+
+    api = await make_api(seed, model=FakeAnswerModel(after_a_second_read))
+
+    events = streamed(await api.stream("확인이 실패하면?"))
+
+    assert names(events) == ["accepted", "text", "done"]
+    body = events[-1].data
+    assert body["answer"]["text"] == ANSWER_TEXT
+    assert body["answer"]["stopped"] is False
+    assert ok(await api.conversation(body["conversationId"]))["questions"] == [body]
+    assert await record_outcomes(world, seed.account_id) == ["answered"]
+    warnings = [entry for entry in mosemo_logs.records if entry.levelname == "WARNING"]
+    assert [entry.__dict__.get("error_code") for entry in warnings] == [
+        "ConnectionResetError"
+    ]
+    for entry in mosemo_logs.records:
+        line = f"{entry.getMessage()} {entry.__dict__}"
+        assert "확인이 실패하면?" not in line
+        assert ANSWER_TEXT not in line
+
+
+async def pg_sleep_running(world: BatchWorld) -> None:
+    """Returns once a `pg_sleep` query is running on the server."""
+    while True:
+        async with world.factory() as session:
+            running = await session.scalar(
+                select(func.count())
+                .select_from(text("pg_stat_activity"))
+                .where(
+                    text("state = 'active'"),
+                    text("query LIKE 'SELECT pg_sleep%'"),
+                )
+            )
+        if running:
+            return
+        await asyncio.sleep(0.01)
+
+
+async def test_a_stop_cancels_a_running_lookup_query_and_the_conversation_goes_on(
+    world: BatchWorld, make_api: MakeApi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TC-20: the period aggregate read runs `pg_sleep(5)` on the lookup
+    session; the stop waits longer than that, yet the cancelled query lets the
+    stop end within 2.5 seconds and the next question be answered."""
+    seed = await world.account()
+    settings = QuestionSettings(
+        answer_timeout=timedelta(seconds=30),
+        stop_check_interval=timedelta(milliseconds=20),
+        stop_wait=timedelta(seconds=10),
+        stop_poll_interval=timedelta(milliseconds=20),
+    )
+    api = await make_api(seed, settings=settings)
+    conversation_id = ok(await api.ask("처음"))["conversationId"]
+
+    async def sleeping(
+        db_session: AsyncSession, *_args: object, **_kwargs: object
+    ) -> None:
+        await db_session.execute(text("SELECT pg_sleep(5)"))
+
+    monkeypatch.setattr(world.analytics.period_stats, "usage", sleeping)
+    api.model.script = read_usage
+    question_id = uuid4()
+    making = asyncio.create_task(
+        api.stream(question_id=question_id, conversation_id=conversation_id)
+    )
+    await asyncio.wait_for(pg_sleep_running(world), timeout=20)
+
+    started = perf_counter()
+    stopped = await api.stop(question_id)
+    took = perf_counter() - started
+    events = streamed(await asyncio.wait_for(making, timeout=20))
+    monkeypatch.undo()
+    api.model.script = just_answer_text
+    following = ok(await api.ask("다음", conversation_id=conversation_id))
+
+    ok(stopped, 204)
+    assert took < 2.5
+    assert names(events) == ["accepted", "cancelled"]
+    async with world.factory() as session:
+        kept = await session.scalar(
+            select(func.count())
+            .select_from(agent_questions)
+            .where(agent_questions.c.id == question_id)
+        )
+    assert kept == 0
+    assert following["conversationId"] == conversation_id
+    assert following["answer"]["text"] == ANSWER_TEXT
+    assert await record_outcomes(world, seed.account_id) == [
+        "answered",
+        "answered",
+        "stopped",
+    ]
+
+
+async def test_an_answer_asked_at_once_ending_after_the_stop_wait_is_unavailable(
+    world: BatchWorld, make_api: MakeApi
+) -> None:
+    """TC-11 second case asked at once: the same drop answers 503."""
+    seed = await seed_usage(world, EDITOR, 30)
+    gate, late = Gate(), asyncio.Event()
+    policy = CountingUsagePolicy()
+    api = await make_api(
+        seed,
+        model=LateStopModel(stopping_after("오후에 ", gate=gate), late=late),
+        usage=policy,
+    )
+    question_id = uuid4()
+    making = asyncio.create_task(api.ask(question_id=question_id))
+    await asyncio.wait_for(gate.reached.wait(), timeout=20)
+
+    stopped = await api.stop(question_id)
+    late.set()
+    response = await making
+
+    ok(stopped, 204)
+    assert error_status(response) == (503, "AGENT_ANSWER_UNAVAILABLE")
+    assert await account_rows(world, seed.account_id) == (0, 0)
+    assert await record_outcomes(world, seed.account_id) == ["stopped"]
+    assert len(policy.usages) == 1
