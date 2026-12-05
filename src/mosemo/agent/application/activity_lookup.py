@@ -3,8 +3,8 @@ question, bound to the asking account and the answer job's lookup session.
 
 Each query counts against the question's limit (rejected ones too), opens one
 `consistent_snapshot`, reads an analytics period aggregate and closes it, and
-keeps its result as answer evidence in the order the queries ran. Queries run
-one at a time.
+keeps its result as answer evidence in the order the queries ran, telling the
+answer job each one as it is recorded. Queries run one at a time.
 """
 
 from collections.abc import Awaitable, Callable
@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mosemo.agent.domain.activity_queries import (
     DEFAULT_QUERY_LIMIT,
     LAPSE_CONTEXT_LIMIT,
+    EvidenceListener,
     LapseContextArguments,
     LapsePatternArguments,
     PeriodArgument,
@@ -24,6 +25,7 @@ from mosemo.agent.domain.activity_queries import (
     TargetTransitionsArguments,
     UsageArguments,
     checked_bin_minutes,
+    ignore_evidence,
 )
 from mosemo.agent.domain.evidence import (
     AppUsage,
@@ -428,11 +430,13 @@ class ActivityLookups:
         account_id: UUID,
         *,
         query_limit: int = DEFAULT_QUERY_LIMIT,
+        on_evidence: EvidenceListener = ignore_evidence,
     ) -> ActivityLookup:
         """A lookup bound to `account_id` with one ledger for its four queries,
         at most `query_limit` of them; they run on `db_session` outside any
-        transaction of the caller."""
-        ledger = QueryLedger(limit=query_limit)
+        transaction of the caller. Each query that keeps its result tells
+        `on_evidence` as it records it; a rejected one tells nothing."""
+        ledger = QueryLedger(limit=query_limit, on_record=on_evidence)
         calendar = self._calendar
         return ActivityLookup(
             ledger=ledger,

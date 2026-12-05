@@ -307,3 +307,34 @@ class ConversationResponse(ApiResponseModel):
     questions: list[QuestionResponse] = Field(
         description="답변을 받은 질문을 보낸 순서대로 담은 목록입니다."
     )
+
+
+# -- streamed question events --------------------------------------------------
+
+
+class QuestionAcceptedEvent(ApiResponseModel):
+    """스트리밍 질문의 `accepted` 이벤트: 질문을 접수했습니다."""
+
+    id: UUID = Field(description="클라이언트가 만든 질문 식별자입니다.")
+    conversation_id: UUID = Field(
+        description="질문이 속한 대화입니다. 새 대화면 서버가 만든 식별자입니다."
+    )
+    asked_at: PublicTimestamp = Field(description="서버가 질문을 받은 시각입니다.")
+
+
+class AnswerTextEvent(ApiResponseModel):
+    """스트리밍 질문의 `text` 이벤트: 모델이 낸 문장 조각입니다."""
+
+    delta: str = Field(description="앞에 받은 문장에 이어 붙일 조각입니다.")
+
+
+class AnswerTextRollbackEvent(ApiResponseModel):
+    """스트리밍 질문의 `textRollback` 이벤트입니다. 이 질문에서 그때까지 받은 `text`를
+    모두 버립니다. 그 문장은 답변이 아니라 조회 전 문장이었습니다."""
+
+
+class QuestionCancelledEvent(ApiResponseModel):
+    """스트리밍 질문의 `cancelled` 이벤트: 문장 없이 답변 중단되어 질문을 저장하지
+    않았습니다."""
+
+    id: UUID = Field(description="클라이언트가 만든 질문 식별자입니다.")

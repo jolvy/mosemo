@@ -68,6 +68,18 @@ type AnswerTextListener = Callable[[TextPiece | TextRollback], None]
 
 
 @dataclass(frozen=True, kw_only=True)
+class EvidenceFound:
+    """An activity query ended with this answer evidence."""
+
+    evidence: Evidence
+
+
+# What an answer job tells as it makes the answer, in order.
+type AnswerNote = EvidenceFound | TextPiece | TextRollback
+type AnswerListener = Callable[[AnswerNote], None]
+
+
+@dataclass(frozen=True, kw_only=True)
 class PriorTurn:
     """An answered question of the conversation: its text, answer text and
     answer evidence."""

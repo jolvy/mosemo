@@ -1,16 +1,21 @@
-from collections.abc import Iterator
+from collections.abc import AsyncIterable, AsyncIterator, Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Path, Response, status
+from fastapi import APIRouter, Depends, Path, Response, status
+from fastapi.sse import EventSourceResponse
 
 from mosemo.agent.application.conversations import (
     DeleteConversation,
     GetConversation,
     ListConversations,
 )
-from mosemo.agent.application.questions import AskQuestion
+from mosemo.agent.application.questions import (
+    AskQuestion,
+    QuestionEvent,
+    StreamQuestion,
+)
 from mosemo.agent.domain.answers import (
     AnswerUnavailableError,
     ConversationNotFoundError,
@@ -24,8 +29,13 @@ from mosemo.agent.presentation.dependencies import SessionDep
 from mosemo.agent.presentation.errors import AgentErrorCode
 from mosemo.agent.presentation.mappers import AgentMapper
 from mosemo.agent.presentation.schemas import (
+    AnswerTextEvent,
+    AnswerTextRollbackEvent,
     ConversationResponse,
     ConversationSummaryResponse,
+    EvidenceResponse,
+    QuestionAcceptedEvent,
+    QuestionCancelledEvent,
     QuestionRequest,
     QuestionResponse,
 )
@@ -33,6 +43,7 @@ from mosemo.identity.public import AccountNotFoundError
 from mosemo.shared.errors import ApiErrorCode, ApiException, CommonErrorCode
 from mosemo.shared.openapi import api_error_responses
 from mosemo.shared.presentation.current_account import CurrentAccountDep
+from mosemo.shared.presentation.schemas import ErrorResponse
 
 ERROR_CODES: dict[type[Exception], ApiErrorCode] = {
     ConversationNotFoundError: AgentErrorCode.AGENT_CONVERSATION_NOT_FOUND,
@@ -48,6 +59,24 @@ NO_STORE_HEADER = {
         "schema": {"type": "string", "const": "no-store"},
     }
 }
+# The stream's `Cache-Control` also carries FastAPI's `no-cache`.
+STREAM_NO_STORE_HEADER = {
+    "Cache-Control": {
+        "description": "응답을 저장하지 않도록 no-store를 포함해 설정됩니다.",
+        "schema": {"type": "string"},
+    }
+}
+# The `data` forms of the streamed question's events; the PRD's table pairs
+# each event name with its form.
+QuestionStreamData = (
+    QuestionAcceptedEvent
+    | EvidenceResponse
+    | AnswerTextEvent
+    | AnswerTextRollbackEvent
+    | QuestionResponse
+    | QuestionCancelledEvent
+    | ErrorResponse
+)
 ConversationIdPath = Annotated[UUID, Path(description="대화 식별자입니다.")]
 
 
@@ -73,6 +102,7 @@ def api_errors() -> Iterator[None]:
 def create_router(
     *,
     ask_question: AskQuestion,
+    stream_question: StreamQuestion,
     list_conversations: ListConversations,
     get_conversation: GetConversation,
     delete_conversation: DeleteConversation,
@@ -115,6 +145,69 @@ def create_router(
             )
         response.headers["Cache-Control"] = "no-store"
         return mapper.to_question_response(answered)
+
+    async def accept_streamed_question(
+        body: QuestionRequest,
+        response: Response,
+        *,
+        db_session: SessionDep,
+        account: CurrentAccountDep,
+    ) -> AsyncIterator[QuestionEvent]:
+        """Accepts before the stream opens, so that a refusal is a plain
+        error response; the headers set here reach the stream."""
+        with api_errors():
+            events = await stream_question.execute(
+                db_session, mapper.to_entity(body, account_id=account.account_id)
+            )
+        response.headers["Cache-Control"] = "no-store"
+        return events
+
+    @router.post(
+        "/questions/stream",
+        operation_id="agentQuestionsStream",
+        response_class=EventSourceResponse,
+        summary="에이전트에게 스트리밍 질문",
+        description=(
+            "질문을 접수한 뒤 답변이 만들어지는 대로 Server-Sent Events로 보냅니다. "
+            "요청 본문과 접수 규칙은 `에이전트에게 질문`과 같고 두 API는 질문 `id`를 "
+            "함께 씁니다. 각 이벤트는 `event` 줄에 이름, `data` 줄에 JSON이 옵니다: "
+            "`accepted`(`QuestionAcceptedEvent`, 접수 직후 한 번), "
+            "`evidence`(답변 근거 항목 하나, 조회가 끝날 때마다), "
+            "`text`(`AnswerTextEvent`, 모델이 문장을 내는 대로), "
+            "`textRollback`(`AnswerTextRollbackEvent`, 그때까지 받은 `text`를 모두 "
+            "버림), `done`(`QuestionResponse`, 답변을 저장한 뒤 한 번), "
+            "`cancelled`(`QuestionCancelledEvent`, 문장 없이 답변 중단되어 질문을 "
+            "저장하지 않을 때 한 번), `error`(`ErrorResponse`, "
+            "`AGENT_ANSWER_UNAVAILABLE`, 답변을 만들지 못했을 때 한 번). 새로 접수된 "
+            "질문의 스트림은 `accepted`로 시작해 `done`·`cancelled`·`error` 중 하나로 "
+            "끝납니다. 답변이 저장된 질문의 재전송은 모델을 부르지 않고 `done` 하나만 "
+            "보냅니다. 접수 전의 거절은 스트림을 열지 않고 오류 응답으로 옵니다. "
+            "연결이 끊겨도 답변은 끝까지 만들어 저장하며 끊긴 스트림을 이어 받을 수는 "
+            "없습니다. 보낼 이벤트가 없는 동안 연결 유지 주석 줄이 옵니다. 모르는 "
+            "이벤트 이름은 건너뜁니다."
+        ),
+        response_description="질문 하나의 이벤트 스트림입니다.",
+        responses={
+            status.HTTP_200_OK: {"headers": STREAM_NO_STORE_HEADER},
+            **api_error_responses(
+                CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN,
+                AgentErrorCode.AGENT_USAGE_DENIED,
+                AgentErrorCode.AGENT_CONVERSATION_NOT_FOUND,
+                AgentErrorCode.AGENT_QUESTION_CONFLICT,
+                AgentErrorCode.AGENT_CONVERSATION_BUSY,
+                CommonErrorCode.INVALID_ARGUMENT,
+                AgentErrorCode.AGENT_ANSWER_UNAVAILABLE,
+            ),
+        },
+    )
+    async def stream_question_route(
+        events: Annotated[
+            AsyncIterator[QuestionEvent], Depends(accept_streamed_question)
+        ],
+    ) -> AsyncIterable[QuestionStreamData]:
+        # Each event is sent with its name; its `data` is one of the forms.
+        async for event in events:
+            yield mapper.to_server_sent_event(event)
 
     @router.get(
         "/conversations",

@@ -24,6 +24,7 @@ from mosemo.agent.application.questions import (
     FinishAnswer,
     MakeAnswer,
     QuestionAttempts,
+    StreamQuestion,
 )
 from mosemo.agent.application.usage import AlwaysAllowUsagePolicy, UsagePolicy
 from mosemo.agent.domain.activity_queries import DEFAULT_QUERY_LIMIT
@@ -116,10 +117,11 @@ class AgentConfig:
 class AgentQuestions:
     """The question collaborators built once when an assembly root starts.
 
-    The answer model and the usage policy are arguments of `ask_question` and
-    `router` so that the assembly root, or a test, picks them. `sessions`
-    opens the answer jobs' own sessions; the answer jobs the question use
-    cases built here start are kept to be waited for or cancelled.
+    The answer model and the usage policy are arguments of `ask_question`,
+    `stream_question` and `router` so that the assembly root, or a test,
+    picks them. `sessions` opens the answer jobs' own sessions; the answer
+    jobs the question use cases built here start are kept to be waited for or
+    cancelled.
     """
 
     def __init__(
@@ -155,6 +157,45 @@ class AgentQuestions:
         settings: QuestionSettings,
         dispatcher: EventDispatcher,
     ) -> AskQuestion:
+        attempts, job = self._answering(
+            model=model, usage=usage, settings=settings, dispatcher=dispatcher
+        )
+        return AskQuestion(
+            attempts=attempts,
+            job=job,
+            tasks=self._tasks,
+            dispatcher=dispatcher,
+            clock=self._clock,
+        )
+
+    def stream_question(
+        self,
+        *,
+        model: AnswerModel,
+        usage: UsagePolicy,
+        settings: QuestionSettings,
+        dispatcher: EventDispatcher,
+    ) -> StreamQuestion:
+        attempts, job = self._answering(
+            model=model, usage=usage, settings=settings, dispatcher=dispatcher
+        )
+        return StreamQuestion(
+            attempts=attempts,
+            job=job,
+            tasks=self._tasks,
+            dispatcher=dispatcher,
+            clock=self._clock,
+        )
+
+    def _answering(
+        self,
+        *,
+        model: AnswerModel,
+        usage: UsagePolicy,
+        settings: QuestionSettings,
+        dispatcher: EventDispatcher,
+    ) -> tuple[QuestionAttempts, AnswerJob]:
+        """The acceptance and the answer job the question use cases share."""
         conversations = ConversationRepository()
         attempts = QuestionAttempts(
             accounts=self._accounts,
@@ -176,18 +217,12 @@ class AgentQuestions:
                 settings=settings,
             ),
         )
-        return AskQuestion(
-            attempts=attempts,
-            job=AnswerJob(
-                sessions=self._sessions,
-                make=make,
-                finish=FinishAnswer(
-                    attempts=attempts, dispatcher=dispatcher, clock=self._clock
-                ),
+        return attempts, AnswerJob(
+            sessions=self._sessions,
+            make=make,
+            finish=FinishAnswer(
+                attempts=attempts, dispatcher=dispatcher, clock=self._clock
             ),
-            tasks=self._tasks,
-            dispatcher=dispatcher,
-            clock=self._clock,
         )
 
     def router(
@@ -202,6 +237,12 @@ class AgentQuestions:
         conversations = ConversationRepository()
         return create_router(
             ask_question=self.ask_question(
+                model=model,
+                usage=usage,
+                settings=settings,
+                dispatcher=dispatcher,
+            ),
+            stream_question=self.stream_question(
                 model=model,
                 usage=usage,
                 settings=settings,

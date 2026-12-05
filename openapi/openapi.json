@@ -498,6 +498,27 @@
         "title": "AnswerResponse",
         "type": "object"
       },
+      "AnswerTextEvent": {
+        "description": "스트리밍 질문의 `text` 이벤트: 모델이 낸 문장 조각입니다.",
+        "properties": {
+          "delta": {
+            "description": "앞에 받은 문장에 이어 붙일 조각입니다.",
+            "title": "Delta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "delta"
+        ],
+        "title": "AnswerTextEvent",
+        "type": "object"
+      },
+      "AnswerTextRollbackEvent": {
+        "description": "스트리밍 질문의 `textRollback` 이벤트입니다. 이 질문에서 그때까지 받은 `text`를\n모두 버립니다. 그 문장은 답변이 아니라 조회 전 문장이었습니다.",
+        "properties": {},
+        "title": "AnswerTextRollbackEvent",
+        "type": "object"
+      },
       "AppContext": {
         "additionalProperties": false,
         "description": "Application identifiers observed independently by the client.",
@@ -3069,6 +3090,53 @@
           "status"
         ],
         "title": "ProcessingLabelProposalResponse",
+        "type": "object"
+      },
+      "QuestionAcceptedEvent": {
+        "description": "스트리밍 질문의 `accepted` 이벤트: 질문을 접수했습니다.",
+        "properties": {
+          "askedAt": {
+            "description": "서버가 질문을 받은 시각입니다.",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+            "title": "Askedat",
+            "type": "string"
+          },
+          "conversationId": {
+            "description": "질문이 속한 대화입니다. 새 대화면 서버가 만든 식별자입니다.",
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "id": {
+            "description": "클라이언트가 만든 질문 식별자입니다.",
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "askedAt"
+        ],
+        "title": "QuestionAcceptedEvent",
+        "type": "object"
+      },
+      "QuestionCancelledEvent": {
+        "description": "스트리밍 질문의 `cancelled` 이벤트: 문장 없이 답변 중단되어 질문을 저장하지\n않았습니다.",
+        "properties": {
+          "id": {
+            "description": "클라이언트가 만든 질문 식별자입니다.",
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "QuestionCancelledEvent",
         "type": "object"
       },
       "QuestionRequest": {
@@ -6950,7 +7018,7 @@
               "application/json": {
                 "examples": {
                   "AGENT_ANSWER_UNAVAILABLE": {
-                    "description": "답변을 만들지 못했거나 질문 받기가 꺼져 있습니다. 질문은 저장하지 않으며 같은 질문 id로 다시 보낼 수 있습니다.",
+                    "description": "답변을 만들지 못했거나 질문 받기가 꺼져 있습니다. 질문은 저장하지 않으며 같은 질문 id로 다시 보낼 수 있습니다. 스트리밍 질문은 질문 받기가 꺼져 있을 때만 이 응답을 받고, 접수 뒤 답변을 만들지 못하면 같은 본문의 `error` 이벤트로 받습니다.",
                     "summary": "Answer unavailable",
                     "value": {
                       "error": {
@@ -6985,6 +7053,418 @@
           }
         ],
         "summary": "에이전트에게 질문",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/v1/agent/questions/stream": {
+      "post": {
+        "description": "질문을 접수한 뒤 답변이 만들어지는 대로 Server-Sent Events로 보냅니다. 요청 본문과 접수 규칙은 `에이전트에게 질문`과 같고 두 API는 질문 `id`를 함께 씁니다. 각 이벤트는 `event` 줄에 이름, `data` 줄에 JSON이 옵니다: `accepted`(`QuestionAcceptedEvent`, 접수 직후 한 번), `evidence`(답변 근거 항목 하나, 조회가 끝날 때마다), `text`(`AnswerTextEvent`, 모델이 문장을 내는 대로), `textRollback`(`AnswerTextRollbackEvent`, 그때까지 받은 `text`를 모두 버림), `done`(`QuestionResponse`, 답변을 저장한 뒤 한 번), `cancelled`(`QuestionCancelledEvent`, 문장 없이 답변 중단되어 질문을 저장하지 않을 때 한 번), `error`(`ErrorResponse`, `AGENT_ANSWER_UNAVAILABLE`, 답변을 만들지 못했을 때 한 번). 새로 접수된 질문의 스트림은 `accepted`로 시작해 `done`·`cancelled`·`error` 중 하나로 끝납니다. 답변이 저장된 질문의 재전송은 모델을 부르지 않고 `done` 하나만 보냅니다. 접수 전의 거절은 스트림을 열지 않고 오류 응답으로 옵니다. 연결이 끊겨도 답변은 끝까지 만들어 저장하며 끊긴 스트림을 이어 받을 수는 없습니다. 보낼 이벤트가 없는 동안 연결 유지 주석 줄이 옵니다. 모르는 이벤트 이름은 건너뜁니다.",
+        "operationId": "agentQuestionsStream",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/QuestionAcceptedEvent"
+                          },
+                          {
+                            "discriminator": {
+                              "mapping": {
+                                "lapseContext": "#/components/schemas/LapseContextEvidenceResponse",
+                                "lapsePattern": "#/components/schemas/LapsePatternEvidenceResponse",
+                                "targetTransitions": "#/components/schemas/TargetTransitionsEvidenceResponse",
+                                "usage": "#/components/schemas/UsageEvidenceResponse"
+                              },
+                              "propertyName": "kind"
+                            },
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/LapsePatternEvidenceResponse"
+                              },
+                              {
+                                "$ref": "#/components/schemas/LapseContextEvidenceResponse"
+                              },
+                              {
+                                "$ref": "#/components/schemas/UsageEvidenceResponse"
+                              },
+                              {
+                                "$ref": "#/components/schemas/TargetTransitionsEvidenceResponse"
+                              }
+                            ]
+                          },
+                          {
+                            "$ref": "#/components/schemas/AnswerTextEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/AnswerTextRollbackEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/QuestionResponse"
+                          },
+                          {
+                            "$ref": "#/components/schemas/QuestionCancelledEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ErrorResponse"
+                          }
+                        ],
+                        "title": "Streamitem Agentquestionsstream"
+                      },
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "질문 하나의 이벤트 스트림입니다.",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store를 포함해 설정됩니다.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_INVALID_ACCESS_TOKEN": {
+                    "description": "Bearer 액세스 토큰이 유효하지 않거나 누락되었습니다.",
+                    "summary": "Invalid access token",
+                    "value": {
+                      "error": {
+                        "code": 401,
+                        "details": [],
+                        "message": "Invalid or expired access token",
+                        "status": "AUTH_INVALID_ACCESS_TOKEN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "WWW-Authenticate": {
+                "description": "클라이언트가 사용해야 하는 인증 방식입니다.",
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AGENT_USAGE_DENIED": {
+                    "description": "사용량 정책이 질문을 거절했습니다. 아무것도 저장하지 않습니다.",
+                    "summary": "Usage denied",
+                    "value": {
+                      "error": {
+                        "code": 402,
+                        "details": [],
+                        "message": "Agent usage denied",
+                        "status": "AGENT_USAGE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Payment Required",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AGENT_CONVERSATION_NOT_FOUND": {
+                    "description": "대화가 없거나 삭제되었거나 인증된 계정에 속하지 않습니다. 질문이면 모델을 호출하지 않습니다.",
+                    "summary": "Conversation not found",
+                    "value": {
+                      "error": {
+                        "code": 404,
+                        "details": [],
+                        "message": "Conversation not found",
+                        "status": "AGENT_CONVERSATION_NOT_FOUND"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "REQUEST_METHOD_NOT_ALLOWED": {
+                    "description": "요청 method가 해당 API route에서 허용되지 않습니다.",
+                    "summary": "Method not allowed",
+                    "value": {
+                      "error": {
+                        "code": 405,
+                        "details": [],
+                        "message": "Method not allowed",
+                        "status": "REQUEST_METHOD_NOT_ALLOWED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Method Not Allowed",
+            "headers": {
+              "Allow": {
+                "description": "해당 route에서 허용되는 HTTP method 목록입니다.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AGENT_CONVERSATION_BUSY": {
+                    "description": "그 대화에 답변을 만드는 중입니다. 잠시 뒤 같은 질문 id로 다시 보내면 저장된 답변을 받습니다.",
+                    "summary": "Conversation busy",
+                    "value": {
+                      "error": {
+                        "code": 409,
+                        "details": [],
+                        "message": "An answer is being made in the conversation",
+                        "status": "AGENT_CONVERSATION_BUSY"
+                      }
+                    }
+                  },
+                  "AGENT_QUESTION_CONFLICT": {
+                    "description": "같은 질문 id로 본문이나 conversationId가 다른 질문이 이미 있습니다.",
+                    "summary": "Question conflict",
+                    "value": {
+                      "error": {
+                        "code": 409,
+                        "details": [],
+                        "message": "Question id is taken by a different question",
+                        "status": "AGENT_QUESTION_CONFLICT"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_ARGUMENT": {
+                    "description": "요청 입력값 검증에 실패했습니다.",
+                    "summary": "Invalid argument",
+                    "value": {
+                      "error": {
+                        "code": 422,
+                        "details": [
+                          {
+                            "loc": [
+                              "body",
+                              "users",
+                              0,
+                              "email"
+                            ],
+                            "msg": "Field required",
+                            "type": "missing"
+                          }
+                        ],
+                        "message": "Request validation failed.",
+                        "status": "INVALID_ARGUMENT"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_SERVER_ERROR": {
+                    "description": "예상하지 못한 서버 오류가 발생했습니다.",
+                    "summary": "Internal server error",
+                    "value": {
+                      "error": {
+                        "code": 500,
+                        "details": [],
+                        "message": "Internal server error",
+                        "status": "INTERNAL_SERVER_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AGENT_ANSWER_UNAVAILABLE": {
+                    "description": "답변을 만들지 못했거나 질문 받기가 꺼져 있습니다. 질문은 저장하지 않으며 같은 질문 id로 다시 보낼 수 있습니다. 스트리밍 질문은 질문 받기가 꺼져 있을 때만 이 응답을 받고, 접수 뒤 답변을 만들지 못하면 같은 본문의 `error` 이벤트로 받습니다.",
+                    "summary": "Answer unavailable",
+                    "value": {
+                      "error": {
+                        "code": 503,
+                        "details": [],
+                        "message": "Answer unavailable",
+                        "status": "AGENT_ANSWER_UNAVAILABLE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "에이전트에게 스트리밍 질문",
         "tags": [
           "agent"
         ]

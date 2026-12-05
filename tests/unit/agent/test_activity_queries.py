@@ -13,7 +13,11 @@ from mosemo.agent.domain.activity_queries import (
     QueryRange,
     checked_bin_minutes,
 )
-from mosemo.agent.domain.evidence import EvidencePeriod, TargetTransitionsEvidence
+from mosemo.agent.domain.evidence import (
+    Evidence,
+    EvidencePeriod,
+    TargetTransitionsEvidence,
+)
 
 WEDNESDAY = date(2026, 11, 11)
 
@@ -160,3 +164,15 @@ def test_ledger_keeps_recorded_evidence_in_order() -> None:
     ledger.record(first)
     ledger.record(second)
     assert ledger.evidence == (first, second)
+
+
+def test_ledger_tells_each_recorded_evidence_as_it_is_kept() -> None:
+    first = TargetTransitionsEvidence(period=dates(WEDNESDAY, WEDNESDAY), count=1)
+    second = TargetTransitionsEvidence(period=dates(WEDNESDAY, WEDNESDAY), count=2)
+    told: list[Evidence] = []
+    ledger = QueryLedger(on_record=told.append)
+    ledger.record(first)
+    assert told == [first]
+    ledger.start_query()
+    ledger.record(second)
+    assert told == [first, second]
