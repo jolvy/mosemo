@@ -34,6 +34,8 @@ REGISTERED_ERROR_DOCS: Mapping[type[ApiErrorCode], Mapping[ApiErrorCode, ErrorDo
 
 _ERROR_RESPONSE_REF = "#/components/schemas/ErrorResponse"
 _VALIDATION_ERROR_REF = "#/components/schemas/HTTPValidationError"
+_EVENT_STREAM = "text/event-stream"
+_FIRST_ERROR_STATUS = 400
 
 
 def merge_error_docs(
@@ -92,6 +94,18 @@ def fill_error_examples(
             )
 
 
+def _document_stream_errors_as_json(schema: dict[str, Any]) -> None:
+    """FastAPI documents a response model in the route's media type; an
+    event-stream route's error responses are JSON all the same."""
+    for operation in _operations(schema):
+        for status_code, response in operation.get("responses", {}).items():
+            content = response.get("content", {})
+            if int(status_code) < _FIRST_ERROR_STATUS or _EVENT_STREAM not in content:
+                continue
+            stream = content.pop(_EVENT_STREAM)
+            content.setdefault("application/json", {}).update(stream)
+
+
 def _remove_framework_validation_responses(schema: dict[str, Any]) -> None:
     for operation in _operations(schema):
         response = operation.get("responses", {}).get("422")
@@ -113,7 +127,8 @@ _NO_STORE_HEADER = {
 
 def document_no_store(schema: dict[str, Any]) -> None:
     """Every response of a no-store path, errors too, documents the header
-    that the routes and the exception handlers set."""
+    that the routes and the exception handlers set, unless the route
+    documents its own."""
     for path, path_item in schema["paths"].items():
         if not is_no_store_path(path):
             continue
@@ -121,7 +136,8 @@ def document_no_store(schema: dict[str, Any]) -> None:
             if not isinstance(operation, dict):
                 continue
             for response in operation.get("responses", {}).values():
-                response.setdefault("headers", {})["Cache-Control"] = _NO_STORE_HEADER
+                headers = response.setdefault("headers", {})
+                headers.setdefault("Cache-Control", _NO_STORE_HEADER)
 
 
 def public_openapi(app: FastAPI) -> dict[str, Any]:
@@ -134,6 +150,7 @@ def public_openapi(app: FastAPI) -> dict[str, Any]:
         description=app.description,
         routes=app.routes,
     )
+    _document_stream_errors_as_json(schema)
     _remove_framework_validation_responses(schema)
     fill_error_examples(schema, merge_error_docs(REGISTERED_ERROR_DOCS.values()))
     document_no_store(schema)

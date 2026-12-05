@@ -14,6 +14,7 @@ HTTP_METHODS = frozenset(
     {"delete", "get", "head", "options", "patch", "post", "put", "trace"}
 )
 REDIRECT_STATUS_CODES = frozenset({301, 302, 303, 307, 308})
+STREAM_SUCCESS = ("post", "/api/v1/agent/questions/stream", "200")
 OPENAPI_TEST_ENVIRONMENT = {
     "MOSEMO_ENV": "openapi",
     "DB_DATABASE": "mosemo_openapi",
@@ -201,7 +202,11 @@ def test_success_responses_document_content_and_important_headers(
                 content = response.get("content")
                 assert isinstance(content, dict), (path, method, status_code)
                 assert content, (path, method, status_code)
-                assert all("schema" in media for media in content.values()), (
+                # An event stream documents the schema of each event.
+                assert all(
+                    "schema" in media or "itemSchema" in media
+                    for media in content.values()
+                ), (
                     path,
                     method,
                     status_code,
@@ -228,6 +233,7 @@ def test_success_responses_document_content_and_important_headers(
         "analyticsDailyStatsGet": {"Cache-Control"},
         "analyticsFocusSessionGet": {"Cache-Control"},
         "agentQuestionsAsk": {"Cache-Control"},
+        "agentQuestionsStream": {"Cache-Control"},
         "agentConversationsList": {"Cache-Control"},
         "agentConversationGet": {"Cache-Control"},
         "agentConversationDelete": {"Cache-Control"},
@@ -573,7 +579,7 @@ def test_exported_openapi_matches_runtime_schema(
 
 
 def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
-    """AC-9112: four paths, five error codes, evidence told apart by kind."""
+    """AC-9112: five paths, five error codes, evidence told apart by kind."""
     paths = openapi_document["paths"]
     agent = {
         (method, path)
@@ -584,6 +590,7 @@ def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
     }
     assert agent == {
         ("post", "/api/v1/agent/questions"),
+        ("post", "/api/v1/agent/questions/stream"),
         ("get", "/api/v1/agent/conversations"),
         ("get", "/api/v1/agent/conversations/{conversation_id}"),
         ("delete", "/api/v1/agent/conversations/{conversation_id}"),
@@ -621,6 +628,8 @@ def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
         responses = paths[path][method]["responses"]
         assert {"401", "404", "405", "500"} <= set(responses), (method, path)
         for code, response in responses.items():
+            if (method, path, code) == STREAM_SUCCESS:
+                continue
             assert response["headers"]["Cache-Control"]["schema"]["const"] == (
                 "no-store"
             ), (method, path, code)
@@ -637,3 +646,47 @@ def test_agent_openapi_contract(openapi_document: dict[str, Any]) -> None:
     request = schemas["QuestionRequest"]
     assert request["required"] == ["id", "conversationId", "text"]
     assert request["properties"]["text"]["maxLength"] == 2_000
+
+
+def test_the_streamed_question_documents_its_event_forms(
+    openapi_document: dict[str, Any],
+) -> None:
+    """TC-13, AC-9112: the 200 response is an event stream whose `data` is
+    one of the event forms, each declared in `components.schemas`."""
+    operation = openapi_document["paths"]["/api/v1/agent/questions/stream"]["post"]
+    schemas = openapi_document["components"]["schemas"]
+    success = operation["responses"]["200"]
+
+    assert set(success["content"]) == {"text/event-stream"}
+    data = success["content"]["text/event-stream"]["itemSchema"]["properties"]["data"]
+    forms = data["contentSchema"]["anyOf"]
+    refs = {form["$ref"].rsplit("/", 1)[1] for form in forms if "$ref" in form}
+    assert refs == {
+        "QuestionAcceptedEvent",
+        "AnswerTextEvent",
+        "AnswerTextRollbackEvent",
+        "QuestionResponse",
+        "QuestionCancelledEvent",
+        "ErrorResponse",
+    }
+    evidence = next(form for form in forms if "discriminator" in form)
+    assert evidence["discriminator"]["propertyName"] == "kind"
+    assert len(evidence["oneOf"]) == 4
+    assert set(schemas["QuestionAcceptedEvent"]["properties"]) == {
+        "id",
+        "conversationId",
+        "askedAt",
+    }
+    assert set(schemas["AnswerTextEvent"]["properties"]) == {"delta"}
+    assert schemas["AnswerTextRollbackEvent"]["properties"] == {}
+    assert set(schemas["QuestionCancelledEvent"]["properties"]) == {"id"}
+    # The stream's header also carries FastAPI's no-cache.
+    header = success["headers"]["Cache-Control"]
+    assert header["schema"] == {"type": "string"}
+    assert "no-store" in header["description"]
+    assert operation["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/QuestionRequest"
+    }
+    for code, response in operation["responses"].items():
+        if code != "200":
+            assert set(response["content"]) == {"application/json"}, code
