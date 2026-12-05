@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2fba81b35ffc953216506e1945f14c968637123cf3459b74777bed0262bfc065",
+  "pageVersion": "sha256:ad8aaffdcec47ce6bf4eb5e875111c58ccfc462f7779cea798efc1d08cab08e3",
   "claims": [
     {
       "id": "claim_93af9bd871914769b8fa49b637ad6f5f",
@@ -209,14 +209,14 @@
       "statement": "ADR 0005의 2026-12-05 보완은 \"근거가 부족하면 미분류\" 문장을 PRD의 제안 강도 규칙으로 대신하며, 라벨을 고른 답은 확률이 낮아도 미분류로 바꾸지 않고 문턱 미만이면 약한 제안으로 남긴다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md#L34-L53",
-          "version": "repo-lines-v1:sha256:bf0b703a5943c178fd8284c421ed44e8021060223082d05aeaabc37fb7d83c47:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYmE3YjAwMjdiN2RmMDczNTQ0YTQxMGQyOGI5YjY3OTQ0ZThkZDUyNzBkMDlkNWRkNzFhMzBhN2ZmN2ZhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYTNmNTFiNjI2ZjVjMGU2M2M0N2IwMzY3OTgwY2M3NGU0ZmIyZjQxOWExMjlhZWU4NzgwMjZlNjllMjY1NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjYWI2MjU3MmVlOTZlZjZjOTUzMWQ3OGRlNjk1ZjIwMDhjYTE0Mzc3ZDI0MjAzYzM5ZjNhMzNmMGI1ZTU5M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczMTcyY2ZkNzFhYzhiMDQ1NDEyNTZjYzA1MWYzZWUxYTMyYTQzZjZkZjU2MWU1YTc1YjQwOWYxMWRjZTk0N2YifQ"
+          "resource": "repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md#L34-L52",
+          "version": "repo-lines-v1:sha256:17948e098cce3cdffb0f64037eec7f8cc5144aa8dcf03d1d1efab76dde1c0687:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYmE3YjAwMjdiN2RmMDczNTQ0YTQxMGQyOGI5YjY3OTQ0ZThkZDUyNzBkMDlkNWRkNzFhMzBhN2ZmN2ZhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYTNmNTFiNjI2ZjVjMGU2M2M0N2IwMzY3OTgwY2M3NGU0ZmIyZjQxOWExMjlhZWU4NzgwMjZlNjllMjY1NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjYWI2MjU3MmVlOTZlZjZjOTUzMWQ3OGRlNjk1ZjIwMDhjYTE0Mzc3ZDI0MjAzYzM5ZjNhMzNmMGI1ZTU5M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczMTcyY2ZkNzFhYzhiMDQ1NDEyNTZjYzA1MWYzZWUxYTMyYTQzZjZkZjU2MWU1YTc1YjQwOWYxMWRjZTk0N2YifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T10:53:03.631Z"
+    "at": "2026-12-05T15:11:32.475Z"
   }
 }

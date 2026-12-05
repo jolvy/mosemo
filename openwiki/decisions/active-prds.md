@@ -5,7 +5,7 @@ description: docs/prd의 PRD 중 앞부분 status가 accepted인 유효한 기�
 tags: [prd, planning, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T10:53:03.631Z
+    at: 2026-12-05T15:11:32.475Z
 sources:
   - id: openwiki-source-fb4b9ae1c4cd229650dbdc2f
     resource: repo://.codex/skills/specification/SKILL.md
@@ -27,7 +27,7 @@ sources:
     resource: repo://docs/prd/observation-timeline.md
   - id: openwiki-source-d02d7452468eeaa18c9c150f
     resource: repo://docs/requirements/activity-analytics.md
-generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
+generated: { by: "claude-code", at: "2026-12-05T15:11:32.475Z" }
 ---
 
 # 유효한 기획
@@ -41,7 +41,7 @@ generated: { by: "claude-code", at: "2026-12-05T00:26:27.347Z" }
 | [활동 관찰과 개인정보 보호](../../docs/prd/activity-capture.md) | 현재 포커스한 대상의 관찰값을 활동 레코드로 만든다. 식별 정보는 서버 전송 전에 클라이언트에서 거르고, 앱·창·웹의 관찰 상태를 독립적으로 표현한다. |
 | [활동 배치 수락과 비동기 처리](../../docs/prd/activity-batches.md) | 한 Device의 활동 레코드를 배치로 수락하고 DB 처리는 따로 수행한다. 전달 수락·원본별 거절·DB 반영을 구분하고 재전송·순번 누락·역순 도착에도 중복 반영하지 않는다. 서버 수락 시각 기준 24시간 밖에서 관찰한 원본이 하나라도 있으면 배치 전체를 422로 거절한다. 2026-11-22 Issue #349로 처리 실패 요구를 확정했다: Consumer는 영구 실패·분류에 없는 예외를 건너뛰고(같은 Device 뒤 배치 보류 없음), 일시 실패는 최대 5회(1/2/4/8초) 재시도한 뒤 ACK 없이 끝낸다. 2026-11-28 Issue #380으로 예외를 더했다: 마지막 예외가 SQLSTATE 22·23으로 시작하는 `DBAPIError`이면 ERROR 로그 후 ACK하고 건너뛴다(AC-6013). 2026-11-29 Issue #384로 건너뛴 배치 보관을 확정했다: 형식 오류·그 밖의 예외·5회 뒤에도 남은 SQLSTATE 22·23 건너뜀은 원문과 원래 위치·`error_code` 헤더를 건너뛴 배치 토픽 `activities.registration-requested.skipped`(`BATCH_SKIPPED_TOPIC`, 보관 30일)에 넣은 뒤 ACK하고, 배치 규칙 위반은 넣지 않으며, 발행이 실패하면 ACK 없이 Consumer를 끝낸다. 건너뛴 배치는 로그의 Kafka 위치로도 찾으며 클라이언트에는 알리지 않는다. 같은 날 Issue #385로 별도 토픽의 배치를 운영자가 `python -m mosemo.entrypoints.consumer replay-skipped` 명령으로 원래 토픽에 다시 넣는 정책을 더했다. 2026-11-22 Issue #350으로 DB가 저장할 수 없는 값(문자열 값의 NUL 문자, 2^63 − 1을 넘는 `sequence`, −1440~1440 밖의 `utcOffsetMinutes`)을 422 `INVALID_ARGUMENT`로 거절하도록 했고, 이 422를 받은 클라이언트는 같은 내용을 재시도하지 않고 `details`의 `loc`이 가리키는 원본만(순번을 가리키지 않으면 배치 전체를) 버린다. |
 | [날짜별 관찰 타임라인 API](../../docs/prd/observation-timeline.md) | 계정 시간대의 날짜를 지정해 하루 전체의 관찰 타임라인을 조회한다. 모든 Device의 원본을 하나의 관찰 순서로 해석해 활동 구간과 수집 공백을 저장형 projection으로 제공한다. |
-| [개인화 활동 라벨링](../../docs/prd/activity-labeling.md) | 관찰 사실과 별도로 사용자별 라벨 목록, AI 라벨 제안, 사용자 확정값을 관리한다. 대시보드 합계에는 사용자 확정값만 넣는다. 2026-12-04 제안 개인화 결정(AC-2015~AC-2022)을 더했다: AI는 라벨 하나 또는 미분류와 답의 확률을 내고, 확률이 계정별 제안 문턱(0.70에서 시작, 0.50~0.99) 이상이면 일반 제안·미만이면 약한 제안이다(강도는 제안 때 고정). 문턱은 계정 시간대 04:00 경계로 하루 한 번, 확정된 일반 제안 최근 100개 중 틀린 비율이 5% 초과면 0.03 올리고 3% 미만이면 0.01 내린다(20개 미만이면 유지). 같은 활동의 유효한 확정이 3건 이상이고 모두 같으면 AI 없이 그 선택을 제안하고, 확정 이력이 없는 첫날에도 제안하며, 제안마다 근거 종류(복사·개인·일반)를 기록한다. 앱은 약한 제안을 일괄 승인에서 빼고 남은 검토 대기를 한 번에 미분류로 확정할 수 있다. 이전 "근거 부족은 미분류" 문구는 이 규칙으로 대체됐다. |
+| [개인화 활동 라벨링](../../docs/prd/activity-labeling.md) | 관찰 사실과 별도로 사용자별 라벨 목록, AI 라벨 제안, 사용자 확정값을 관리한다. 대시보드 합계에는 사용자 확정값만 넣는다. 2026-12-04 제안 개인화 결정(AC-2015~AC-2022)을 더했다: AI는 라벨 하나 또는 미분류와 답의 확률을 내고, 확률이 계정별 제안 문턱(0.70에서 시작, 0.50~0.99) 이상이면 일반 제안·미만이면 약한 제안이다(강도는 제안 때 고정). 문턱은 계정 시간대 04:00 경계로 하루 한 번, 확정된 일반 제안 최근 100개 중 틀린 비율이 5% 초과면 0.03 올리고 3% 미만이면 0.01 내린다(20개 미만이면 유지). 같은 활동의 유효한 확정이 3건 이상이고 모두 같으면 AI 없이 그 선택을 제안하고, 확정 이력이 없는 첫날에도 제안하며, 제안마다 근거 종류(복사·개인·일반)를 기록한다. 앱은 약한 제안도 일괄 승인에 포함하고(2026-12-05 변경, 이전에는 제외) 남은 검토 대기를 한 번에 미분류로 확정할 수 있다. 이전 "근거 부족은 미분류" 문구는 이 규칙으로 대체됐다. |
 | [활동 라벨 모듈의 패키지 재배치](../../docs/prd/activity-label-package-structure.md) | 관찰·라벨 목록·확정·AI 제안 흐름을 책임별 패키지로 재배치한다. 관찰 사실은 `activities`, 라벨 기능은 `activity_labels`에 둔다. |
 | [Device 등록 API](../../docs/prd/device-registration.md) | `Device`를 계정에 귀속된 등록된 앱 설치로 정의한다. UUID `Idempotency-Key`와 함께 `POST /api/v1/devices`를 호출하면 UUIDv7 `deviceId`를 발급한다. |
 | [집중 세션 API](../../docs/prd/focus-sessions.md) | 의도한 집중 작업을 관찰 활동과 구분해 생성·완료·날짜별 조회하고, 관찰 시점에 진행 중인 세션을 활동 레코드와 연결한다. 완료 후 늦게 도착한 관찰은 수락 기간(24시간) 안에서만 받는다. |
