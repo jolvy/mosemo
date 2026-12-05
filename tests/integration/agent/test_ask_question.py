@@ -64,7 +64,7 @@ from mosemo.observation.infrastructure.tables import (
     focus_sessions,
 )
 from mosemo.platform.database.transactions import unit_of_work
-from tests.support.agent import ANSWER_TEXT, AnswerCall, FakeAnswerModel
+from tests.support.agent import ANSWER_TEXT, AnswerCall, FakeAnswerModel, Gate
 from tests.support.analytics_batch import BatchWorld
 from tests.support.analytics_sources import SourceSeed, detailed
 
@@ -592,13 +592,15 @@ async def test_the_record_and_logs_hold_no_text(
 
 
 async def test_the_model_runs_outside_any_transaction(world: BatchWorld) -> None:
-    """AC-9026, TC-4, TC-17: on the answer job's lookup session."""
+    """AC-9026, TC-4, TC-17: on the answer job's lookup session; the stop
+    check reads on a session of its own."""
     seed = await seed_lapses(world, lapses=5)
     sessions = OpenedSessions(world.engine)
     in_transaction: list[bool] = []
 
     async def observe(call: AnswerCall) -> str:
-        [lookup_session] = sessions.opened
+        # The lookup session, then the stop check's own session.
+        lookup_session, _ = sessions.opened
         in_transaction.append(lookup_session.in_transaction())
         await call.lapse_pattern(LapsePatternArguments(period=WEEK))
         in_transaction.append(lookup_session.in_transaction())
@@ -616,7 +618,8 @@ async def test_the_model_runs_outside_any_transaction(world: BatchWorld) -> None
         "lapsePattern",
         "targetTransitions",
     ]
-    assert len(sessions.opened) == 2
+    # The lookup, the stop check and the finish each have a session.
+    assert len(sessions.opened) == 3
 
 
 async def test_the_answer_job_goes_on_when_the_waiting_request_is_cancelled(
@@ -1000,3 +1003,79 @@ async def test_an_account_deleted_after_acceptance_gets_no_answer(
     [record] = await rows(world, agent_answer_records, seed.account_id)
     assert record["outcome"] == "query_error"
     assert record["tool_calls"] == 0
+
+
+async def test_stopped_questions_hand_over_usage_and_record_stopped(
+    world: BatchWorld,
+) -> None:
+    """TC-12, AC-9037: a stop after text and one before text hand over their
+    tokens; a model error does not. The records have no question or answer
+    text."""
+    seed = await seed_lapses(world, lapses=1)
+    settings = QuestionSettings(
+        answer_timeout=timedelta(seconds=30),
+        stop_check_interval=timedelta(milliseconds=20),
+        stop_wait=timedelta(milliseconds=500),
+        stop_poll_interval=timedelta(milliseconds=20),
+    )
+    policy = CountingPolicy()
+    gate = Gate()
+    pieces: list[str] = []
+
+    async def script(call: AnswerCall) -> str:
+        if call.index == 2:
+            raise AnswerModelError(AnswerModelFailure.MODEL_ERROR)
+        await call.lapse_pattern(LapsePatternArguments(period=WEEK))
+        call.say(*pieces)
+        await gate.wait()
+        return ANSWER_TEXT
+
+    questions = build_questions(world)
+    model = FakeAnswerModel(script)
+    asking = questions.ask_question(
+        model=model, usage=policy, settings=settings, dispatcher=world.dispatcher
+    )
+    stopping = questions.stop_answer(
+        usage=policy, settings=settings, dispatcher=world.dispatcher
+    )
+
+    async def ask_and_stop(text: str) -> Question | None:
+        question = new_question(seed, text=text)
+        nonlocal gate
+        gate = Gate()
+        request = asyncio.create_task(ask(world, asking, question))
+        await asyncio.wait_for(gate.reached.wait(), timeout=20)
+        async with world.factory() as session:
+            stopped = await stopping.execute(
+                session, account_id=seed.account_id, question_id=question.id
+            )
+        await asyncio.wait((request,))
+        return stopped
+
+    pieces.append("비밀 답변 문장")
+    with_text = await ask_and_stop("비밀 질문 하나")
+    pieces.clear()
+    without_text = await ask_and_stop("비밀 질문 둘")
+    failed = await unavailable(world, asking, new_question(seed, text="비밀 셋"))
+
+    assert with_text is not None
+    assert with_text.answer().stopped
+    assert without_text is None
+    assert failed is AnswerOutcome.MODEL_ERROR
+    assert [(usage.model, usage.input_tokens) for usage in policy.usages] == [
+        ("openai:fake-model", 120),
+        ("openai:fake-model", 120),
+    ]
+    records = await rows(world, agent_answer_records, seed.account_id)
+    assert sorted(record["outcome"] for record in records) == [
+        AnswerOutcome.MODEL_ERROR,
+        AnswerOutcome.STOPPED,
+        AnswerOutcome.STOPPED,
+    ]
+    for record in records:
+        assert "비밀" not in repr(record)
+        if record["outcome"] == AnswerOutcome.STOPPED:
+            assert record["model"] == "openai:fake-model"
+            assert record["input_tokens"] == 120
+            assert record["output_tokens"] == 30
+            assert record["tool_calls"] == 1
