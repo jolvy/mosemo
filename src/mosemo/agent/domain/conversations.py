@@ -279,10 +279,13 @@ class Conversation(AggregateRoot):
         self.questions.remove(own)
         return True
 
-    def answered_question(self, question_id: UUID) -> Question | None:
-        """The question with this identifier once it is answered."""
+    def answered_question(
+        self, question_id: UUID, *, accepted_at: datetime
+    ) -> Question | None:
+        """The question accepted at `accepted_at` once it is answered; the
+        same identifier accepted anew after an expiry is another question."""
         for question in self.answered_questions():
-            if question.id == question_id:
+            if question.id == question_id and question.accepted_at == accepted_at:
                 return question
         return None
 
