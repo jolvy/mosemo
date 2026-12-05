@@ -1,3 +1,4 @@
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
     Column,
@@ -190,6 +191,34 @@ label_suggestion_thresholds = Table(
         onupdate=func.now(),
     ),
     CheckConstraint("value BETWEEN 0.50 AND 0.99", name="value"),
+)
+
+
+label_activity_embeddings = Table(
+    "label_activity_embeddings",
+    ORM_METADATA,
+    Column("id", Uuid, primary_key=True),
+    Column(
+        "account_id",
+        Uuid,
+        ForeignKey("accounts.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("activity", Text, nullable=False),
+    Column("embedding", Vector(768), nullable=False),
+    Column("model", String(64), nullable=False),
+    Column(
+        "created_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    ),
+    Index(
+        "label_activity_embeddings_account_id_activity_md5_key",
+        "account_id",
+        func.md5(text("activity")),
+        unique=True,
+    ),
 )
 
 

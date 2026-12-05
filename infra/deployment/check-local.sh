@@ -38,7 +38,7 @@ test "$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')" = l
 docker network create "$task_id" >/dev/null
 docker run -d --name "$task_id-db" --network "$task_id" --network-alias db \
   -e POSTGRES_DB=mosemo_test -e POSTGRES_USER=mosemo \
-  -e POSTGRES_PASSWORD=local-test-password postgres:18.6 >/dev/null
+  -e POSTGRES_PASSWORD=local-test-password pgvector/pgvector:pg18 >/dev/null
 ready=false
 for ((i=0; i<60; i++)); do
   if docker exec "$task_id-db" pg_isready -U mosemo -d mosemo_test >/dev/null 2>&1; then

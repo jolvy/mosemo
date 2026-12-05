@@ -72,6 +72,8 @@ class AccountDataEraser:
                 purge = self._labeling.purge_label_proposals
             case PurgeStep.LABEL_SUGGESTION_THRESHOLDS:
                 purge = self._labeling.purge_label_suggestion_thresholds
+            case PurgeStep.LABEL_ACTIVITY_EMBEDDINGS:
+                purge = self._labeling.purge_label_activity_embeddings
             case PurgeStep.ACTIVITY_RECORDS:
                 purge = self._observation.purge_activity_records
             case PurgeStep.FOCUS_SESSIONS:

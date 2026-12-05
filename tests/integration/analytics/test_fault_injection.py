@@ -193,7 +193,7 @@ def restartable_database():
     with socket.socket() as reserved:
         reserved.bind(("127.0.0.1", 0))
         port = reserved.getsockname()[1]
-    with PostgresContainer("postgres:18", driver="asyncpg").with_bind_ports(
+    with PostgresContainer("pgvector/pgvector:pg18", driver="asyncpg").with_bind_ports(
         5432, port
     ) as postgres:
         url = postgres.get_connection_url()

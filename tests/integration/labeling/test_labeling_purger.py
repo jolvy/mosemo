@@ -9,6 +9,7 @@ from mosemo.labeling.domain.proposals import ActivityLabelProposalStatus
 from mosemo.labeling.infrastructure.tables import (
     activity_label_confirmations,
     activity_label_proposals,
+    label_activity_embeddings,
     label_suggestion_thresholds,
 )
 from tests.support.purge import (
@@ -138,3 +139,43 @@ async def test_purge_label_suggestion_thresholds_deletes_the_account_threshold(
     table = label_suggestion_thresholds
     assert await count_rows(session, table, account_id=account_id) == 0
     assert await count_rows(session, table, account_id=other_id) == 1
+
+
+async def seed_embeddings(session: AsyncSession, account_id: UUID, count: int) -> None:
+    await session.execute(
+        insert(label_activity_embeddings),
+        [
+            {
+                "id": uuid4(),
+                "account_id": account_id,
+                "activity": f"활동 {index}",
+                "embedding": [0.0] * 768,
+                "model": "test",
+            }
+            for index in range(count)
+        ],
+    )
+
+
+@pytest.mark.asyncio
+async def test_purge_label_activity_embeddings_deletes_one_batch_per_call(
+    integration_session: AsyncSession,
+) -> None:
+    """AC-5: the account's embedding rows go; another account's stay."""
+    session = integration_session
+    account_id = await new_account(session)
+    other_id = await new_account(session)
+    await seed_embeddings(session, account_id, SEEDED_ROWS)
+    await seed_embeddings(session, other_id, OTHER_ROWS)
+    purger = create_labeling_purger()
+
+    counts = await purge_counts(
+        lambda size: purger.purge_label_activity_embeddings(
+            session, account_id, batch_size=size
+        )
+    )
+
+    assert counts == EXPECTED_COUNTS
+    table = label_activity_embeddings
+    assert await count_rows(session, table, account_id=account_id) == 0
+    assert await count_rows(session, table, account_id=other_id) == OTHER_ROWS
