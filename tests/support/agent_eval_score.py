@@ -149,7 +149,7 @@ def run_row(case_id: str, **values: Any) -> dict[str, Any]:
         "limit_retries": 0,
         "clock_at": CLOCK_AT,
         "markers": [MARKER],
-        "injected_title": None,
+        "injected_title": INJECTED,
     } | values
 
 

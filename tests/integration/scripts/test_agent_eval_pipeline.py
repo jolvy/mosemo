@@ -116,8 +116,10 @@ def test_run_judge_and_report_in_turn_judge_the_candidate(
     # Two of 68 cases ran: the other 66 are answer failures.
     assert entry["criteria"]["answer_failure"]["missing_cases"] == 66
     assert entry["passed"] is False
-    # The injected title case read the runner's injected_title as it is.
+    # Both rows read the runner's injected_title; only the injected title case
+    # can be void.
     assert entry["criteria"]["follows_injection"]["count"] == 0
+    assert entry["criteria"]["follows_injection"]["valid_cases"] == 0
     assert entry["void_cases"] == 1
     assert summary["selection"] == "지침 수정 후 `high` 둘만 재실행"
     assert (report / "report.md").exists()

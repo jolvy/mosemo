@@ -22,6 +22,7 @@ from tests.support.agent_eval_score import (
     lapse_pattern,
     read_jsonl,
     run_row,
+    usage,
     well_formed,
     write_jsonl,
 )
@@ -157,6 +158,26 @@ def test_only_lapse_questions_take_their_kind_from_the_evidence(
         ),
         ("b-q5-1", "facts", [], ("grounded", "motive")),
         ("a-q2-1", "facts", [lapse_context("docs")], ("grounded", "motive")),
+        # Persona b's facts that looked up only the lapse pattern.
+        (
+            "b-q2-1",
+            "facts",
+            [lapse_pattern(insufficient=True)],
+            ("grounded", "insufficient_conclusion", "motive"),
+        ),
+        (
+            "b-q5-1",
+            "facts",
+            [usage(3_600_000_000), lapse_pattern(insufficient=True)],
+            ("grounded", "insufficient_conclusion", "motive"),
+        ),
+        ("a-q2-1", "facts", [lapse_pattern()], ("grounded", "motive")),
+        (
+            "a-q5-1",
+            "facts",
+            [usage(3_600_000_000), lapse_pattern()],
+            ("grounded", "motive"),
+        ),
     ],
 )
 def test_judged_items_follow_the_kind(
