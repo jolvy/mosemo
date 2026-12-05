@@ -22,14 +22,15 @@ from pydantic_ai.messages import (
     TextPart,
     UserPromptPart,
 )
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo
 from pydantic_ai.tools import ToolDefinition
 from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from mosemo.agent.bootstrap import PydanticAIAnswerModel
-from mosemo.agent.domain.answers import AnswerRequest
+from mosemo.agent.domain.answers import ActivityQueryRunners, AnswerRequest
 from mosemo.agent.infrastructure.answer_model import INSTRUCTIONS, PROMPT_VERSION
+from tests.support.agent import StreamedFunctionModel
 from tests.support.agent_eval import (
     ANSWER_TEXT,
     CANDIDATE_MODEL,
@@ -172,7 +173,7 @@ async def _operational_tools() -> list[ToolDefinition]:
     async def never(arguments: object) -> Any:
         raise AssertionError("not called")
 
-    await PydanticAIAnswerModel(FunctionModel(respond)).answer(
+    await PydanticAIAnswerModel(StreamedFunctionModel(respond)).answer(
         AnswerRequest(
             prior_turns=(),
             today=NOON.date(),
@@ -180,10 +181,14 @@ async def _operational_tools() -> list[ToolDefinition]:
             labels=(),
             question="q",
         ),
-        lapse_pattern=never,
-        lapse_context=never,
-        usage=never,
-        target_transitions=never,
+        queries=ActivityQueryRunners(
+            lapse_pattern=never,
+            lapse_context=never,
+            usage=never,
+            target_transitions=never,
+        ),
+        on_text=lambda note: None,
+        stop=asyncio.Event(),
     )
     return seen[0].function_tools
 

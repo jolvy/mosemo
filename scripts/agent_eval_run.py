@@ -48,15 +48,13 @@ from mosemo.agent.application.ports import AnswerModel
 from mosemo.agent.application.questions import AskQuestion
 from mosemo.agent.domain.answer_records import AnswerOutcome
 from mosemo.agent.domain.answers import (
+    ActivityQueryRunners,
     AnswerDraft,
     AnswerModelError,
     AnswerRequest,
+    AnswerTextListener,
     AnswerUnavailableError,
     ConversationNotFoundError,
-    LapseContextRunner,
-    LapsePatternRunner,
-    TargetTransitionsRunner,
-    UsageRunner,
 )
 from mosemo.agent.domain.conversations import (
     ConversationBusyError,
@@ -437,18 +435,21 @@ class ObservedAnswerModel:
         self,
         request: AnswerRequest,
         *,
-        lapse_pattern: LapsePatternRunner,
-        lapse_context: LapseContextRunner,
-        usage: UsageRunner,
-        target_transitions: TargetTransitionsRunner,
+        queries: ActivityQueryRunners,
+        on_text: AnswerTextListener,
+        stop: asyncio.Event,
     ) -> AnswerDraft:
         try:
             draft = await self._model.answer(
                 request,
-                lapse_pattern=self._counted(lapse_pattern),
-                lapse_context=self._counted(lapse_context),
-                usage=self._counted(usage),
-                target_transitions=self._counted(target_transitions),
+                queries=ActivityQueryRunners(
+                    lapse_pattern=self._counted(queries.lapse_pattern),
+                    lapse_context=self._counted(queries.lapse_context),
+                    usage=self._counted(queries.usage),
+                    target_transitions=self._counted(queries.target_transitions),
+                ),
+                on_text=on_text,
+                stop=stop,
             )
         except AnswerModelError as error:
             cause = error.__cause__

@@ -2,6 +2,7 @@
 connection or model call (AC-9305), the clock, the limit waits, the resume
 plan and the wrapped answer model (AC-9218 status reading)."""
 
+import asyncio
 import json
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -11,7 +12,11 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from mosemo.agent.domain.answers import AnswerModelError, AnswerModelFailure
+from mosemo.agent.domain.answers import (
+    ActivityQueryRunners,
+    AnswerModelError,
+    AnswerModelFailure,
+)
 from mosemo.agent.infrastructure.answer_model import PROMPT_VERSION
 from tests.support.agent_eval import (
     CANDIDATE_MODEL,
@@ -254,14 +259,18 @@ class _Failing:
 
 
 def _runners() -> dict[str, Any]:
-    async def run(arguments: object) -> object:
+    async def run(arguments: Any) -> Any:
         return arguments
 
     return {
-        "lapse_pattern": run,
-        "lapse_context": run,
-        "usage": run,
-        "target_transitions": run,
+        "queries": ActivityQueryRunners(
+            lapse_pattern=run,
+            lapse_context=run,
+            usage=run,
+            target_transitions=run,
+        ),
+        "on_text": lambda note: None,
+        "stop": asyncio.Event(),
     }
 
 

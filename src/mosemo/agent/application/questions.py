@@ -30,6 +30,7 @@ from mosemo.agent.domain.activity_queries import (
 )
 from mosemo.agent.domain.answer_records import AnswerOutcome, AnswerRecord
 from mosemo.agent.domain.answers import (
+    ActivityQueryRunners,
     AnswerAttempt,
     AnswerDraft,
     AnswerModelError,
@@ -41,6 +42,8 @@ from mosemo.agent.domain.answers import (
     LabelName,
     PriorTurn,
     QuestionSettings,
+    TextPiece,
+    TextRollback,
     UsageDeniedError,
 )
 from mosemo.agent.domain.conversations import (
@@ -337,6 +340,10 @@ def _failure(
     return AnswerOutcome.MODEL_ERROR
 
 
+def _ignore_text(note: TextPiece | TextRollback) -> None:
+    pass
+
+
 class AnswerWriter:
     """Runs the answer model under the answer time limit with the question's
     activity queries, outside any transaction."""
@@ -363,10 +370,16 @@ class AnswerWriter:
             async with deadline:
                 result = await self._model.answer(
                     request,
-                    lapse_pattern=watch.watch(lookup.lapse_pattern),
-                    lapse_context=watch.watch(lookup.lapse_context),
-                    usage=watch.watch(lookup.usage),
-                    target_transitions=watch.watch(lookup.target_transitions),
+                    queries=ActivityQueryRunners(
+                        lapse_pattern=watch.watch(lookup.lapse_pattern),
+                        lapse_context=watch.watch(lookup.lapse_context),
+                        usage=watch.watch(lookup.usage),
+                        target_transitions=watch.watch(lookup.target_transitions),
+                    ),
+                    # A question answered at once neither shows the text as
+                    # it is written nor is stopped.
+                    on_text=_ignore_text,
+                    stop=asyncio.Event(),
                 )
         except Exception as error:
             result = _failure(
