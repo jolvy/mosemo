@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from mosemo.agent.application.questions import AskQuestion, QuestionAttempts
 from mosemo.agent.application.usage import AlwaysAllowUsagePolicy, UsagePolicy
-from mosemo.agent.bootstrap import AgentQuestions
+from mosemo.agent.bootstrap import AgentQuestions, create_activity_lookups
 from mosemo.agent.domain.activity_queries import (
     LapseContextArguments,
     LapsePatternArguments,
@@ -114,6 +114,24 @@ class OpenedSessions(async_sessionmaker[AsyncSession]):
         return session
 
 
+def build_questions(
+    world: BatchWorld, *, sessions: async_sessionmaker[AsyncSession] | None = None
+) -> AgentQuestions:
+    accounts = create_account_directory()
+    return AgentQuestions(
+        accounts=accounts,
+        labels=create_label_catalog(),
+        lookups=create_activity_lookups(
+            accounts=accounts,
+            lapses=world.analytics.period_lapses,
+            stats=world.analytics.period_stats,
+            clock=world.clock,
+        ),
+        sessions=sessions or world.factory,
+        clock=world.clock,
+    )
+
+
 def ask_question(
     world: BatchWorld,
     model: FakeAnswerModel,
@@ -122,19 +140,11 @@ def ask_question(
     usage: UsagePolicy | None = None,
     sessions: async_sessionmaker[AsyncSession] | None = None,
 ) -> AskQuestion:
-    questions = AgentQuestions(
-        accounts=create_account_directory(),
-        labels=create_label_catalog(),
-        lapses=world.analytics.period_lapses,
-        stats=world.analytics.period_stats,
-        clock=world.clock,
-    )
-    return questions.ask_question(
+    return build_questions(world, sessions=sessions).ask_question(
         model=model,
         usage=usage or AlwaysAllowUsagePolicy(),
         settings=settings,
         dispatcher=world.dispatcher,
-        sessions=sessions or world.factory,
     )
 
 
@@ -614,13 +624,7 @@ async def test_the_answer_job_goes_on_when_the_waiting_request_is_cancelled(
 ) -> None:
     """AC-9120, ADR 0019: cancelling the request does not cancel its job."""
     seed = await world.account()
-    questions = AgentQuestions(
-        accounts=create_account_directory(),
-        labels=create_label_catalog(),
-        lapses=world.analytics.period_lapses,
-        stats=world.analytics.period_stats,
-        clock=world.clock,
-    )
+    questions = build_questions(world)
     waiting, release = asyncio.Event(), asyncio.Event()
 
     async def slow(call: AnswerCall) -> str:
@@ -634,7 +638,6 @@ async def test_the_answer_job_goes_on_when_the_waiting_request_is_cancelled(
         usage=AlwaysAllowUsagePolicy(),
         settings=SETTINGS,
         dispatcher=world.dispatcher,
-        sessions=world.factory,
     )
     question = new_question(seed)
     request = asyncio.create_task(ask(world, use_case, question))

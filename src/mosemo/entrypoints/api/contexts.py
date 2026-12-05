@@ -8,6 +8,7 @@ from mosemo.labeling import bootstrap as labeling_bootstrap
 from mosemo.labels import bootstrap as labels_bootstrap
 from mosemo.observation import bootstrap as observation_bootstrap
 from mosemo.platform.clock import utc_now
+from mosemo.platform.database.engine import get_session_factory
 from mosemo.platform.providers import get_event_dispatcher
 from mosemo.shared.application.events import EventDispatcher
 
@@ -62,8 +63,13 @@ ANALYTICS = analytics_bootstrap.Analytics(
 AGENT = agent_bootstrap.AgentQuestions(
     accounts=IDENTITY.account_directory,
     labels=LABELS.label_catalog,
-    lapses=ANALYTICS.period_lapses,
-    stats=ANALYTICS.period_stats,
+    lookups=agent_bootstrap.create_activity_lookups(
+        accounts=IDENTITY.account_directory,
+        lapses=ANALYTICS.period_lapses,
+        stats=ANALYTICS.period_stats,
+        clock=utc_now,
+    ),
+    sessions=get_session_factory(),
     clock=utc_now,
 )
 AGENT_CONFIG = get_api_config().agent_config()

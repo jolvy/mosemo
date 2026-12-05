@@ -32,6 +32,7 @@ from mosemo.agent.bootstrap import (
     AlwaysAllowUsagePolicy,
     PydanticAIAnswerModel,
     QuestionSettings,
+    create_activity_lookups,
 )
 from mosemo.agent.domain.answer_records import AnswerOutcome
 from mosemo.agent.domain.answers import AnswerUnavailableError
@@ -80,11 +81,17 @@ class ScriptedModel:
 
 
 def ask_question(world: BatchWorld, model: PydanticAIAnswerModel) -> AskQuestion:
+    accounts = create_account_directory()
     questions = AgentQuestions(
-        accounts=create_account_directory(),
+        accounts=accounts,
         labels=create_label_catalog(),
-        lapses=world.analytics.period_lapses,
-        stats=world.analytics.period_stats,
+        lookups=create_activity_lookups(
+            accounts=accounts,
+            lapses=world.analytics.period_lapses,
+            stats=world.analytics.period_stats,
+            clock=world.clock,
+        ),
+        sessions=world.factory,
         clock=world.clock,
     )
     return questions.ask_question(
@@ -92,7 +99,6 @@ def ask_question(world: BatchWorld, model: PydanticAIAnswerModel) -> AskQuestion
         usage=AlwaysAllowUsagePolicy(),
         settings=SETTINGS,
         dispatcher=world.dispatcher,
-        sessions=world.factory,
     )
 
 
