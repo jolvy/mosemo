@@ -657,6 +657,13 @@ TOKEN = re.compile(
 RANGE_SEPARATORS = frozenset({"~", "-", "–"})
 # Dates, times of day, list numbers, table ranks and ordinals are never checked.
 EXCLUDED_PATTERNS = (
+    # A date range whose end drops the year ("2026-10-29~11-27"): the end keeps
+    # the separator of the start and is followed by no number, "." or unit.
+    (
+        r"\d{4}(?P<date_separator>[-./])\d{1,2}(?P=date_separator)\d{1,2}"
+        r"\s*[~\-–]\s*\d{1,2}(?P=date_separator)\d{1,2}"
+        r"(?![\d.]|\s*(?:시간|분|초|%|퍼센트|건|번|회|개월|개|일))"
+    ),
     r"\d{4}[-./]\d{1,2}[-./]\d{1,2}",
     r"\d{4}년(?:\s*\d{1,2}월)?(?:\s*\d{1,2}일)?",
     r"\d{1,2}월\s*\d{1,2}일(?:\s*[~\-–]\s*(?:\d{1,2}월\s*)?\d{1,2}일)?",
@@ -665,6 +672,8 @@ EXCLUDED_PATTERNS = (
     r"\d{1,2}:\d{2}(?::\d{2})?",
     r"\d{1,2}시(?!간)(?:\s*\d{1,2}분)?",
     r"^\s*\d+[.)](?=\s)",
+    # A list number after markdown marks only ("**2. 제목**", "### 3. 제목").
+    r"^\s*(?:[*_#>\-]\s*)+\d+[.)](?=\s)",
     # A table row whose first cell is a bare whole number: its rank.
     r"^\s*\|\s*\d+(?=\s*\|)",
     r"\d+번째",
