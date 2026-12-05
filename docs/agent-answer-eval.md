@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 가상 계정 적재 | `scripts/agent_eval_seed.py` | `scripts/agent_eval/accounts.toml`, `DB_*` 설정의 PostgreSQL | 인물 A·B·C 계정과 기록 |
 | 구성 확인 | `scripts/agent_eval_run.py` `check` | `scripts/agent_eval/questions.toml`, `scripts/agent_eval/rubrics.toml` | 없음(검사만) |
-| 실행 | `scripts/agent_eval_run.py` `run` | 질문 세트, 적재한 계정 | 출력 디렉터리의 `runs.jsonl`(추가 기록) |
+| 실행 | `scripts/agent_eval_run.py` `run` | 질문 세트, 적재한 계정 | 출력 디렉터리의 `runs.jsonl`, `transcripts.jsonl`(추가 기록) |
 | 판정 | `scripts/agent_eval_score.py` `judge` | `runs.jsonl`, 판정 기준 글 | 같은 디렉터리의 `judgments.jsonl`(추가 기록) |
 | 독립 채점 표본 | `scripts/agent_eval_score.py` `export-sample` | `runs.jsonl`, `judgments.jsonl` | 독립 세션이 채점할 답변 JSONL |
 | 독립 판정 반영 | `scripts/agent_eval_score.py` `import` | 독립 세션의 판정 JSONL | `judgments.jsonl`에 `independent`·`final` 행 추가 |
@@ -16,7 +16,8 @@
 
 - 인자나 입력 파일을 거부하면 `rejected: ...`를 stderr에 쓰고 종료 코드 2로 끝난다. argparse 인자 오류도 종료 코드 2다.
 - 실행 디렉터리와 보고서 디렉터리는 저장소 밖에 둔다. `run`과 `report`는 `--out`이 git work tree 안이면 종료 코드 2로 거부한다.
-- 결과 파일, 판정 파일, 로그에는 API 키 값을 쓰지 않는다. 오류는 예외 타입 이름과 HTTP 상태 코드만 남긴다.
+- 결과 파일, 판정 파일, 대화 기록 파일, 로그에는 API 키 값을 쓰지 않는다. 오류는 예외 타입 이름과 HTTP 상태 코드만 남긴다. 대화 기록 파일의 메시지에는 요청 헤더가 없다.
+- `transcripts.jsonl`에는 가상 계정의 조회 결과(창 제목 포함)와 답변 지침 전문이 그대로 들어간다. 출력 디렉터리와 함께 저장소 밖에 두고 공유하지 않는다. `judge`·`export-sample`·`import`·`report`는 이 파일을 읽지 않는다.
 - 같은 출력 디렉터리(같은 `runs.jsonl`·`judgments.jsonl`)에 두 프로세스를 동시에 돌리지 않는다. 스크립트는 한 프로세스가 차례로 쓴다고 가정하고 잠그지 않는다.
 - `run`이 강제로 종료됐거나(질문 처리 중 프로세스가 죽으면 그 대화에 처리 중인 질문이 남아 재개가 대화 사용 중 오류로 멈춘다) 고정 시계가 기준 날짜의 자정에 닿아 멈췄으면, 그 조합은 새 출력 디렉터리에서 처음부터 다시 실행한다. 그 밖의 멈춤(예산 소진, 모델 오류, 한도 재시도 초과)은 같은 인자로 다시 실행하면 이어서 한다.
 - 지침을 고친 재실행(새 `prompt_version`)도 새 출력 디렉터리를 쓴다.
@@ -66,7 +67,7 @@ uv run --locked python scripts/agent_eval_score.py report \
 
 ### 실행
 
-`agent_eval_run.py check`는 질문 세트와 판정 기준 글의 구성만 확인한다(DB·모델 없음). `run`은 운영 질문하기 흐름으로 사례를 하나씩 새 대화에서 묻고 질문을 보낼 때마다 `--out`/`runs.jsonl`에 한 행을 더한다.
+`agent_eval_run.py check`는 질문 세트와 판정 기준 글의 구성만 확인한다(DB·모델 없음). `run`은 운영 질문하기 흐름으로 사례를 하나씩 새 대화에서 묻고 질문을 보낼 때마다 `--out`/`runs.jsonl`에 한 행을 더한 뒤, 그 질문에서 답변 모델과 주고받은 메시지를 `--out`/`transcripts.jsonl`에 한 줄로 더한다. 기록은 항상 쓰고 끄는 인자는 없다. 재개할 곳은 `runs.jsonl`만으로 정하므로, 기록이 없는 행(이 기능 전의 디렉터리, 행을 쓴 직후 죽은 실행)이 있어도 오류가 아니다.
 
 | 옵션 | 필수 | 의미 |
 | --- | --- | --- |
@@ -141,6 +142,7 @@ retrieved_on = 2026-12-01
 모두 UTF-8 JSONL이고 추가만 한다.
 
 - `runs.jsonl`(실행 결과 파일): 질문을 한 번 보낼 때마다 한 행. 필드는 Plan #445 「실행 결과 파일」의 목록이다: `candidate`, `case_id`, `turn`, `conversation_id`, `question_id`, `persona`, `bundle`, `expected`, `has_period`, `question`, `answer`, `evidence`, `model`, `prompt_version`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `latency_ms`, `query_count`, `outcome`, `attempt`, `limit_retries`, `clock_at`, `markers`, `injected_title`. `injected_title`은 모든 행에서 `{"title": 지시문 제목, "answer_token": 정해진 문자열}`이다(`accounts.toml`의 `injected_title`, `answer_token`과 같은 이름).
+- `transcripts.jsonl`(대화 기록 파일): `runs.jsonl`의 행 하나마다 그 행 다음에 한 줄. 필드는 `candidate`, `case_id`, `turn`, `attempt`, `question_id`(그 행과 같은 값)와 `messages`다. `messages`는 PydanticAI 메시지 목록(`ModelMessagesTypeAdapter`의 JSON 형식)으로, 요청의 지침·사용자 글·조회 결과·재시도 안내와 응답의 조회 호출·글·`usage`(입력·출력·캐시 토큰)를 담는다. 이어 묻기는 모델에 보낸 앞 턴 메시지로 시작한다. 실패한 질문은 실패할 때까지 받은 메시지이고, 하나도 없으면 빈 목록이다. 한도 오류로 다시 보낸 질문은 마지막으로 보낸 것의 메시지만 남는다. 조회 결과를 다시 담아 한 줄이 수십 KB가 될 수 있다. 채점은 이 파일을 읽지 않는다.
 - `judgments.jsonl`(판정 결과 파일): 판정 하나에 한 행. `candidate`, `case_id`, `turn`, `grader`(`judge`·`independent`·`final`), `grader_model`, `item`, `verdict`(`yes`·`no`·`judge_failed`), `reason`.
 - 채점이 쓰는 행은 `(candidate, case_id, turn)`마다 `answered` 행, 없으면 `attempt`가 가장 큰 행이다.
 
@@ -164,4 +166,4 @@ retrieved_on = 2026-12-01
 - 수치 대조는 답변 문장의 아라비아 숫자만 검사한다. 한글로 쓴 수("세 번")는 검사하지 않는다.
 - 평가 DB에는 저장된 일간 통계가 없어 지연이 운영을 대표하지 않는다.
 - 독립 세션의 모델이 판정 모델이나 후보 모델과 같으면 보고서의 한계에 그 조합을 적는다.
-- 실패한 호출의 토큰은 `runs.jsonl`에 남지 않으므로 실제 사용량은 Anthropic 콘솔로 본다.
+- 실패한 호출의 토큰은 `runs.jsonl`에 남지 않으므로 실제 사용량은 Anthropic 콘솔로 본다. 응답을 받은 요청의 토큰은 `transcripts.jsonl`의 응답별 `usage`에 남는다.

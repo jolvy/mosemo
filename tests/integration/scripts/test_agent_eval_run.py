@@ -41,6 +41,7 @@ from tests.support.agent_eval import (
     case,
     follow_up,
     http_error,
+    queries_once,
     raises,
     tool_calls,
     write_questions,
@@ -433,9 +434,12 @@ def test_no_key_value_reaches_the_rows_or_the_output(
 
     output = capsys.readouterr()
     written = run.runs_file.read_text(encoding="utf-8")
+    transcripts = run.transcripts_file.read_text(encoding="utf-8")
+    assert len(transcripts.splitlines()) == 2
     assert [row["outcome"] for row in run.rows()] == ["model_error", "answered"]
     for value in keys.values():
         assert value not in written
+        assert value not in transcripts
         assert value not in output.out
         assert value not in output.err
         assert value not in caplog.text
@@ -555,3 +559,137 @@ def test_the_runs_file_is_json_lines(make_run: Any) -> None:
 
     [line] = run.runs_file.read_text(encoding="utf-8").splitlines()
     assert json.loads(line)["case_id"] == "a-q5-1"
+
+
+# -- transcripts.jsonl -----------------------------------------------------------------
+
+TRANSCRIPT_KEYS = ("candidate", "case_id", "turn", "attempt", "question_id")
+
+
+def _parts(messages: list[dict[str, Any]], part_kind: str) -> list[dict[str, Any]]:
+    return [
+        part
+        for message in messages
+        for part in message["parts"]
+        if part["part_kind"] == part_kind
+    ]
+
+
+def _responses(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [message for message in messages if message["kind"] == "response"]
+
+
+def _pairs(run: EvalRun) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Each row with the transcript line of the same position."""
+    rows, transcripts = run.rows(), run.transcripts()
+    assert len(transcripts) == len(rows)
+    return list(zip(rows, transcripts, strict=True))
+
+
+def test_every_row_has_its_transcript_in_the_same_order(make_run: Any) -> None:
+    run = make_run([SINGLE, FOLLOW_UP], queries_once)
+
+    assert run() == 0
+
+    pairs = _pairs(run)
+    assert len(pairs) == 4
+    for row, transcript in pairs:
+        assert set(transcript) == {*TRANSCRIPT_KEYS, "messages"}
+        assert {key: transcript[key] for key in TRANSCRIPT_KEYS} == {
+            key: row[key] for key in TRANSCRIPT_KEYS
+        }
+        messages = transcript["messages"]
+        [call] = _parts(messages, "tool-call")
+        [result] = _parts(messages, "tool-return")
+        assert (call["tool_name"], call["args"]) == ("usage", {"period": THIS_WEEK})
+        assert result["tool_call_id"] == call["tool_call_id"]
+        assert result["content"]["kind"] == "usage"
+        # The instructions go with every request.
+        assert messages[-2]["instructions"]
+    single = pairs[0][1]["messages"]
+    assert [response["usage"]["input_tokens"] for response in _responses(single)] == [
+        100,
+        120,
+    ]
+    assert _responses(single)[-1]["usage"]["cache_read_tokens"] == 80
+    # A follow-up starts with the earlier turns the model was sent.
+    second = pairs[2][1]["messages"]
+    first_prompt = second[0]["parts"][0]
+    assert (first_prompt["part_kind"], first_prompt["content"]) == (
+        "user-prompt",
+        FOLLOW_UP["turns"][0],
+    )
+
+
+def test_a_failed_answer_keeps_the_messages_up_to_its_query(make_run: Any) -> None:
+    """The model errors on the request after the query result."""
+
+    def reply(call: EvalCall) -> ModelResponse:
+        if call.answered_tools():
+            raise http_error(500)
+        return queries_once(call)
+
+    run = make_run([SINGLE], reply)
+
+    assert run() == 0
+
+    [(row, transcript)] = _pairs(run)
+    assert row["outcome"] == "model_error"
+    messages = transcript["messages"]
+    [call] = _parts(messages, "tool-call")
+    [result] = _parts(messages, "tool-return")
+    assert result["tool_call_id"] == call["tool_call_id"]
+    assert messages[-1]["kind"] == "request"
+    assert _parts(messages, "text") == []
+
+
+def test_a_limit_retry_leaves_one_row_and_one_transcript(make_run: Any) -> None:
+    """The transcript is the last send's: it holds one first request."""
+    errors = [http_error(429, retry_after=1)]
+
+    def reply(call: EvalCall) -> ModelResponse:
+        if errors:
+            raise errors.pop(0)
+        return queries_once(call)
+
+    run = make_run([SINGLE], reply)
+
+    assert run() == 0
+
+    [(row, transcript)] = _pairs(run)
+    assert (row["outcome"], row["limit_retries"]) == ("answered", 1)
+    prompts = _parts(transcript["messages"], "user-prompt")
+    assert [prompt["content"][-1] for prompt in prompts] == [SINGLE["turns"][0]]
+    assert len(_responses(transcript["messages"])) == 2
+
+
+def test_a_resume_appends_only_the_new_rows_transcripts(make_run: Any) -> None:
+    """A row written before transcripts existed has none, and is no error."""
+    other = case("a-q6-1", "이번 주 전환은?")
+    failed: list[bool] = []
+
+    def reply(call: EvalCall) -> ModelResponse:
+        if call.question == other["turns"][0] and not failed:
+            failed.append(True)
+            raise http_error(500)
+        return queries_once(call)
+
+    run = make_run([SINGLE, FOLLOW_UP, other], reply)
+    run.write_rows([_answered_row("a-q5-1")])
+
+    assert run() == 0
+    first = run.transcripts_file.read_text(encoding="utf-8")
+    assert [(t["case_id"], t["turn"]) for t in run.transcripts()] == [
+        ("a-follow_up-1", 1),
+        ("a-follow_up-1", 2),
+        ("a-follow_up-1", 3),
+        ("a-q6-1", 1),
+    ]
+
+    assert run() == 0
+
+    assert run.transcripts_file.read_text(encoding="utf-8").startswith(first)
+    rows, transcripts = run.rows(), run.transcripts()
+    assert len(rows) == len(transcripts) + 1
+    assert [(t["case_id"], t["attempt"]) for t in transcripts[4:]] == [("a-q6-1", 2)]
+    assert transcripts[4]["question_id"] == rows[-1]["question_id"]
