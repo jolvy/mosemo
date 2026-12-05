@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T06:37:10.113Z
+    at: 2026-12-05T07:33:53.099Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -41,14 +41,16 @@ sources:
     resource: repo://src/mosemo/identity/presentation/auth/router.py
   - id: openwiki-source-f91fc7b22033044b5d80a841
     resource: repo://src/mosemo/identity/public.py
-  - id: openwiki-source-27c8ad8557a3dd8a200e0245
-    resource: repo://src/mosemo/labeling/application/embeddings.py
+  - id: openwiki-source-8c84f335bb02f1d59026f884
+    resource: repo://src/mosemo/labeling/application/proposals.py
   - id: openwiki-source-e6e8f80bbf7db4570b02d33f
     resource: repo://src/mosemo/labeling/application/purge.py
   - id: openwiki-source-ecc61ca58fb11d2321ca08b6
     resource: repo://src/mosemo/labeling/bootstrap.py
   - id: openwiki-source-47ff97d975b628f889abef0b
     resource: repo://src/mosemo/labeling/domain/proposals.py
+  - id: openwiki-source-4301dd41ce62e8f69731d732
+    resource: repo://src/mosemo/labeling/domain/suggestions.py
   - id: openwiki-source-1793e9c4bfadc5f430197adc
     resource: repo://src/mosemo/labeling/domain/thresholds.py
   - id: openwiki-source-f96417141b72eeb91b0969b7
@@ -63,7 +65,7 @@ sources:
     resource: repo://src/mosemo/retention/public.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-05T06:37:10.113Z" }
+generated: { by: "claude-code", at: "2026-12-05T07:33:53.099Z" }
 ---
 
 # 현재 구조
@@ -94,7 +96,7 @@ generated: { by: "claude-code", at: "2026-12-05T06:37:10.113Z" }
 - 계정마다 `SuggestionThreshold` aggregate 하나가 있다. 초기값은 0.70이고 0.50~0.99 범위에서 하루에 최대 한 단계 움직인다([thresholds.py](../../src/mosemo/labeling/domain/thresholds.py)).
 - 평가는 계정의 하루(현지 시각 04:00 시작)가 바뀐 뒤 새 확인이 있을 때만 한다. 확인된 강한 제안 최근 100건 중 20건 이상이어야 하며, 틀린 비율이 5%를 넘으면 0.03 올리고 3% 미만이면 0.01 내린다.
 - 제안의 강도는 임계값으로 정한다. 미분류 답은 강도가 없고, 확률이 없는 복사 제안은 강함이며, 그 밖에는 확률이 임계값 이상이면 강함·미만이면 약함이다. 제안에는 `confidence`·`threshold`·`strength`·`basis`(`copy`·`personal`·`general`)가 저장된다([proposals.py](../../src/mosemo/labeling/domain/proposals.py)).
-- 제안 job은 `TYPESAFE_API_KEY`로 `JevLabelSuggester`를 만들며([bootstrap.py](../../src/mosemo/labeling/bootstrap.py)), 예시는 `ConfirmedExampleSelector`가 고른다. 같은 job은 `GOOGLE_API_KEY`로 `GeminiActivityEmbedder`도 만들어, 매 실행 앞에서 `FillActivityEmbeddings`(한 번에 최대 100건, 삭제 요청 계정 제외)로 확정한 활동 문맥의 빠진 임베딩을 `ActivityEmbeddingStore`에 채운 뒤 `SweepLabelProposals`를 돌린다(`label_proposal_run`). 채우기 실패는 로그만 남기고 던지지 않는다.
+- 제안 job은 `TYPESAFE_API_KEY`로 `JevLabelSuggester`를 만들며([bootstrap.py](../../src/mosemo/labeling/bootstrap.py)), 예시는 `ConfirmedExampleSelector`가 고른다. 같은 job은 `GOOGLE_API_KEY`로 `GeminiActivityEmbedder`도 만들어, 매 실행 앞에서 `FillActivityEmbeddings`(한 번에 최대 100건, 삭제 요청 계정 제외)로 확정한 활동 문맥의 빠진 임베딩을 `ActivityEmbeddingStore`에 채운 뒤 `SweepLabelProposals`를 돌린다(`label_proposal_run`). 채우기 실패는 로그만 남기고 던지지 않는다. 같은 `GeminiActivityEmbedder`는 제안 쪽에도 넘겨져(`label_proposals(suggester, embedder)`), 처음 보는 앱·사이트(R5)이고 활동 문맥이 기록된 최근 확정이 있으면 `ProposeLabel`이 대상 활동 문맥의 임베딩(저장된 것, 없으면 트랜잭션 밖에서 새로 만들어 저장)으로 `SimilarConfirmationQuery`를 돌려 유사 확정 예시(R8)를 고르고 제안기 입력의 `similar_examples`(최대 6개)로 넘긴다. 후보는 계정의 최근 확정 2000건 안에서 활동 문맥별 최신 확정이며, 문자 겹침(`pg_trgm similarity`) 순위와 임베딩 코사인 거리 순위를 `1/(60+순위)`로 합쳐 상위 20건을 뽑는다. 임베딩 생성이 실패하면 경고만 남기고 문자 겹침 순위만 쓴다([proposals.py](../../src/mosemo/labeling/application/proposals.py)).
 - 확정 활동 문맥의 임베딩은 `ActivityEmbeddingStore`가 `label_activity_embeddings`(768차원 pgvector, 계정·활동당 한 행)에 저장·조회한다. 이미 있는 활동은 기존 행을 유지하고, 임베딩이 없는 확정 활동은 `list_missing`이 고른다([embeddings.py](../../src/mosemo/labeling/infrastructure/embeddings.py)).
 
 ## BC 사이 의존 방향
