@@ -415,9 +415,12 @@ class PydanticAIAnswerModel:
                     result = event.result
                     return self._draft(result.output, result.usage, stopped=False)
                 notes.follow(event)
-        except RunCancelled:
+        except RunCancelled as cancelled:
+            # The run's messages and usage as reported at the cancellation.
             return self._draft(
-                _unfinished_text(events.new_messages()), events.usage, stopped=True
+                _unfinished_text(cancelled.new_messages()),
+                cancelled.usage,
+                stopped=True,
             )
         finally:
             watcher.cancel()
