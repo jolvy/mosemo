@@ -5,7 +5,7 @@ description: docs/adr의 ADR 중 앞부분 status가 accepted인 유효한 결�
 tags: [adr, decisions, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T07:42:20.556Z
+    at: 2026-12-05T10:50:03.057Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -43,7 +43,7 @@ sources:
     resource: repo://docs/adr/0017-delete-account-data-in-a-retention-context.md
   - id: openwiki-source-a4f947e402eefe2346b124bb
     resource: repo://docs/adr/0018-run-the-activity-agent-in-an-agent-context.md
-generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
+generated: { by: "claude-code", at: "2026-12-05T10:50:03.057Z" }
 ---
 
 # 유효한 결정
@@ -57,7 +57,7 @@ generated: { by: "claude-code", at: "2026-12-04T07:42:20.556Z" }
 | [0001](../../docs/adr/0001-public-api-error-boundary.md) | 공개 API 오류 경계를 명시적으로 닫는다. 공통 `ErrorResponse`와 `error.status` 분기, 런타임 응답과 OpenAPI 문서 레지스트리 분리, validation detail 규칙 | 일부를 0014가 부분 대체 |
 | [0003](../../docs/adr/0003-devices-own-device-identity.md) | `Device`·`deviceId`를 공통 용어로 쓰고 Device 등록 API는 `POST /api/v1/devices`다 | 패키지 위치는 이후 0011로 identity BC에 속한다 |
 | [0004](../../docs/adr/0004-project-observation-timeline-on-write.md) | 활동 원본은 유지하고 관찰 타임라인은 쓰기 시 `activity_timeline_segments`로 projection한다 | 0002를 대체. 일부를 0007·0008이 부분 대체 |
-| [0005](../../docs/adr/0005-separate-observation-and-personal-label-confirmation.md) | 관찰 사실과 개인 라벨 확정을 분리한다. AI는 제안만 하고 사용자의 최신 확정값만 집계에 반영한다 | 없음 |
+| [0005](../../docs/adr/0005-separate-observation-and-personal-label-confirmation.md) | 관찰 사실과 개인 라벨 확정을 분리한다. AI는 제안만 하고 사용자의 최신 확정값만 집계에 반영한다. 2026-12-05 보완: "근거가 부족하면 미분류" 문장은 더 따르지 않고 [활동 라벨링 PRD](../../docs/prd/activity-labeling.md)의 제안 강도 규칙을 따른다. AI가 라벨을 골랐으면 확률이 낮아도 미분류로 바꾸지 않고(문턱 미만이면 약한 제안), 미분류 제안은 AI가 미분류를 골랐을 때나 같은 활동의 유효한 확정이 모두 미분류여서 복사했을 때만 생긴다. 문턱 값·조정 규칙·복사 기준은 PRD가 원본이다 | 없음(보완은 같은 ADR 안) |
 | [0006](../../docs/adr/0006-deliver-activity-batches-through-kafka.md) | 활동 배치는 독립 Kafka 브로커로 전달하고 발행 ACK 후 `202`로 수락한다. 2026-11-22 Issue #369로 발행을 `acks=1`·producer idempotence 미사용으로 바꿨다: 지연을 줄이는 대신 복제 전 리더 장애로 수락 배치가 사라질 수 있고, 재전송 중복은 receipt가 막는다. 같은 날 Issue #349로 「처리 실패 정책」을 더했다: 영구 실패와 분류에 없는 예외는 로그 후 ACK하고 그 배치만 건너뛰며(Device별 보류 없음), 일시 실패는 5회(1·2·4·8초) 재시도한 뒤 ACK 없이 Consumer를 끝낸다. 2026-11-28 Issue #380으로 예외를 더했다: 5회째 마지막 예외가 SQLSTATE 22·23(데이터 예외·무결성 제약 위반)인 `DBAPIError`이면 DB가 배치 자체를 거절한 것이므로 ERROR 로그 후 ACK하고 건너뛴다. 2026-11-29 Issue #384로 보관을 바꿨다: 형식 오류·분류에 없는 예외·5회째 SQLSTATE 22·23 오류로 건너뛰는 배치는 별도 토픽 `activities.registration-requested.skipped`(`BATCH_SKIPPED_TOPIC`, 보관 30일)에 원문과 원래 위치·사유 헤더를 넣은 뒤 ACK하고, 발행이 실패하면(`DeliveryUnavailableError`) ACK 없이 Consumer를 끝낸다. 업무 규칙 거절은 다시 처리해도 같아 넣지 않는다. 2026-11-29 Issue #385로 다시 넣는 길을 더했다: 운영자가 `python -m mosemo.entrypoints.consumer replay-skipped`로 별도 토픽의 배치를 전부 원래 토픽에 다시 넣고(key·value만, Consumer group·DB 미사용), 모두 발행이 확인된 뒤 넣은 것을 별도 토픽에서 지운다. 실패하면 0이 아닌 종료 코드로 끝나고 다음 실행이 남은 배치를 처음부터 다시 넣는다. 2026-11-30 Issue #391로 다듬었다: `BATCH_TOPIC`과 `BATCH_SKIPPED_TOPIC`이 같은 값이면 설정 검증이 거절하고, 성공 로그에 읽기 전에 사라진 건수 `unread`를 남기며(0보다 크면 WARNING), 읽는 위치 대기를 10초로 제한하고(명령 전체 마감은 없음), 실패 로그에 원인 예외의 클래스 이름 `error_code`를 남긴다 | 없음 |
 | [0007](../../docs/adr/0007-store-batch-receipts-with-activity-transactions.md) | 배치 처리 receipt를 원본·타임라인과 같은 DB 트랜잭션에 저장한다 | 0004의 쓰기 경계를 부분 대체 |
 | [0008](../../docs/adr/0008-order-observations-and-transition-existing-timelines.md) | Device별 관찰 순번(`sequence`)과 결정적 병합으로 원본 순서를 정하고 기존 이력을 전환한다 | 0004의 원본 순서·이력 전환을 부분 대체 |
