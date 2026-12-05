@@ -1,6 +1,19 @@
+from collections.abc import Sequence
 from typing import Protocol
 
 from mosemo.labeling.domain.suggestions import SuggestionInput, SuggestionResult
+
+
+class ActivityEmbedder(Protocol):
+    """The activity context embedder; implemented by `GeminiActivityEmbedder`.
+
+    Returns one vector per activity context, in the same order. Any failure,
+    including a partial answer, raises `ActivityEmbeddingError`.
+
+    Called outside any transaction.
+    """
+
+    async def embed(self, activities: Sequence[str]) -> list[list[float]]: ...
 
 
 class LabelSuggester(Protocol):

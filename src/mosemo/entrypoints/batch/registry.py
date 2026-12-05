@@ -40,6 +40,7 @@ def build_jobs(
     session_factory: async_sessionmaker[AsyncSession],
     *,
     typesafe_api_key: str,
+    google_api_key: str,
     analytics: AnalyticsBatchConfig,
 ) -> list[BatchJob]:
     # Every context that owns tables maps them before a job touches the database.
@@ -55,6 +56,7 @@ def build_jobs(
         labeling_bootstrap.create_label_proposal_job(
             session_factory,
             typesafe_api_key=typesafe_api_key,
+            google_api_key=google_api_key,
             labeling=labeling_bootstrap.Labeling(
                 accounts=identity_bootstrap.create_account_directory(),
                 labels=labels_bootstrap.create_label_catalog(),

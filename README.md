@@ -46,7 +46,7 @@ Each process reads and validates only the variables it uses when it starts.
 | --- | --- | --- |
 | API (`mosemo.entrypoints.api`) | `DB_*`, `MOSEMO_ENV`, `KAKAO_*`, `AUTH_JWT_SECRET_KEY`, `AUTH_MACOS_CALLBACK_URI`, `AGENT_MODEL` | `BATCH_*`, other `AUTH_*`, other `AGENT_*`, the `AGENT_MODEL` provider key (needed to answer questions) |
 | Activity Consumer (`mosemo.entrypoints.consumer`) | `DB_*` | `BATCH_*` |
-| Batch jobs (`mosemo.entrypoints.batch`) | `DB_*`, `TYPESAFE_API_KEY` | — |
+| Batch jobs (`mosemo.entrypoints.batch`) | `DB_*`, `TYPESAFE_API_KEY`, `GOOGLE_API_KEY` (Gemini activity embeddings) | — |
 | Migrations (`alembic`) | `DB_*` | — |
 
 Run every pre-commit check manually:

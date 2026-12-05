@@ -15,6 +15,7 @@ class BatchJobsConfig(BaseSettings):
     typesafe_api_key: SecretStr = Field(
         min_length=1, validation_alias="TYPESAFE_API_KEY"
     )
+    google_api_key: SecretStr = Field(min_length=1, validation_alias="GOOGLE_API_KEY")
     analytics_reprocess_per_run: int = Field(
         DEFAULT_REPROCESS_PER_RUN, ge=0, validation_alias="ANALYTICS_REPROCESS_PER_RUN"
     )

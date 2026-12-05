@@ -24,6 +24,7 @@ SETTINGS_PREFIXES = (
     "AUTH_",
     "TYPESAFE_",
     "AGENT_",
+    "GOOGLE_",
 )
 API_ENVIRONMENT = runpy.run_path(str(ROOT / "scripts/export_openapi.py"))[
     "EXPORT_ENVIRONMENT"
@@ -118,6 +119,7 @@ async def test_batch_rejects_typesafe_api_key_before_building_jobs(
     for name, value in DATABASE_ENVIRONMENT.items():
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
+    monkeypatch.setenv("GOOGLE_API_KEY", "fake-google-api-key")
     if typesafe_api_key is not None:
         monkeypatch.setenv("TYPESAFE_API_KEY", typesafe_api_key)
     build_jobs = Mock()
@@ -126,6 +128,32 @@ async def test_batch_rejects_typesafe_api_key_before_building_jobs(
     monkeypatch.setattr("mosemo.platform.database.engine.get_engine", get_engine)
 
     with pytest.raises(ValidationError, match="TYPESAFE_API_KEY"):
+        await run(argparse.Namespace(command="serve"))
+
+    build_jobs.assert_not_called()
+    get_engine.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("google_api_key", [None, ""])
+async def test_batch_rejects_google_api_key_before_building_jobs(
+    monkeypatch: pytest.MonkeyPatch, google_api_key: str | None
+) -> None:
+    """AC-6."""
+    from mosemo.entrypoints.batch.__main__ import run
+
+    for name, value in DATABASE_ENVIRONMENT.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("TYPESAFE_API_KEY", "fake-typesafe-api-key")
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    if google_api_key is not None:
+        monkeypatch.setenv("GOOGLE_API_KEY", google_api_key)
+    build_jobs = Mock()
+    get_engine = Mock()
+    monkeypatch.setattr("mosemo.entrypoints.batch.registry.build_jobs", build_jobs)
+    monkeypatch.setattr("mosemo.platform.database.engine.get_engine", get_engine)
+
+    with pytest.raises(ValidationError, match="GOOGLE_API_KEY"):
         await run(argparse.Namespace(command="serve"))
 
     build_jobs.assert_not_called()
@@ -144,6 +172,7 @@ async def test_entrypoint_rejects_missing_db_variables_at_startup(
         if name.startswith("DB_"):
             monkeypatch.delenv(name)
     monkeypatch.setenv("TYPESAFE_API_KEY", "fake-typesafe-api-key")
+    monkeypatch.setenv("GOOGLE_API_KEY", "fake-google-api-key")
     get_engine = Mock()
     monkeypatch.setattr("mosemo.platform.database.engine.get_engine", get_engine)
 
