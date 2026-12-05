@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from mosemo.agent.application import questions
 from mosemo.agent.application.questions import (
     AnswerEnd,
     AnswerJob,
@@ -62,20 +63,21 @@ class StoppableMake(MakeAnswer):
 
 
 class ScriptedCheck(CheckStop):
-    """No stop for the first `misses` checks, then a stop, or `error`."""
+    """Answers each check from `script` (a result or an error to raise), then
+    a stop."""
 
-    def __init__(self, *, misses: int, error: Exception | None = None) -> None:
-        self.misses = misses
-        self.error = error
+    def __init__(self, *script: bool | Exception) -> None:
+        self.script = list(script)
         self.checks = 0
 
     async def execute(self, db_session: AsyncSession, pending: Question) -> bool:
         self.checks += 1
-        if self.checks <= self.misses:
-            return False
-        if self.error is not None:
-            raise self.error
-        return True
+        if not self.script:
+            return True
+        result = self.script.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
 
 
 class KeptFinish(FinishAnswer):
@@ -110,7 +112,7 @@ def job(make: MakeAnswer, check: CheckStop, finish: FinishAnswer) -> AnswerJob:
 
 async def test_a_stop_seen_by_the_check_stops_the_making_and_is_finished() -> None:
     finish = KeptFinish()
-    check = ScriptedCheck(misses=2)
+    check = ScriptedCheck(False, False)
 
     end = await job(StoppableMake(), check, finish).run(
         PENDING, started=0, listener=ignore_notes
@@ -120,14 +122,71 @@ async def test_a_stop_seen_by_the_check_stops_the_making_and_is_finished() -> No
     assert check.checks == 3
     [attempt] = finish.attempts
     assert attempt.result == fake_draft("멈춘 답변", stopped=True)
+    assert attempt.stop_seen
 
 
-async def test_a_failed_check_ends_the_job_without_an_outcome() -> None:
-    """The other exceptions' path: the making is cancelled, nothing is
-    finished, and the acceptance is left to expire."""
+async def test_a_failed_check_is_logged_by_type_and_read_again(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TC-19 case B: the making goes on and a later check sees the stop."""
+    make, finish = StoppableMake(), KeptFinish()
+    check = ScriptedCheck(OSError("비밀 질문"), False)
+    # The module's logger straight to caplog, whatever logging configuration
+    # an earlier test left.
+    monkeypatch.setattr(questions.logger, "disabled", False)
+    monkeypatch.setattr(questions.logger, "propagate", False)
+    questions.logger.addHandler(caplog.handler)
+    try:
+        end = await job(make, check, finish).run(
+            PENDING, started=0, listener=ignore_notes
+        )
+    finally:
+        questions.logger.removeHandler(caplog.handler)
+
+    assert end.outcome is AnswerOutcome.STOPPED
+    assert check.checks == 3
+    assert not make.cancelled
+    [attempt] = finish.attempts
+    assert attempt.stop_seen
+    [warning] = [entry for entry in caplog.records if entry.levelname == "WARNING"]
+    assert warning.__dict__["error_code"] == "OSError"
+    assert "비밀" not in f"{warning.getMessage()} {warning.__dict__}"
+
+
+class FinishedMake(MakeAnswer):
+    """Answers at once, before any stop."""
+
+    def __init__(self) -> None:
+        pass
+
+    async def execute(
+        self,
+        db_session: AsyncSession,
+        pending: Question,
+        *,
+        listener: AnswerListener,
+        stop: asyncio.Event,
+    ) -> AnswerAttempt:
+        return AnswerAttempt(result=fake_draft("답변"), evidence=(), query_count=0)
+
+
+async def test_a_making_that_ends_before_any_stop_has_not_seen_one() -> None:
+    finish = KeptFinish()
+
+    await job(FinishedMake(), ScriptedCheck(False), finish).run(
+        PENDING, started=0, listener=ignore_notes
+    )
+
+    [attempt] = finish.attempts
+    assert not attempt.stop_seen
+
+
+async def test_a_check_failing_otherwise_ends_the_job_without_an_outcome() -> None:
+    """An error not of the database or its connection is the other
+    exceptions' path: nothing is finished and the acceptance expires."""
     make, finish = StoppableMake(), KeptFinish()
 
-    end = await job(make, ScriptedCheck(misses=1, error=OSError()), finish).run(
+    end = await job(make, ScriptedCheck(RuntimeError()), finish).run(
         PENDING, started=0, listener=ignore_notes
     )
 
