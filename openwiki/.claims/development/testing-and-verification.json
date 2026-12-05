@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:86a38163658df16734b4eaf08b17162cd74e3474958d9a66e44c7a44e89b4144",
+  "pageVersion": "sha256:34d06670469beb9a1108e13584b3a02bdd79449f30ccd86d51b1af76164ae2fd",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
@@ -69,7 +69,7 @@
       "statement": "poe test와 poe coverage는 .env.example을 먼저 읽고 .env, .env.test를 선택적으로 덮어쓰며, 둘 다 -m \"not fault_injection and not e2e\"로 장애 주입·E2E 테스트를 뺀다.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L1016-L1025",
+          "resource": "repo://pyproject.toml#L1020-L1029",
           "version": "repo-lines-v1:sha256:320959c17db51e4c8cb7cd578eca2c2e0ff6f234d96a46dc5a829f11fdc6829b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMDAwMmVkYTM3NTRmYTg3NTZiZDdjNjJhNjhjMjc0OGQ0NDRjMmI1ODljNmY5NjkwODJlMTFhZGI5NTE5M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMDM2MjM2YjkzZDFjYTk4MTg0ZDc1NDU2ZmVjYTE5YzQ1ZTY5OTI0NWY3YzUyOTM0MDQ3M2E3NWYyMjMxNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYWVkZGJmOWY3MDQyMjNmNzUxOGZmY2U3YTBiMjhjNzZkMjk4MTdjZjM4OWY0MjdlYWY1ZTFjYmY1M2RmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkZTZkNDliMTlmM2RkZGY0NGZiOTRiZGMzNDU3ZDE5NTNkMDIzNGQzZmJjZTQyNzBhNmI3NjhkNzcwNzY2MWQifQ"
         }
       ]
@@ -313,7 +313,7 @@
       "statement": "agent_eval_run.py의 check 명령은 질문 세트와 판정 기준 TOML의 구성만 검사하며, 어긋나면 rejected 메시지와 종료 코드 2로 끝난다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_run.py#L1009-L1017",
+          "resource": "repo://scripts/agent_eval_run.py#L1006-L1014",
           "version": "repo-lines-v1:sha256:90c75c8291e264245ee4d57016e483ea6d988661da4fee59e2be043e46389450:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVhMzhlMjFlN2M0MmM4OTFmYjdiMmJiODRlNTI2ZTUzNjVjNTQwOWRjMGVmODJmZjFiODYzODVhN2UxOGFiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYyMzNiM2ZmZWEzMmEyM2RmNTMwNjUzNDM0OGYyZGVlNzc2YTVhNmY3NGZiNTMzMTc1ZGRjNTM5YThmZTQ2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU3MjJiOGM0ZjI4MzFhMDhhNmZmMTY4ZDE2NTExNGI2ZmRiYWNmOTg0MjE1MzY2Mjc3NjkzYmRjYjNiZDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         },
         {
@@ -327,15 +327,15 @@
       "statement": "agent_eval_run.py의 run 명령은 --confirm-host 불일치, git work tree 안의 --out, 남은 질문의 요청 수가 --max-requests 초과인 경우 모델 호출 전에 종료 코드 2로 거절하고, 실행 중 멈추면 종료 코드 1로 끝나며, 같은 인자로 재실행하면 완료된 질문을 건너뛰고 이어 한다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_run.py#L683-L713",
+          "resource": "repo://scripts/agent_eval_run.py#L682-L712",
           "version": "repo-lines-v1:sha256:0677eb24b750ffeb6d7ac619766a4ffeeffe60089a9d1247d2bdc8efc090e160:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlOGZkYjRjM2I1ZWNkMGQ2ZTk1M2RjM2RmYjI2N2ZjYzk5ODFiYTIzMjE5YTljYjI3YjIxMzEzOTViNjU4ZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3MjQzNDA1ZDVhNDQ5ODZlNjk1MWZiOGYwMTVjMGQwMGRkZjE2NzNmYTI3ODdhOGU2ODViY2NhOTliNWJjZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxYzAzZTdlNWIwOWQyMmIxYjI4MzMwMTMzNWI4Yzk5MGY5NmRmNjY3NmM2OTk4NWM4ZDZlYzBlZWQ1YzFlZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzNGU0YjM2ZjQ0MjJhMjhkYmM2YWUzMTU4ZGJiMzIwOWVlMjlmN2E5MzRkY2RlOWQ1ODQ5NmViZGVlMTdjMDMifQ"
         },
         {
-          "resource": "repo://scripts/agent_eval_run.py#L874-L904",
+          "resource": "repo://scripts/agent_eval_run.py#L871-L901",
           "version": "repo-lines-v1:sha256:e991ad8e3118c4d3a8676c87b1287788c34c189937029a8c513b345345b29092:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDg2NTY4MGY1NjhlNGU4MDUyOGE5NzkxZDQ5NDk5OTI4ZTlkMGZlY2I3ODI2ZDA3MWQwODBlMzMxOGNiOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2NGE5ZTk1ZTI0MmQ4MjMyZTcxZTRmMWMyODYwMzUzMDM5MWVkNjg1NTZhMDc5NDk3ZmJiNGU1MGE0ZDJlNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMWNiZTY5MTJjYWIzMDc2ODkzMTA3ZjU2ZmRjMjVkNzMyMGQzM2QwYjYwYTM0OTQ0ZmQyZTg4ODkwZmNlYWYifQ"
         },
         {
-          "resource": "repo://scripts/agent_eval_run.py#L974-L1006",
+          "resource": "repo://scripts/agent_eval_run.py#L971-L1003",
           "version": "repo-lines-v1:sha256:46ff8f987b33ee02c5c5a0f1ca64e6c18d60c318c90b823cf1dfc73e4a55688f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2MzUxNGNmNzY1YmRlMmU5NzZkZjFlMzEzYjAzMDQwYzg3MWEyYTBhNWY5NmMwNzY1NjI4M2ZkNWU5YTg0ZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MjMzYjNmZmVhMzJhMjNkZjUzMDY1MzQzNDhmMmRlZTc3NmE1YTZmNzRmYjUzMzE3NWRkYzUzOWE4ZmU0NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkZGM4OTM3NTAxN2YxODU1OWFmNDA4Njc2MzUyZDYyYWI0MDY1ODQxM2JhMTAyZWM1MmNmYTlkNjVkMWJjOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkYzBmNWJlMGI1YTQxNDJjOWNjZmQzZGRmYmFkMzkwMjgzZmJjMDNlYTg3OGJlMjg0ZThkMGYyNTk4ODhhNjAifQ"
         }
       ]
@@ -345,11 +345,11 @@
       "statement": "agent_eval_score.py의 judge는 답한 답변마다 판정 모델에 항목별 yes/no와 이유를 묻고, 이미 judge 행이 있는 답변은 다시 묻지 않으며, 형식이 깨진 출력은 최대 3번 시도한 뒤 judge_failed 행을 남긴다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_score.py#L389-L409",
+          "resource": "repo://scripts/agent_eval_score.py#L396-L416",
           "version": "repo-lines-v1:sha256:519c07f8bbdf169de6dc46ebc476d08867c4a8b0e3e0bc9355d1633d2d5b5a4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZmNhZTlmMDU0NjkzMWI3YzMwYWNkODMwMTJhYzA1Njg1NmM2MGM4ZWEwYTZhZjcyNGNkZmFkM2QzMmUzN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYmQwMDkzMTRiYzI3MDg0MTY3MzRhMDJhZTVmZjM5YTFlNDhhMDUwYmU5MWY0M2IyZmFhOTIwMDJjNjJiZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmYjQ1ZjU3NzdkMDIyNjI1ZDY3OWVhYjIzMGQ3YjFlYjY3ZTljOThlMzZkYzg5YjE0ZThkNzQzYWEyM2E1MWQifQ"
         },
         {
-          "resource": "repo://scripts/agent_eval_score.py#L470-L497",
+          "resource": "repo://scripts/agent_eval_score.py#L477-L504",
           "version": "repo-lines-v1:sha256:fc4643f0882c944e270bbdb53f064dc645424088f53c2db879e77d4c367bcfb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZjY3OWJiNWFkMDllNTJjNDkxNmFkNTMwMTAwMDNjZTBiZTI0NDQ1ZTI0OTdlYzZlN2NiOGRkNzM0YmJjYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZWZjZGVjYmNmNjE1OTUyMDQ0YzQwN2JiN2E3Y2NjNzhiYjAzNGYwODcxNmVhNTI1MTNjYWY1NzViNmMwYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxNTU3YTc0ZTlkZmJhN2MwMDhkMDZmNmMxZTNiMjM5OGExNWVkMDQ2MzMxMzBlNDdkYjljZGIwZTA3YjU4MDQifQ"
         }
       ]
@@ -359,7 +359,7 @@
       "statement": "judge는 모델 호출마다 --max-requests를 1 쓰고 예산 소진이나 모델 HTTP 오류는 종료 코드 1로 멈춘다. 오류 메시지에는 예외 형식과 상태 코드만 낸다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_score.py#L470-L497",
+          "resource": "repo://scripts/agent_eval_score.py#L477-L504",
           "version": "repo-lines-v1:sha256:fc4643f0882c944e270bbdb53f064dc645424088f53c2db879e77d4c367bcfb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZjY3OWJiNWFkMDllNTJjNDkxNmFkNTMwMTAwMDNjZTBiZTI0NDQ1ZTI0OTdlYzZlN2NiOGRkNzM0YmJjYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZWZjZGVjYmNmNjE1OTUyMDQ0YzQwN2JiN2E3Y2NjNzhiYjAzNGYwODcxNmVhNTI1MTNjYWY1NzViNmMwYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxNTU3YTc0ZTlkZmJhN2MwMDhkMDZmNmMxZTNiMjM5OGExNWVkMDQ2MzMxMzBlNDdkYjljZGIwZTA3YjU4MDQifQ"
         }
       ]
@@ -369,7 +369,7 @@
       "statement": "import는 독립 세션의 판정 파일이 형식·항목·중복 검사를 어기면 InputError로 거절하고 아무 행도 덧붙이지 않는다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_score.py#L589-L642",
+          "resource": "repo://scripts/agent_eval_score.py#L596-L649",
           "version": "repo-lines-v1:sha256:eca5206cf8b6c2f5096de0f14a83f261e84df00cd0f6795872fc47ce6c565d9e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhODc0Y2I5NDlmMGU4YzAzYjdjNDk4NDY0NjlkMGYxMjZkN2NhNmRjZWU2ZDMxYjZkMGE5N2Q2ODBiZDFlMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMjZmOTg0Yjk5NGU4ZDJjY2NmMDYyNjI2ZmVkZGQ2YzIyNDE2ODA3MGFkMThiNjQ0ZTU1MGFlZWU5YjU4ZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5YTU2Y2Q5MDY5NTMwNzQ4ZThjY2Q1N2E1MGUxNGJhMDcwNGQxYzYwZDUzZWI3YjY4ZWQ3ZWQ4YjIwZTVkODgifQ"
         }
       ]
@@ -405,6 +405,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T00:26:27.347Z"
+    "at": "2026-12-05T10:53:03.631Z"
   }
 }
