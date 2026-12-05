@@ -246,6 +246,48 @@ async def test_jev_sends_the_unseen_app_or_site_body() -> None:
 
 
 @pytest.mark.asyncio
+async def test_jev_sends_similar_examples_before_recent_ones_for_an_unseen_app_or_site() -> (
+    None
+):
+    recorder = Recorder(httpx2.Response(200, json=answer(choice("업무"))))
+    unseen = SuggestionInput(
+        activity=ACTIVITY,
+        labels=(LabelCandidate(STUDY, "공부"), LabelCandidate(WORK, "업무")),
+        similar_examples=(
+            ConfirmedExample(
+                uuid4(), "app_name: Docs", STUDY, (PrecedingActivity("Mail", None),)
+            ),
+            ConfirmedExample(uuid4(), "app_name: Wiki", None),
+        ),
+        recent_examples=(ConfirmedExample(uuid4(), "app_name: Mail", WORK),),
+        preceding_activities=(PrecedingActivity("Browser", "Docs"),),
+    )
+
+    await recorder.suggester().suggest(unseen)
+
+    body = sent_body(recorder)
+    assert list(body["state"]) == [
+        "labels",
+        "similar_confirmed_examples",
+        "recent_confirmed_examples",
+        "preceding_activities",
+        "activity",
+    ]
+    assert body["state"]["similar_confirmed_examples"] == [
+        {
+            "preceding_activities": [{"app": "Mail", "title": None}],
+            "activity": "app_name: Docs",
+            "label": "공부",
+        },
+        {"activity": "app_name: Wiki", "label": "미분류"},
+    ]
+    assert body["state"]["recent_confirmed_examples"] == [
+        {"activity": "app_name: Mail", "label": "업무"}
+    ]
+    assert body["questions"]["label"]["instructions"] == UNSEEN_INSTRUCTIONS
+
+
+@pytest.mark.asyncio
 async def test_jev_sends_an_empty_example_list_without_confirmations() -> None:
     recorder = Recorder(httpx2.Response(200, json=answer(choice("미분류"))))
 

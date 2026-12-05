@@ -6,11 +6,13 @@ from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from pydantic import TypeAdapter
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.identity.public import AccountDirectory, AccountNotFoundError
-from mosemo.labeling.application.ports import LabelSuggester
+from mosemo.labeling.application.ports import ActivityEmbedder, LabelSuggester
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
+from mosemo.labeling.domain.embeddings import ActivityEmbeddingError
 from mosemo.labeling.domain.proposals import (
     ActivityLabelProposal,
     ActivityLabelProposalStatus,
@@ -23,6 +25,7 @@ from mosemo.labeling.domain.suggestions import (
     LabelCandidate,
     PrecedingActivity,
     RepeatedSelection,
+    SimilarSearch,
     SuggestionInput,
     SuggestionResult,
     choose_examples,
@@ -33,6 +36,12 @@ from mosemo.labeling.domain.thresholds import (
     SuggestionThreshold,
 )
 from mosemo.labeling.infrastructure.confirmations import ConfirmationRepository
+from mosemo.labeling.infrastructure.embeddings import (
+    GEMINI_EMBEDDING_MODEL,
+    ActivityEmbedding,
+    ActivityEmbeddingStore,
+    SimilarConfirmationQuery,
+)
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
 from mosemo.labeling.infrastructure.thresholds import (
     ReviewedSuggestionQuery,
@@ -223,6 +232,7 @@ class ConfirmedExampleSelector:
     ) -> None:
         self._confirmations = confirmations
         self._timeline = timeline
+        self._similar = SimilarConfirmationQuery()
 
     async def select(
         self,
@@ -230,11 +240,16 @@ class ConfirmedExampleSelector:
         *,
         claim: ProposalClaim,
         labels: tuple[LabelCandidate, ...],
+        search: SimilarSearch | None,
         now: datetime,
     ) -> SuggestionInput | RepeatedSelection:
         """The repeated selection to copy (R6), else the `v3` input for the
-        claimed segment from the R4 ranges."""
+        claimed segment from the R4 ranges, with similar examples (R8) for an
+        unseen app or site when `search` is given."""
         ranges = await self._read_ranges(db_session, claim=claim)
+        has_similar_candidates = any(
+            confirmation.activity is not None for confirmation in ranges[2]
+        )
         segments = await self._timeline.find_by_first_events(
             db_session,
             account_id=claim.account_id,
@@ -261,11 +276,27 @@ class ConfirmedExampleSelector:
         copied = repeated_selection(same_activity)
         if copied is not None:
             return copied
+        similar: list[ActivityLabelConfirmation] = []
+        if search is not None and has_similar_candidates and not same_app_or_site:
+            candidates, candidate_segments = await self._read_similar(
+                db_session, claim=claim, search=search, now=now
+            )
+            segments |= candidate_segments
+            similar = [
+                confirmation
+                for confirmation in candidates
+                if _is_valid_example(
+                    confirmation,
+                    segments.get(confirmation.first_event_id),
+                    active_label_ids=active_label_ids,
+                )
+            ]
         choice = choose_examples(
             activity=claim.activity,
             same_activity=same_activity,
             same_app_or_site=same_app_or_site,
             recent=recent,
+            similar=similar,
         )
         return SuggestionInput(
             activity=claim.activity,
@@ -274,6 +305,9 @@ class ConfirmedExampleSelector:
             same_app_or_site_label_counts=choice.same_app_or_site_label_counts,
             related_examples=await self._examples(
                 db_session, choice.related, segments=segments, now=now
+            ),
+            similar_examples=await self._examples(
+                db_session, choice.similar, segments=segments, now=now
             ),
             recent_examples=await self._examples(
                 db_session, choice.recent, segments=segments, now=now
@@ -284,7 +318,45 @@ class ConfirmedExampleSelector:
                 started_at=claim.started_at,
                 now=now,
             ),
+            has_similar_candidates=has_similar_candidates,
         )
+
+    async def _read_similar(
+        self,
+        db_session: AsyncSession,
+        *,
+        claim: ProposalClaim,
+        search: SimilarSearch,
+        now: datetime,
+    ) -> tuple[list[ActivityLabelConfirmation], dict[UUID, ObservedSegment]]:
+        """The most similar confirmations (R8), most similar first, and their
+        segments."""
+        first_event_ids = await self._similar.list_first_event_ids(
+            db_session,
+            claim.account_id,
+            exclude_first_event_id=claim.first_event_id,
+            activity=claim.activity,
+            embedding=search.embedding,
+        )
+        confirmations = {
+            confirmation.first_event_id: confirmation
+            for confirmation in await self._confirmations.list_by_first_events(
+                db_session,
+                account_id=claim.account_id,
+                first_event_ids=first_event_ids,
+            )
+        }
+        segments = await self._timeline.find_by_first_events(
+            db_session,
+            account_id=claim.account_id,
+            first_event_ids=set(first_event_ids),
+            now=now,
+        )
+        return [
+            confirmations[first_event_id]
+            for first_event_id in first_event_ids
+            if first_event_id in confirmations
+        ], segments
 
     async def _read_ranges(
         self, db_session: AsyncSession, *, claim: ProposalClaim
@@ -362,17 +434,34 @@ class ConfirmedExampleSelector:
 
 
 class SuggestionInputs:
-    """Builds the suggester input from the account's active labels and examples."""
+    """Builds the suggester input from the account's active labels and examples,
+    and prepares the claimed activity context's embedding for similar examples.
+
+    Never opens a transaction; the caller decides when each method runs.
+    """
 
     def __init__(
-        self, *, labels: LabelCatalog, examples: ConfirmedExampleSelector
+        self,
+        *,
+        labels: LabelCatalog,
+        examples: ConfirmedExampleSelector,
+        embeddings: ActivityEmbeddingStore,
+        embedder: ActivityEmbedder,
     ) -> None:
         self._labels = labels
         self._examples = examples
+        self._embeddings = embeddings
+        self._embedder = embedder
 
     async def build(
-        self, db_session: AsyncSession, *, claim: ProposalClaim, now: datetime
+        self,
+        db_session: AsyncSession,
+        *,
+        claim: ProposalClaim,
+        search: SimilarSearch | None,
+        now: datetime,
     ) -> SuggestionInput | RepeatedSelection:
+        """The input; similar examples are searched only with a `search`."""
         labels = await self._labels.list_active(db_session, claim.account_id)
         return await self._examples.select(
             db_session,
@@ -380,7 +469,44 @@ class SuggestionInputs:
             labels=tuple(
                 LabelCandidate(label.id, label.display_name) for label in labels
             ),
+            search=search,
             now=now,
+        )
+
+    async def find_embedding(
+        self, db_session: AsyncSession, *, claim: ProposalClaim
+    ) -> list[float] | None:
+        """The stored embedding of the claimed activity context, in the
+        caller's snapshot."""
+        return await self._embeddings.find(
+            db_session, claim.account_id, activity=claim.activity
+        )
+
+    async def embed(self, claim: ProposalClaim) -> list[float]:
+        """Ask the embedder for the claimed activity context's embedding,
+        outside any transaction. Raises `ActivityEmbeddingError`."""
+        (vector,) = await self._embedder.embed([claim.activity])
+        return vector
+
+    async def save_embedding(
+        self,
+        db_session: AsyncSession,
+        *,
+        claim: ProposalClaim,
+        embedding: list[float],
+    ) -> None:
+        """Store the claimed activity context's embedding in the caller's
+        transaction; a stored one is kept."""
+        await self._embeddings.add_all(
+            db_session,
+            [
+                ActivityEmbedding(
+                    account_id=claim.account_id,
+                    activity=claim.activity,
+                    embedding=embedding,
+                    model=GEMINI_EMBEDDING_MODEL,
+                )
+            ],
         )
 
 
@@ -565,6 +691,14 @@ class ProposalAttempts:
         )
 
 
+def _warn_embedding(reason: str) -> None:
+    logger.warning(
+        "target activity embedding failed: %s",
+        reason,
+        extra={"operation": "label_proposal_embedding"},
+    )
+
+
 def _completion(
     outcome: SuggesterAnswer | RepeatedSelection, *, threshold: SuggestionThreshold
 ) -> ProposalCompletion:
@@ -656,10 +790,40 @@ class ProposeLabel(UseCase):
     async def _outcome(
         self, db_session: AsyncSession, *, claim: ProposalClaim
     ) -> SuggesterAnswer | RepeatedSelection:
-        """The copied selection or the suggester's answer."""
+        """The copied selection or the suggester's answer.
+
+        For an unseen app or site with candidates, the input is built again
+        with similar examples (R8) after the target embedding is ready.
+        """
         reset_session(db_session)
         async with read_snapshot(db_session):
-            built = await self._inputs.build(db_session, claim=claim, now=self._clock())
+            built = await self._inputs.build(
+                db_session, claim=claim, search=None, now=self._clock()
+            )
+            searches = (
+                isinstance(built, SuggestionInput)
+                and not built.seen_app_or_site
+                and built.has_similar_candidates
+            )
+            stored = (
+                await self._inputs.find_embedding(db_session, claim=claim)
+                if searches
+                else None
+            )
+        if searches:
+            embedding = (
+                stored
+                if stored is not None
+                else await self._new_embedding(db_session, claim=claim)
+            )
+            reset_session(db_session)
+            async with read_snapshot(db_session):
+                built = await self._inputs.build(
+                    db_session,
+                    claim=claim,
+                    search=SimilarSearch(embedding),
+                    now=self._clock(),
+                )
         if isinstance(built, RepeatedSelection):
             return built
         model_started = perf_counter()
@@ -669,6 +833,28 @@ class ProposeLabel(UseCase):
             result=result,
             latency_ms=round((perf_counter() - model_started) * 1000),
         )
+
+    async def _new_embedding(
+        self, db_session: AsyncSession, *, claim: ProposalClaim
+    ) -> list[float] | None:
+        """Embed the claimed activity context outside any transaction and store
+        it; `None` when the embedder fails. A failed store keeps the vector."""
+        try:
+            embedding = await self._inputs.embed(claim)
+        except ActivityEmbeddingError as error:
+            # The message is fixed and holds at most a status code.
+            _warn_embedding(str(error))
+            return None
+        try:
+            reset_session(db_session)
+            async with unit_of_work(db_session, self._dispatcher):
+                await self._inputs.save_embedding(
+                    db_session, claim=claim, embedding=embedding
+                )
+        except SQLAlchemyError as error:
+            # Only the type: the message can hold SQL parameters.
+            _warn_embedding(type(error).__name__)
+        return embedding
 
     async def _claim(
         self, db_session: AsyncSession, *, account_id: UUID, first_event_id: UUID

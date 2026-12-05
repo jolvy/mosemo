@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from mosemo.identity.bootstrap import create_account_directory, create_device_directory
@@ -627,39 +627,65 @@ async def test_a_seen_app_or_site_gets_related_examples_counts_and_preceding(
 async def test_an_unseen_app_or_site_gets_recent_examples_and_preceding_only(
     account: PersonalAccount,
 ) -> None:
-    """AC-2020: no similar examples before T7, and the proposal is ready."""
-    first, second, third, target, _ = await account.record(
-        (0, NOTES), (10, MAIL), (20, TODO), (30, NEWS), (40, OPAQUE)
+    """AC-2020: similar examples by character overlap when the embedder fails,
+    recent ones without them, and the proposal is ready."""
+    old_todo, notes, mail, todo, target, _ = await account.record(
+        (0, TODO), (10, NOTES), (20, MAIL), (30, TODO), (40, NEWS), (50, OPAQUE)
     )
-    for first_event_id in (first, second, third):
+    for first_event_id in (old_todo, notes, mail, todo):
         await account.confirm(first_event_id, account.labels[1].id)
-    await account.order_updates([first, second, third])
+    await account.order_updates([old_todo, notes, mail, todo])
     rows = await account.confirmations()
+    # The older TODO is not a candidate: only the latest of an activity is.
+    candidates = [todo, mail, notes]
+    async with account.session_factory() as session:
+        similarity: dict[UUID, float] = {
+            first_event_id: (
+                await session.execute(
+                    select(
+                        func.similarity(
+                            rows[first_event_id].activity, summarize_context(NEWS)
+                        )
+                    )
+                )
+            ).scalar_one()
+            for first_event_id in candidates
+        }
+    expected = sorted(
+        candidates,
+        key=lambda key: (-similarity[key], -rows[key].updated_at.timestamp()),
+    )
 
     request = await account.propose(target)
 
     assert not request.seen_app_or_site
     assert request.related_examples == ()
+    assert [example.confirmation_id for example in request.similar_examples] == [
+        rows[key].id for key in expected
+    ]
     assert [example.confirmation_id for example in request.recent_examples] == [
-        rows[third].id,
-        rows[second].id,
+        rows[old_todo].id
     ]
     state = state_of(request)
     assert list(state) == [
         "labels",
+        "similar_confirmed_examples",
         "recent_confirmed_examples",
         "preceding_activities",
         "activity",
     ]
-    assert "similar_confirmed_examples" not in state
     assert state["preceding_activities"] == [
+        {"app": "Editor", "title": "todo"},
         {"app": "Editor", "title": "notes"},
         {"app": "Mail", "title": None},
         {"app": "Editor", "title": "todo"},
     ]
     proposal = await account.proposal()
     assert proposal.status == "ready"
-    assert proposal.retrieved_example_ids == [str(rows[third].id), str(rows[second].id)]
+    assert proposal.retrieved_example_ids == [
+        *(str(rows[key].id) for key in expected),
+        str(rows[old_todo].id),
+    ]
 
 
 def app(index: int) -> dict[str, object]:

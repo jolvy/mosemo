@@ -10,6 +10,7 @@ from mosemo.labeling.domain.proposals import SuggestionBasis
 
 PROMPT_VERSION = "v3"
 MAX_RELATED_EXAMPLES = 6
+MAX_SIMILAR_EXAMPLES = 6
 MAX_RECENT_EXAMPLES = 2
 # Valid same-activity confirmations, all with one choice, that make a copy (R6).
 MIN_REPEATED_SELECTIONS = 3
@@ -46,11 +47,23 @@ class LabelCount:
 
 
 @dataclass(frozen=True)
+class SimilarSearch:
+    """A search for similar examples (R8) with the target activity context's
+    embedding; without one the search ranks by character overlap only."""
+
+    embedding: Sequence[float] | None
+
+
+@dataclass(frozen=True)
 class SuggestionInput:
     """The `v3` input.
 
     The app or site was seen before when `same_app_or_site_label_counts` is
     not empty (R5); only then are the counts and related examples used.
+    Similar examples (R8) are used only for an unseen app or site.
+    `has_similar_candidates` is whether the latest confirmations, before the
+    validity check, hold one recorded with its activity context; without one
+    there is nothing to search for similar examples.
     """
 
     activity: str
@@ -58,8 +71,10 @@ class SuggestionInput:
     same_activity_label_counts: tuple[LabelCount, ...] = ()
     same_app_or_site_label_counts: tuple[LabelCount, ...] = ()
     related_examples: tuple[ConfirmedExample, ...] = ()
+    similar_examples: tuple[ConfirmedExample, ...] = ()
     recent_examples: tuple[ConfirmedExample, ...] = ()
     preceding_activities: tuple[PrecedingActivity, ...] = ()
+    has_similar_candidates: bool = False
 
     @property
     def seen_app_or_site(self) -> bool:
@@ -67,8 +82,8 @@ class SuggestionInput:
 
     @property
     def examples(self) -> tuple[ConfirmedExample, ...]:
-        """Every example in the input, related ones first."""
-        return self.related_examples + self.recent_examples
+        """Every example in the input, related or similar ones first."""
+        return self.related_examples + self.similar_examples + self.recent_examples
 
     @property
     def basis(self) -> SuggestionBasis:
@@ -105,6 +120,7 @@ class ExampleChoice:
     same_activity_label_counts: tuple[LabelCount, ...]
     same_app_or_site_label_counts: tuple[LabelCount, ...]
     related: tuple[ActivityLabelConfirmation, ...]
+    similar: tuple[ActivityLabelConfirmation, ...]
     recent: tuple[ActivityLabelConfirmation, ...]
 
 
@@ -126,14 +142,18 @@ def choose_examples(
     same_activity: Sequence[ActivityLabelConfirmation],
     same_app_or_site: Sequence[ActivityLabelConfirmation],
     recent: Sequence[ActivityLabelConfirmation],
+    similar: Sequence[ActivityLabelConfirmation] = (),
 ) -> ExampleChoice:
-    """Related (R7) and recent (R9) examples from valid confirmations.
+    """Related (R7), similar (R8) and recent (R9) examples from valid
+    confirmations.
 
-    Each sequence holds the valid confirmations of one range, most recent
-    first. Related examples and counts are chosen only when the app or site
-    was seen before (R5).
+    Each range sequence holds the valid confirmations of one range, most
+    recent first; `similar` holds the valid similar confirmations, most
+    similar first. Related examples and counts are chosen only when the app or
+    site was seen before (R5), similar ones only when it was not.
     """
     related: list[ActivityLabelConfirmation] = []
+    chosen_similar = () if same_app_or_site else tuple(similar[:MAX_SIMILAR_EXAMPLES])
     if same_app_or_site:
         choices: set[UUID | None] = set()
         for confirmation in same_activity:
@@ -146,17 +166,16 @@ def choose_examples(
                 activities.add(confirmation.activity)
                 related.append(confirmation)
         related = related[:MAX_RELATED_EXAMPLES]
-    related_ids = {confirmation.id for confirmation in related}
+    chosen_ids = {confirmation.id for confirmation in (*related, *chosen_similar)}
     return ExampleChoice(
         same_activity_label_counts=(
             label_counts(same_activity) if same_app_or_site else ()
         ),
         same_app_or_site_label_counts=label_counts(same_app_or_site),
         related=tuple(related),
+        similar=chosen_similar,
         recent=tuple(
-            confirmation
-            for confirmation in recent
-            if confirmation.id not in related_ids
+            confirmation for confirmation in recent if confirmation.id not in chosen_ids
         )[:MAX_RECENT_EXAMPLES],
     )
 
