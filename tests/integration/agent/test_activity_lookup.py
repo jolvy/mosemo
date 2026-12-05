@@ -60,13 +60,12 @@ WEEK = PeriodArgument(
 )
 
 
-def lookups(world: BatchWorld, *, query_limit: int = 12) -> ActivityLookups:
+def lookups(world: BatchWorld) -> ActivityLookups:
     return ActivityLookups(
         accounts=create_account_directory(),
         lapses=world.analytics.period_lapses,
         stats=world.analytics.period_stats,
         clock=world.clock,
-        query_limit=query_limit,
     )
 
 
@@ -76,7 +75,7 @@ async def lookup_for(
 ) -> AsyncIterator[tuple[ActivityLookup, AsyncSession]]:
     async with world.factory() as session:
         yield (
-            lookups(world, query_limit=query_limit).start(session, seed.account_id),
+            lookups(world).start(session, seed.account_id, query_limit=query_limit),
             session,
         )
 

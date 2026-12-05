@@ -59,6 +59,7 @@ __all__ = [
     "ModelEffort",
     "PydanticAIAnswerModel",
     "QuestionSettings",
+    "create_activity_lookups",
     "create_agent_purger",
     "map_tables",
 ]
@@ -66,6 +67,18 @@ __all__ = [
 
 def create_agent_purger() -> AgentPurger:
     return AgentPurger(rows=AgentRowDeleter())
+
+
+def create_activity_lookups(
+    *,
+    accounts: AccountDirectory,
+    lapses: PeriodLapseReader,
+    stats: PeriodStatsReader,
+    clock: Clock,
+) -> ActivityLookups:
+    """The activity queries the answer model calls, over analytics' period
+    aggregates."""
+    return ActivityLookups(accounts=accounts, lapses=lapses, stats=stats, clock=clock)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -104,10 +117,9 @@ class AgentQuestions:
     """The question collaborators built once when an assembly root starts.
 
     The answer model and the usage policy are arguments of `ask_question` and
-    `router` so that the assembly root, or a test, picks them; so is
-    `sessions`, which opens the answer jobs' own sessions. The answer jobs
-    the question use cases built here start are kept to be waited for or
-    cancelled.
+    `router` so that the assembly root, or a test, picks them. `sessions`
+    opens the answer jobs' own sessions; the answer jobs the question use
+    cases built here start are kept to be waited for or cancelled.
     """
 
     def __init__(
@@ -115,14 +127,14 @@ class AgentQuestions:
         *,
         accounts: AccountDirectory,
         labels: LabelCatalog,
-        lapses: PeriodLapseReader,
-        stats: PeriodStatsReader,
+        lookups: ActivityLookups,
+        sessions: async_sessionmaker[AsyncSession],
         clock: Clock,
     ) -> None:
         self._accounts = accounts
         self._labels = labels
-        self._lapses = lapses
-        self._stats = stats
+        self._lookups = lookups
+        self._sessions = sessions
         self._clock = clock
         self._tasks = AnswerTasks()
 
@@ -142,7 +154,6 @@ class AgentQuestions:
         usage: UsagePolicy,
         settings: QuestionSettings,
         dispatcher: EventDispatcher,
-        sessions: async_sessionmaker[AsyncSession],
     ) -> AskQuestion:
         conversations = ConversationRepository()
         attempts = QuestionAttempts(
@@ -160,13 +171,7 @@ class AgentQuestions:
                 clock=self._clock,
             ),
             writer=AnswerWriter(
-                lookups=ActivityLookups(
-                    accounts=self._accounts,
-                    lapses=self._lapses,
-                    stats=self._stats,
-                    clock=self._clock,
-                    query_limit=settings.query_limit,
-                ),
+                lookups=self._lookups,
                 model=model,
                 settings=settings,
             ),
@@ -174,7 +179,7 @@ class AgentQuestions:
         return AskQuestion(
             attempts=attempts,
             job=AnswerJob(
-                sessions=sessions,
+                sessions=self._sessions,
                 make=make,
                 finish=FinishAnswer(
                     attempts=attempts, dispatcher=dispatcher, clock=self._clock
@@ -192,7 +197,6 @@ class AgentQuestions:
         usage: UsagePolicy,
         settings: QuestionSettings,
         dispatcher: EventDispatcher,
-        sessions: async_sessionmaker[AsyncSession],
     ) -> APIRouter:
         """The question and conversation routes."""
         conversations = ConversationRepository()
@@ -202,7 +206,6 @@ class AgentQuestions:
                 usage=usage,
                 settings=settings,
                 dispatcher=dispatcher,
-                sessions=sessions,
             ),
             list_conversations=ListConversations(
                 accounts=self._accounts, conversations=ConversationListQuery()
