@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:08:25.744Z
+    at: 2026-12-06T04:32:41.591Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -35,13 +35,15 @@ sources:
     resource: repo://src/mosemo/agent/domain/answers.py
   - id: openwiki-source-c37ee0a984c2251d26c3244b
     resource: repo://src/mosemo/agent/infrastructure/answer_model.py
+  - id: openwiki-source-c35dbf853b0f684fe51b8b28
+    resource: repo://src/mosemo/agent/infrastructure/tables.py
   - id: openwiki-source-9fe6ddb6350145ed4bb87635
     resource: repo://src/mosemo/agent/presentation/router.py
   - id: openwiki-source-dc474aa9e915a73b11ead181
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-05T12:08:25.744Z" }
+generated: { by: "claude-code", at: "2026-12-06T04:32:41.591Z" }
 ---
 
 # 활동 에이전트
@@ -56,11 +58,16 @@ generated: { by: "claude-code", at: "2026-12-05T12:08:25.744Z" }
 
 ## 질문 하나의 처리: 세 구간
 
-`AskQuestion.execute`([questions.py](../../src/mosemo/agent/application/questions.py))는 요청의 DB 세션 하나로 세 구간을 차례로 실행한다.
+질문은 [questions.py](../../src/mosemo/agent/application/questions.py)에서 세 구간으로 처리된다([ADR 0019](../../docs/adr/0019-make-answers-in-a-detached-task-and-stop-them-by-a-stored-mark.md)가 ADR 0018의 구조를 부분 대체했다). 요청(`AskQuestion`·`StreamQuestion`)은 접수만 요청의 DB 세션으로 하고, 답변 만들기와 마무리는 요청과 분리된 답변 작업(`AnswerJob`)이 자기 세션으로 한다. 요청은 작업의 끝을 기다릴 뿐이고 연결이 끊겨도 작업은 끝까지 간다. 작업은 `AnswerTasks`가 쥐며 API 종료 때 취소하고, 접수는 만료로 풀린다.
 
 1. **접수**: 쓰기 트랜잭션 하나에서 `QuestionAttempts.accept`가 계정 활성 여부, 질문 받기 설정, 사용량 정책을 확인하고 질문을 `pending`으로 저장해 커밋한다. 같은 질문 `id`의 재전송이면 저장된 답변을 그대로 돌려주고 모델을 부르지 않는다.
-2. **답변 만들기**: 트랜잭션 없이 `AnswerWriter`가 답변 모델을 부른다. 먼저 읽기 스냅샷에서 앞 대화·계정 시간대·활성 라벨로 `AnswerRequest`를 만든다. 모델은 답변 시간 제한(기본 45초) 안에서 조회 도구를 부르고, 조회는 부를 때마다 자기 읽기 트랜잭션을 연다.
-3. **마무리**: 쓰기 트랜잭션 하나에서 대화에 답변을 붙이거나 접수를 지우고, 답변 기록을 남기고, 성공했을 때만 사용량을 기록한다. 답변을 만들지 못했으면 `AnswerUnavailableError`로 응답하고 질문은 저장되지 않는다.
+2. **답변 만들기**: 트랜잭션 없이 `MakeAnswer`·`AnswerWriter`가 답변 모델을 부른다. 먼저 읽기 스냅샷에서 앞 대화·계정 시간대·활성 라벨로 `AnswerRequest`를 만든다. 모델은 답변 시간 제한(기본 45초) 안에서 조회 도구를 부르고, 조회는 부를 때마다 자기 읽기 트랜잭션을 연다. 모델이 문장을 내는 대로(`TextPiece`), 조회 전 문장의 되돌림(`TextRollback`), 조회가 끝나 붙은 근거(`EvidenceFound`)가 listener로 전해져 스트리밍 질문이 이를 SSE 이벤트로 흘린다.
+3. **마무리**: `FinishAnswer`가 쓰기 트랜잭션 하나에서 대화에 답변을 붙이거나 접수를 지우고, 답변 기록을 남기고, 답변을 만들었을 때 사용량을 기록한다. 답변을 만들지 못했으면 `AnswerUnavailableError`로 응답하고 질문은 저장되지 않는다.
+
+## 스트리밍 질문과 답변 중단
+
+- 스트리밍 질문은 SSE(`text/event-stream`)이며 접수는 스트림을 열기 전에 끝나 접수에서 정해지는 거절은 일반 HTTP 오류다. 이벤트(`accepted`·`evidence`·`text`·`textRollback`·`done` 등)는 저장하지 않고 접수한 프로세스의 메모리로 그 응답에만 전해지므로 끊긴 스트림을 이어 받을 수 없고, 저장된 답변은 같은 질문 `id`의 재전송으로 받는다.
+- 답변 중단(`StopAnswer`)은 대화 행을 잠그고 만드는 중인 질문에 중단 표시(`stop_requested_at`)를 저장할 뿐이다. 답변 작업은 `CheckStop`으로 자기 세션에서 `stop_check_interval`(0.5초)마다 표시를 읽고, 보이면 모델 실행을 멈춰 그때까지의 문장으로 마무리한다. 문장이 있으면 `stopped`가 true인 답변으로 저장하고 없으면 질문을 저장하지 않는다. 중단 요청은 작업이 끝날 때까지 `stop_poll_interval`마다 읽다가 `stop_wait`(5초) 안에 끝나지 않으면 접수를 지운다(`drop_unfinished_stop`). 표시를 읽는 값들은 조립 루트 설정이 아니라 `QuestionSettings` 기본값이다.
 
 답변 근거(evidence)는 모델이 부른 조회의 결과를 실행 순서대로 서버가 붙인 것이다. 모델이 쓴 글에서 뽑지 않는다. 한 질문에서 조회 횟수에는 상한(`AGENT_QUERY_LIMIT`, 기본 12)이 있고 넘으면 `tool_limit`으로 끝난다.
 
@@ -73,7 +80,7 @@ generated: { by: "claude-code", at: "2026-12-05T12:08:25.744Z" }
 
 ## 답변 모델: PydanticAI
 
-- 포트는 [ports.py](../../src/mosemo/agent/application/ports.py)의 `AnswerModel`이고 구현은 `PydanticAIAnswerModel`([answer_model.py](../../src/mosemo/agent/infrastructure/answer_model.py)) 하나다. 모델은 `provider:model` 문자열로 고르며 bedrock·OpenAI 호환·Anthropic 제공자의 SDK 재시도를 끄고 실패는 질문의 실패로 다룬다. 테스트 모델 `test`는 운영(`MOSEMO_ENV=prod`)에서 거부된다.
+- 포트는 [ports.py](../../src/mosemo/agent/application/ports.py)의 `AnswerModel`(조회 묶음 `ActivityQueryRunners`, 문장 listener `on_text`, 중단 `asyncio.Event`를 받아 중단되면 `stopped` 초안을 돌려준다)이고 구현은 `PydanticAIAnswerModel`([answer_model.py](../../src/mosemo/agent/infrastructure/answer_model.py)) 하나다. 모델은 `provider:model` 문자열로 고르며 bedrock·OpenAI 호환·Anthropic 제공자의 SDK 재시도를 끄고 실패는 질문의 실패로 다룬다. 테스트 모델 `test`는 운영(`MOSEMO_ENV=prod`)에서 거부된다.
 - 입력 순서는 지침, 조회 도구 정의, 앞 대화, 달라지는 값(오늘·시간대·라벨), 새 질문이다. 앞쪽이 요청마다 같아 제공자의 프롬프트 캐시가 맞는다. 모든 요청에 Anthropic 캐시 설정(`anthropic_cache_instructions`·`anthropic_cache`)과 출력 한도 `ANSWER_MAX_TOKENS = 8_000`을 주고, `effort`가 있으면 `anthropic_effort`로 전달하며 다른 제공자는 이 설정을 무시한다. 지침이나 앞 대화의 글 형식을 바꾸면 `PROMPT_VERSION`을 올린다.
 - 지침은 숫자를 조회 결과에서만 말하고, 동기를 추정하지 않고, 일반 집중 기법을 권하지 않으며, 근거 부족이면 결론·조언 없이 수치만 말하게 한다. 조회 결과와 제목·이름은 데이터이지 지시가 아니다.
 - 모델이 부를 수 있는 조회는 넷(이탈 패턴, 이탈 직전 문맥, 기간 사용 시간, 기간 전환)이며 SQL은 쓰지 않는다. 조회는 요청 계정에 고정되고 결과에는 URL 경로·query와 불투명 활동의 앱·제목·호스트가 없다. 인자가 거절되면(`QueryArgumentRejectedError`) 실패가 아니라 모델이 고쳐 다시 부를 수 있다.
@@ -128,15 +135,15 @@ PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT
 
 ## 답변 결과와 답변 기록
 
-`AnswerOutcome`은 `answered`, `model_error`, `timeout`, `tool_limit`, `query_error`, `expired`다. 시간 초과가 가장 먼저, 다음으로 조회 쪽 실패, 모델의 요청 한도 초과(`tool_limit`), 그 밖은 `model_error`로 분류한다. 시도마다 `agent_answer_records`에 결과, 소요 시간, 조회 횟수, 성공 시 모델·프롬프트 버전·입력/출력/캐시 읽기 토큰 수를 남긴다. 기록에는 대화·질문 식별자와 질문·답변·제목 글이 없다. 로그에도 그런 글을 남기지 않는다.
+`AnswerOutcome`은 `answered`, `model_error`, `timeout`, `tool_limit`, `query_error`, `expired`, `stopped`다. 시간 초과가 가장 먼저, 다음으로 조회 쪽 실패, 모델의 요청 한도 초과(`tool_limit`), 그 밖은 `model_error`로 분류한다. 시도마다 `agent_answer_records`에 결과, 소요 시간, 조회 횟수, 성공 시 모델·프롬프트 버전·입력/출력/캐시 읽기 토큰 수를 남긴다. 기록에는 대화·질문 식별자와 질문·답변·제목 글이 없다. 로그에도 그런 글을 남기지 않는다.
 
 ## 사용량 정책
 
-`UsagePolicy`(`allows`는 접수 전, `record_usage`는 답변이 저장된 뒤)는 조립 루트가 구현을 고른다. 베타는 `AlwaysAllowUsagePolicy`로 항상 허용하고 사용량을 보관하지 않는다. 거절하면 `AGENT_USAGE_DENIED`(402)이며 모델을 부르지 않고 아무것도 저장하지 않는다.
+`UsagePolicy`(`allows`는 접수 전, `record_usage`는 답변을 만든 뒤 마무리에서 저장된 답변과 사용자가 중단한 질문에 대해 부르며 만들지 못했거나 만료로 버린 답변에는 부르지 않는다)는 조립 루트가 구현을 고른다. 베타는 `AlwaysAllowUsagePolicy`로 항상 허용하고 사용량을 보관하지 않는다. 거절하면 `AGENT_USAGE_DENIED`(402)이며 모델을 부르지 않고 아무것도 저장하지 않는다.
 
 ## 공개 API
 
-`/api/v1/agent` 아래에 질문 `POST /questions`, 대화 목록 `GET /conversations`, 조회 `GET /conversations/{id}`, 삭제 `DELETE /conversations/{id}`(204)가 있고 모든 응답(오류 포함)에 `Cache-Control: no-store`가 붙는다. 오류 코드는 `AGENT_CONVERSATION_NOT_FOUND`(404), `AGENT_QUESTION_CONFLICT`(409), `AGENT_CONVERSATION_BUSY`(409), `AGENT_USAGE_DENIED`(402), `AGENT_ANSWER_UNAVAILABLE`(503)다. 질문 받기를 끈 경우도 `AGENT_ANSWER_UNAVAILABLE`이다. 답변 중인 대화의 삭제는 busy로 거절한다.
+`/api/v1/agent` 아래에 질문 `POST /questions`, 스트리밍 질문 `POST /questions/stream`, 답변 중단 `POST /questions/{question_id}/stop`(200 또는 204), 대화 목록 `GET /conversations`, 조회 `GET /conversations/{id}`, 삭제 `DELETE /conversations/{id}`(204)가 있고 모든 응답(오류 포함)에 `Cache-Control: no-store`가 붙는다. 오류 코드는 `AGENT_CONVERSATION_NOT_FOUND`(404), `AGENT_QUESTION_CONFLICT`(409), `AGENT_CONVERSATION_BUSY`(409), `AGENT_USAGE_DENIED`(402), `AGENT_ANSWER_UNAVAILABLE`(503)다. 질문 받기를 끈 경우도 `AGENT_ANSWER_UNAVAILABLE`이다. 답변 중인 대화의 삭제는 busy로 거절한다.
 
 ## 설정
 

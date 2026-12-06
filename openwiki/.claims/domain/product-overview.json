@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:44b978739800debef349de453dda60d57b113894144c05bd5f52df339d627d06",
+  "pageVersion": "sha256:2a989254cb85139351dc493d74105444e50b483f2deb7ffb2ff37dd13edef04e",
   "claims": [
     {
       "id": "claim_2d34ecd86f17470eb1d762380fe5a7af",
@@ -61,8 +61,8 @@
           "version": "repo-lines-v1:sha256:a5f1bef359a63d4164f865acc7a1751727d8d428bbaf0ab782d091e899282f3a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzIxMjc4YjdhMjlkYjliZmY2ZjQ1MjIxZTFlMDY1ZWFkYzI0MjEyNzBkYzk4YWZkYTQ5OTBiMzlkOTVjZjM4YSJ9"
         },
         {
-          "resource": "repo://docs/ubiquitous-language.md#L132-L307",
-          "version": "repo-lines-v1:sha256:0156a4eca6f8023550715c4dcff25e75cc6b39c2fd2a5a2a9bdbc543ca7c78fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkYjMzZDhkNTE3Y2FkM2YwZWJkY2QzMjYwYzM1OGFkMDIxMzg5MzFlMmQ5MjgxYjllYTQ1ZWI3NDZhYzdlYTI5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzMDNlODkyY2VkMWEyZWZkMDdjYzEzOTc1MTJmNDliNDk2MDQ5MTJkNGYxZjE0ODNlY2RlM2MzZWU4ZmVmMWY1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxMTE2MjdjODI4Y2M2ZWM0OGJkYTE5OTMwY2NjODQzYTAxNzQyNzc4ZjI3OTdiNTg3ZDQ3ZDVmNTE0ZDIwNGJhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://docs/ubiquitous-language.md#L132-L180",
+          "version": "repo-lines-v1:sha256:9c19fb732073eb371570b0dec765bb232b7f041ae1290f7fb5eaa0d331864c34:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMzNkOGQ1MTdjYWQzZjBlYmRjZDMyNjBjMzU4YWQwMjEzODkzMWUyZDkyODFiOWVhNDVlYjc0NmFjN2VhMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZjBlYjYzNDBmZDExOTQ0YTg5N2NlMGE2NWEyZWJlMGNkOTAzNmM3ZmJiYzgzYTA1N2Q3YTJkYTcxMzBkODYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMTYyN2M4MjhjYzZlYzQ4YmRhMTk5MzBjY2M4NDNhMDE3NDI3NzhmMjc5N2I1ODdkNDdkNWY1MTRkMjA0YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyZmNhNGRkMDU1ODBlZjY3ZjIxOWQ1ZDZmZGVlOWU3ZjdhYmI3Yzk2YTU5ZDAyYzAwZTBiNjdjYmNmYTFlZWIifQ"
         }
       ]
     },
@@ -128,11 +128,11 @@
     },
     {
       "id": "claim_b66d177c7ac949be806ce0abeeb821bd",
-      "statement": "용어집은 에이전트를 데이터를 바꾸지 않고 관찰되지 않은 동기를 추정하지 않는 AI로, 답변 근거를 모델이 쓴 글이 아니라 조회한 값을 서버가 그대로 붙인 목록으로 정의한다.",
+      "statement": "용어집은 에이전트를 데이터를 바꾸지 않고 관찰되지 않은 동기를 추정하지 않는 AI로, 답변 근거를 모델이 쓴 글이 아니라 조회한 값을 서버가 그대로 붙인 목록으로 정의하며, 답변 스트리밍·답변 중단·중단된 답변도 정의한다.",
       "evidence": [
         {
-          "resource": "repo://docs/ubiquitous-language.md",
-          "version": "repo-file-v1:sha256:2f11e33df4e9f3f61154ae9f887984623ff3bb2864914b090e5c1cb4c5b46d43"
+          "resource": "repo://docs/ubiquitous-language.md#L270-L303",
+          "version": "repo-lines-v1:sha256:42dfd5742b43c0df33a057f3ba0b135f24135c97e7251e3afc7bc5af5ca9c25d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0ZGJhNjAxYzIxMzEyNjVkNjUyNGRiYjIzMmEwOWI2MmU1OWY5NzFlYjkwNzE2Y2UwYzk1YzAwY2E1YzBmOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjg2MTkwOGExM2M0ZDdkN2I4MTIyZGZkMzNmMmMyMDJiZDAwZjQ5MjViOWFhMjlhOTE0MmZmMzk0Yzg1ZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwMWNmNjYwMTBkZDQ1ZjNjMmM3ZjIyYzFmODI3ZDdiYzI5Mzc4NDY3ODlmYjBiYjg1ODYzNzczZDk0NDhmNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllY2QyYTQxZThiZDg5YjY5Y2U1ODZjYzYyY2U0MDY2ZjlmNjg2ZWM2YjJlNDAyMzE5MWYzOThhMGRjMjQ0NTUifQ"
         }
       ]
     },
@@ -149,6 +149,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T10:53:03.631Z"
+    "at": "2026-12-06T04:32:41.591Z"
   }
 }

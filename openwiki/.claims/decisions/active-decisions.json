@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ad8aaffdcec47ce6bf4eb5e875111c58ccfc462f7779cea798efc1d08cab08e3",
+  "pageVersion": "sha256:7d2ccdae2ea253b4d02b8423c53d5da2382294c55e78aabde085f7babf05eb1b",
   "claims": [
     {
       "id": "claim_93af9bd871914769b8fa49b637ad6f5f",
@@ -192,15 +192,15 @@
     },
     {
       "id": "claim_5a356d9869134ec5b0185c89876fdebb",
-      "statement": "ADR 0018(accepted)은 활동 에이전트를 retention과 analytics 사이의 agent BC에 두고, 질문 하나를 접수·답변 만들기(트랜잭션 없이 모델 호출)·마무리의 세 구간으로 처리하며 ADR 0011과 0017을 부분 대체한다.",
+      "statement": "ADR 0018(accepted)은 활동 에이전트를 retention과 analytics 사이의 agent BC에 두고, 질문 하나를 접수·답변 만들기(트랜잭션 없이 모델 호출)·마무리의 세 구간으로 처리하며 ADR 0011과 0017을 부분 대체한다. ADR 0019가 답변 만들기·마무리를 요청과 분리된 답변 작업이 하도록 0018을 부분 대체한다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0018-run-the-activity-agent-in-an-agent-context.md#L1-L50",
-          "version": "repo-lines-v1:sha256:69520fddeeeb8171ab5996c6b63f4ee138585c3437846ab567b9e1fe32a33b64:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiZDc5ZGU4MzliNDRkZDJmNTQxOWEwNmQ1ZDUzOTEwNDVhMTk4MmU1ZTVjY2UyMmJjNGVjNGY5YzUzZWQ2MzUifQ"
+          "resource": "repo://docs/adr/0018-run-the-activity-agent-in-an-agent-context.md",
+          "version": "repo-file-v1:sha256:45e2fc9868b84fb3301e8b69fbbf7fd8c3cc4b30f5ad91bd437c852ecb70233c"
         },
         {
-          "resource": "repo://docs/adr/0018-run-the-activity-agent-in-an-agent-context.md#L107-L113",
-          "version": "repo-lines-v1:sha256:e8d8993de7fb40bf8155cb5d65df6d360e7ce5c3ebece242b015e25648bc377d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODgzZWUzNjE4ZGFmNmY3YjY5NzA2OTNlM2M0Y2VlODVmMWVkOWVhOTJmMTIxODYxZTFhYjg2ZTUzZTQxYjE4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjExOTgxMjllNTZhN2E1ZjNiNjMxMWU3NDNiZGFiZThhMDAzZDljNjk0NzNmMDhhYzFjZjIzYzRhMzdiYjRkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzhhZWM3NGJjYWE2MTRkMGY0YzcxYmNhM2M2NTY3N2RlNjM2YjM4MDgxODQ3YmEwOWM3ZWQ1NmQwOGEwZWZkMSJ9"
+          "resource": "repo://docs/adr/0019-make-answers-in-a-detached-task-and-stop-them-by-a-stored-mark.md#L27-L55",
+          "version": "repo-lines-v1:sha256:978a1bc4b9018019a5d9605fafa81e6b56949b317a55c1c99dd2a26886e180ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZGY3OTJjODg2MjMxOGZkOTEwODgwYjEzNGFjMzdmNjRmODhhZDdjNTc0NGE5MTIxYjkwMTEwN2MyYzJjYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZWUyNTY1NTc4ZjJlZDE3YjY2MTNjYzQ0M2M2YTk5N2YzOGU4ZmI2ODExNTIxM2M2ZjBiMGY4ZjNiYmY0ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjMDk0MWRjMzdhOGIwY2U5MzkzNDY2ZmRhMjQ3YjUzMDkyNWU4Mjk2ODk4NzBmOTA4ZTdlMzk4MDJkNjEyMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczMTcyY2ZkNzFhYzhiMDQ1NDEyNTZjYzA1MWYzZWUxYTMyYTQzZjZkZjU2MWU1YTc1YjQwOWYxMWRjZTk0N2YifQ"
         }
       ]
     },
@@ -213,10 +213,20 @@
           "version": "repo-lines-v1:sha256:17948e098cce3cdffb0f64037eec7f8cc5144aa8dcf03d1d1efab76dde1c0687:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYmE3YjAwMjdiN2RmMDczNTQ0YTQxMGQyOGI5YjY3OTQ0ZThkZDUyNzBkMDlkNWRkNzFhMzBhN2ZmN2ZhNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYTNmNTFiNjI2ZjVjMGU2M2M0N2IwMzY3OTgwY2M3NGU0ZmIyZjQxOWExMjlhZWU4NzgwMjZlNjllMjY1NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjYWI2MjU3MmVlOTZlZjZjOTUzMWQ3OGRlNjk1ZjIwMDhjYTE0Mzc3ZDI0MjAzYzM5ZjNhMzNmMGI1ZTU5M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczMTcyY2ZkNzFhYzhiMDQ1NDEyNTZjYzA1MWYzZWUxYTMyYTQzZjZkZjU2MWU1YTc1YjQwOWYxMWRjZTk0N2YifQ"
         }
       ]
+    },
+    {
+      "id": "claim_5a2d53343b764e81a3e59e4548cfe9d9",
+      "statement": "ADR 0019(accepted)는 답변 중단을 대화의 만드는 중인 질문에 저장한 중단 표시로 전하고, 답변 작업이 이를 주기적으로 읽어 모델 실행을 취소한 뒤 그때까지의 문장으로 마무리하게 하며 Redis나 LISTEN/NOTIFY 같은 새 통로를 쓰지 않는다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0019-make-answers-in-a-detached-task-and-stop-them-by-a-stored-mark.md#L46-L68",
+          "version": "repo-lines-v1:sha256:b79c14897694c7541fbf91609516d0014045ff53ab6176b140d15c8343b1a515:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjZjFkZGVhMWE5NWZmYmU4MGUyODk4ZmMzY2I5YmVlYzM5MTMwYTc4MzAwYjIzMWVlZTNjNTk4OGQwMmUwM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwYzYzYzcwYTgyYjgyNjJjMDZkYmE5YjYzMDkwY2Q1MDAyNmY2NDYzZTAzNDg1ZTA5MzcwOTdiMjM1YzAzNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4N2UyMGE0MjJhNmM0NDBhNTEzOTVjMjdjNGY1M2UzYWIwMDFjY2IzOWU5NTI1YzNjZDNkMDE3YmQ1YmY0OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMzhkMzM0MWQxODYyOGYyOTI1MTJlNTM2YmI5NWUyNGUzMmZlYzFhMzg1NzhiNWE3ZTE1Yzg5NzliNTk2YzAifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:11:32.475Z"
+    "at": "2026-12-06T04:32:41.591Z"
   }
 }

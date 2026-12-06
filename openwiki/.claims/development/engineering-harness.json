@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:092b009cac19e88125fdc5ab9010876a334dcb029ab492a3d15aa3c49492934c",
+  "pageVersion": "sha256:b5287e2b5cc5fc4214d904241cf5fea96ed2d2d709a5b80571bebdd48daec01c",
   "claims": [
     {
       "id": "claim_8533ee2a4a564ff5a874060d83f95871",
@@ -220,17 +220,17 @@
     },
     {
       "id": "claim_5381dc6c1e3344aa90919972226179c1",
-      "statement": "validate_conventions.py의 BROAD_EXCEPT_ALLOWED는 넓은 except를 허용하는 함수를 이유와 함께 나열하며, agent의 AnswerWriter.write·_QueryWatch.watch.run·PydanticAIAnswerModel.answer가 각 1회 허용된다.",
+      "statement": "validate_conventions.py의 BROAD_EXCEPT_ALLOWED는 넓은 except를 허용하는 함수를 이유와 함께 나열하며, agent의 AnswerWriter.write·_QueryWatch.watch.run·AnswerJob.run·PydanticAIAnswerModel.answer가 각 1회 허용된다.",
       "evidence": [
         {
-          "resource": "repo://.codex/skills/verification/scripts/validate_conventions.py#L50-L67",
-          "version": "repo-lines-v1:sha256:a1a36b3bcdd92d18ebb55e43d8ba97883568a231c3d0a2593242b7dd50b044ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NTdmNmZlM2Q4NTJiMTk0YTBjMmYzNGY3MmJmZDM1YzUzM2VlYTM2MWJlODZmYTlkMjJiMTM3YjkzYWY2NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMDMyNzc0NWNkZGM2MDU5MDlhYjI1YTRmOTYyMGU3MzY5NTQ3ZDllNzNiMmZlOTVmZjkwZjcxYjRlMTU3N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0MGZhZjExMjYyZTRkMTY5Y2NjMWYxYTQyYTdmY2MwNGIwZTk0MThiZjIxMmE5OGI0ZTYxYzlhNzA0MmQxNTAifQ"
+          "resource": "repo://.codex/skills/verification/scripts/validate_conventions.py#L27-L70",
+          "version": "repo-lines-v1:sha256:7c94648692139979a381a204a37a26511b774dc9a73a8cf37edadba17d0ed3b1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MGRmMjk1NTZhNjVhMzZhNzlkNzM2YjU1YjM4NTNkZDQ3YTg5MjZhOWM3MzM5M2QxMTJkOTY5NjMyYTA2ZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1MDU2OTljNGU4ZjFjNzljZWYzYzM4MGNjMjRkZTJmMThlNTA4YjUxYjJjNmFlNDhjYzFmMzA1YTVkZDgwYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0MGZhZjExMjYyZTRkMTY5Y2NjMWYxYTQyYTdmY2MwNGIwZTk0MThiZjIxMmE5OGI0ZTYxYzlhNzA0MmQxNTAifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T10:53:03.631Z"
+    "at": "2026-12-06T04:32:41.591Z"
   }
 }

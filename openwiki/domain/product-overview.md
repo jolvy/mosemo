@@ -5,7 +5,7 @@ description: PRD·요구사항·용어집으로 본 Mosemo 서버의 기능 범�
 tags: [domain, prd, glossary, api]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T10:53:03.631Z
+    at: 2026-12-06T04:32:41.591Z
 sources:
   - id: openwiki-source-8e9d01622c02cac4ba03a4c8
     resource: repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/mosemo/identity/application/accounts.py
   - id: openwiki-source-4cd5f40751206be23fa2ad3f
     resource: repo://src/mosemo/observation/presentation/focus_sessions/schemas.py
-generated: { by: "claude-code", at: "2026-12-05T10:50:03.057Z" }
+generated: { by: "claude-code", at: "2026-12-06T04:32:41.591Z" }
 ---
 
 # 제품 기능과 도메인 용어
@@ -39,7 +39,7 @@ Mosemo는 계정에 등록된 앱 설치(Device)가 관찰한 활동을 받아 �
 | 라벨 목록 | `labels` | `GET /labels` | [activity-labeling.md](../../docs/prd/activity-labeling.md) |
 | 라벨 제안·확정·라벨 타임라인 | `labeling` | `POST /activities/label-confirmations`, `PUT /activities/segments/{segment_id}/label-confirmation`, `GET /activities/segments/{segment_id}/label-state`, `GET /activities/label-timeline` | [activity-labeling.md](../../docs/prd/activity-labeling.md), [activity-label-package-structure.md](../../docs/prd/activity-label-package-structure.md) |
 | 활동 분석(사용 시간·전환·집중 이탈·라벨 전환) | `analytics` | `GET /analytics/daily-stats?date=`, `GET /analytics/focus-sessions/{focus_session_id}` | [요구사항](../../docs/requirements/activity-analytics.md), [활동 분석](activity-analytics.md) |
-| 활동 에이전트(질문·대화) | `agent` | `POST /agent/questions`, `GET /agent/conversations`, `GET·DELETE /agent/conversations/{conversation_id}` | [activity-agent.md](../../docs/prd/activity-agent.md), [요구사항](../../docs/requirements/activity-agent.md), [활동 에이전트](activity-agent.md) |
+| 활동 에이전트(질문·대화) | `agent` | `POST /agent/questions`, `POST /agent/questions/stream`, `POST /agent/questions/{question_id}/stop`, `GET /agent/conversations`, `GET·DELETE /agent/conversations/{conversation_id}` | [activity-agent.md](../../docs/prd/activity-agent.md), [요구사항](../../docs/requirements/activity-agent.md), [활동 에이전트](activity-agent.md) |
 
 - 완료 요청의 `pauses`는 최대 1000개이며, 보내지 않으면 일시중지 정보가 없는 세션이다. 조회 응답의 `pauses`는 시작 순으로 정렬되고 정보가 없으면 `null`이다.
 - 계정 시간대 변경은 identity의 `ChangeAccountTimezone` UseCase로 구현되어 있고(지난 날짜의 분석 결과를 새 날짜 경계로 다시 계산하도록 표시), 아직 공개 API 경로는 없다.
@@ -91,6 +91,7 @@ BC 사이 의존과 패키지 구조는 [현재 구조](../architecture/current-
 
 - **에이전트 / 대화 / 답변**: 에이전트는 질문을 받아 그 계정의 관찰 사실·확정 라벨·집중 세션을 조회해 답하는 AI로 데이터를 바꾸지 않고 관찰되지 않은 동기를 추정하지 않는다. 대화는 한 계정이 에이전트와 주고받은 질문·답변의 묶음이고, 답변은 질문 하나에 대한 문장과 답변 근거의 쌍이다. "챗봇"·"채팅방"이라 부르지 않으며 대화는 집중 세션이 아니다.
 - **답변 근거**: 답변을 만드는 동안 조회한 값을 서버가 그대로 붙인 목록이다. 모델이 쓴 글이 아니다.
+- **답변 스트리밍 / 답변 중단 / 중단된 답변**: 스트리밍은 답변 근거와 문장 조각을 만들어지는 대로 보내는 응답 방식이며 저장되는 답변은 한 번에 받을 때와 같다. 답변 중단은 사용자가 답변을 만드는 중에 멈추게 하는 것으로, 문장이 있었으면 그때까지의 문장을 중단된 답변으로 저장하고 없었으면 그 질문을 저장하지 않는다. 연결이 끊긴 것은 답변 중단이 아니다.
 - **이탈 패턴 / 조언 / 근거 부족**: 이탈 패턴은 기간과 세션 라벨로 고른 완료 세션들의 집중 이탈을 대상·방해 앱·경과 시간·복귀 여부로 집계한 관찰 사실(동기 없음)이다. 조언은 이탈 패턴에서 바로 끌어낸 행동 제안이며 일반 집중 기법은 포함하지 않는다. 근거 부족은 표본이 기준에 못 미쳐 결론과 조언을 보류하고 수치와 이유만 답하는 상태다.
 - **사용량 정책**: 계정의 질문을 받을지 정하는 규칙. 베타에서는 항상 허용한다.
 

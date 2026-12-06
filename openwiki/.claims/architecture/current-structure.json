@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6199c2f2e3b963c5ba677615086492c6388f55476c676869c0e46f562c67a7d0",
+  "pageVersion": "sha256:e4409d7155af3f87a7cffb15f62102e803509468cf2f36160be59f45d677fa60",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -55,8 +55,8 @@
       "statement": "API 조립 루트는 여섯 BC의 테이블을 매핑하고 labels·analytics handler를 등록한 뒤 Identity, Labels, Observation, Labeling, Analytics, AgentQuestions 순서로 하류 BC의 공개 객체를 상류 BC 생성자에 넘겨 객체 그래프를 만든다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/contexts.py#L1-L62",
-          "version": "repo-lines-v1:sha256:bcc90afd060de52818dee5331476151a3fad24ad0b895ad90d2c24abea86c263:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjYjE5ZjNmYzg0YmEwM2NlMmE0NTAwYmJkY2U1N2ZkNTMwNzU2MjY3YzkyNWY2YmM0MGUyMGFlYzdmMzEwNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0NWQ2MjJiMjM2MWRmNGU1OTA5NTZmMzhjODI5YWViNDZhYTQ0YTAwODg3ZGMyOWZiZTA1OTRkODczZDQyNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmNWQ2ZjVjMTBmZGZhMWViMWM5ZWNlNTc2ZTBiYTdjZWQxYjRkNWExOTVhNmMwMDMwYTkyYmU0YmUzYzliMDIifQ"
+          "resource": "repo://src/mosemo/entrypoints/api/contexts.py#L1-L75",
+          "version": "repo-lines-v1:sha256:3c810b02f6bccf7a60388d1aca296ec2e8b69341d862f104b6910387c534192c:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjYjE5ZjNmYzg0YmEwM2NlMmE0NTAwYmJkY2U1N2ZkNTMwNzU2MjY3YzkyNWY2YmM0MGUyMGFlYzdmMzEwNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmNjc4MmVlZjdlOWFhNjdkNzE0MTJkYWJjYTFkMzg1OGVlMTE1ZGFkYzUzN2M5NmQxNWYwMzY4NzkzNDNmZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -113,7 +113,7 @@
           "version": "repo-lines-v1:sha256:72814153900b3b3eddc68eefe5dbd9bdb55c7acf55770355ffeaec951ac16c86:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzM5NjVmZmRkNDUzNzFmNTA3MzBlMTllZTZmOTMzNDYyMWRhNjIwYzJmMWUzZjdkZWE4ZjkyYjM1OWYwNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZGYyYWNmMDZlOGMzZjAzYzcxMzVjNmU4YWM1YTljYTU0MzJhYmUwNmE3NGFjYTBmZGQ5YTUzYTAwOGY5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZWI2OTEyMTIyODRjNjk4YjlhNDhlYjgxNWNkYjIxYTk1ZGMxZjM4M2EzMDZkNGFiNWJiNzk5NzM2MmQ4MzcifQ"
         },
         {
-          "resource": "repo://src/mosemo/entrypoints/api/contexts.py#L15-L23",
+          "resource": "repo://src/mosemo/entrypoints/api/contexts.py#L16-L24",
           "version": "repo-lines-v1:sha256:9dc05ce80259a3673936ff334ca79366dd7b043be290bc12d0aabbb75adab9fa:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzY3YTZhNGMxYmM3Y2EzYzZhYWUzNmM0OGExZGM2NmMyYmUyN2MyZDRjNjM1NzM0NDUzMzk3NGNkMjE1YzhlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDUwZTJkNWEwMDY0ZGE0M2ZhNTI4ZjExMWUwYTIyYmM2Yzk2YTU2ZmNmMzAxYTI4NTNkMzQ3NTEwY2ZmOTE4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIyMjE1MTAxNzhlOTg2YTllMThlNTFkNjA3YjZlNDIzYWJmN2QyMDM5NTYyNTk0YWY4ZDEwYzM2NDU2MmQ1NCJ9"
         }
       ]
@@ -226,15 +226,15 @@
     },
     {
       "id": "claim_ace5a879ed7745549edf311e70a598ed",
-      "statement": "agent BC의 bootstrap.py는 map_tables, AgentQuestions(router 포함), 순수 설정 타입 AgentConfig, create_agent_purger를 조립 루트에 주고, API 프로세스가 /api/v1/agent 라우터를 붙인다.",
+      "statement": "agent BC의 bootstrap.py는 map_tables, AgentQuestions(ask_question·stream_question·stop_answer·router), create_activity_lookups, 순수 설정 타입 AgentConfig, create_agent_purger를 조립 루트에 주고, API 프로세스가 /api/v1/agent 라우터를 붙인다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/agent/bootstrap.py#L1-L62",
-          "version": "repo-lines-v1:sha256:dd86f3b871d477e7af163824d5a91cdf2f200f9c782795d351f196707f87e008:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZDI1OTkxNTU5NDEyYjgyY2NlNGFlY2YwZWFiMWUwODA3Zjc0NGMzMTIzNjY1NGU0ODMzNTQ0YWFiN2Q1NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0YzM1M2U0OTFkZTQwZmEzOTIxZmY0ZTNhYWM3YmUwODQzNThjNjY5N2M3ZTQwYzhhMTgxZTdiNDcwYTYzZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3MmVjNjQ2ZDNlZTRlYjJmODU2OWQxYmQ2NWEzNjdhMjA4NzEyY2EwN2MyYjc1MzE4ZTliYTIxNmE1YTlkNDUifQ"
+          "resource": "repo://src/mosemo/agent/bootstrap.py",
+          "version": "repo-file-v1:sha256:859437c818406a41f2e65d4064046fbb4a163befae557f8f8fe63cce0de85e6e"
         },
         {
-          "resource": "repo://src/mosemo/entrypoints/api/routes.py#L42-L53",
-          "version": "repo-lines-v1:sha256:ee259d68f52a2ba8638c92c556c40dd06ff0b9033f8dee7aee99c97e46c7fb66:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNmQ1YWU1YzA4ODViNzRjOWM4MjFkMDFlYjQ4ZTAxYmM3YWMxOWYxMDYxNmQxNTI5ZWY1MTJkM2VhZmZlOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/mosemo/entrypoints/api/routes.py#L30-L52",
+          "version": "repo-lines-v1:sha256:bc3091f32a6f1840bfe6de72f1bb8b068e0501bdb21a81ad0dbee3ed8a329b92:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhMmZmZjg2NmE1YzJlM2M4ZjZkYTRkMWYxODdhOGM2YWFjZDBkNWE4Zjc3MjJmMmFkZWVlZGJkYzYxODFjZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkZWZhM2RhOTI4ZjhhYTIwMTEyZGQ0ZjZkMjFiNTRmMGM3ODExZTNjMDZjMDkzMjhjOTU4NGUzMTI3ZTlmYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -326,17 +326,17 @@
     },
     {
       "id": "claim_e258c48a854147d889f45d52a4965f06",
-      "statement": "test_answer_model.py는 mock transport로 Anthropic 메시지 매핑이 잠긴 SDK에서 동작하는지 검증한다.",
+      "statement": "test_answer_model.py는 mock transport로 Anthropic 요청 매핑이 잠긴 SDK에서 동작하는지, 그리고 답변 초안·중단 동작을 검증한다.",
       "evidence": [
         {
           "resource": "repo://tests/unit/agent/test_answer_model.py",
-          "version": "repo-file-v1:sha256:7bd99f9dd457b7e1a0dc51330028c84a9e0eae99ed767ac9fd0b7f2797c3dbfa"
+          "version": "repo-file-v1:sha256:fa92d4382be3d4d341abc98922c92582d517b3be6d132d7f035584bb611bf206"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T10:53:03.631Z"
+    "at": "2026-12-06T04:32:41.591Z"
   }
 }
