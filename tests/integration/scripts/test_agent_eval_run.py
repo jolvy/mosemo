@@ -606,7 +606,9 @@ def test_every_row_has_its_transcript_in_the_same_order(make_run: Any) -> None:
         messages = transcript["messages"]
         [call] = _parts(messages, "tool-call")
         [result] = _parts(messages, "tool-return")
-        assert (call["tool_name"], call["args"]) == ("usage", {"period": THIS_WEEK})
+        # A streamed tool call keeps its arguments as the JSON text it came in.
+        assert call["tool_name"] == "usage"
+        assert json.loads(call["args"]) == {"period": THIS_WEEK}
         assert result["tool_call_id"] == call["tool_call_id"]
         assert result["content"]["kind"] == "usage"
         # The instructions go with every request.
@@ -644,7 +646,8 @@ def test_a_failed_answer_keeps_the_messages_up_to_its_query(make_run: Any) -> No
     [call] = _parts(messages, "tool-call")
     [result] = _parts(messages, "tool-return")
     assert result["tool_call_id"] == call["tool_call_id"]
-    assert messages[-1]["kind"] == "request"
+    # The failed stream may leave a response without parts after the request.
+    assert [m["kind"] for m in messages if m["parts"]][-1] == "request"
     assert _parts(messages, "text") == []
 
 
