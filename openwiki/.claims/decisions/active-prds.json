@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:481c39927fb560026a77f4f52996769f32276d7ca66fc378e838226e504eaf85",
+  "pageVersion": "sha256:97eb223cfbb77ad9d3380d1b9ca05119c869b588461a075008bfac273df2567e",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -92,15 +92,15 @@
     },
     {
       "id": "claim_106f0b0fce4942bbb41cde7b44b99a88",
-      "statement": "활동 에이전트 PRD(accepted)는 질문 API 하나와 대화 목록·조회·삭제 API 셋을 정하고, 오류 코드 AGENT_ 다섯 개와 답변 근거 네 종류를 정한다.",
+      "statement": "활동 에이전트 PRD(accepted)는 질문 API 둘(한 번에 받기, 스트리밍)과 답변 중단 API 하나, 대화 목록·조회·삭제 API 셋을 정하고, 오류 코드 AGENT_ 다섯 개와 답변 근거 네 종류를 정한다.",
       "evidence": [
         {
-          "resource": "repo://docs/prd/activity-agent.md#L180-L190",
-          "version": "repo-lines-v1:sha256:041b8591ec516ed105df102f62e2a166eb1f144c1601c8fb63a8ba592ee08a1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YWFhZmUxZGM1ZWE4YzZjMGQ3MjdmMWYwNzY2NGUwZGEzZTJkMGUxNzdjNTE4MzdkNDJhYTg5NmYwNzhmYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZGYxNGNiYzVlOTczNGI0MzhhNmQ3YjQzZTAxYzNjOTdkYWM5OGU4MmJmOWRhNTQ0NDI1YzcwOTdmMTM5YTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4OTYwNmFiNTFlNGI2MjA5YmZlZjg0YjkxYmQzZmYzZDkwMmVhNzAxZTEyN2U2ZDM2YzJiZDhhZDU0MDRhYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwZTdhNDA4ZjQzNmFlYWJlYjkyZmUxNDNmMzhmMTQ4YmExYWY0M2JkNTNjNWQ5Yzc3ZGE4NTQyNjYxNzIxNzUifQ"
+          "resource": "repo://docs/prd/activity-agent.md#L300-L308",
+          "version": "repo-lines-v1:sha256:9af81f6a5a5904fe0a07b130462461f0a69a22712693907a23443cc2dadac7f7:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRhYWFmZTFkYzVlYThjNmMwZDcyN2YxZjA3NjY0ZTBkYTNlMmQwZTE3N2M1MTgzN2Q0MmFhODk2ZjA3OGZhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZlNTJmOGU3MDE5ZTYzMDU1NmFjNTc4Mzg1MGQ1NTExOThkOWE4ZWMzYzFlZWMxZWM4NGRhMDJiMjlkYmZkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjg5NjA2YWI1MWU0YjYyMDliZmVmODRiOTFiZDNmZjNkOTAyZWE3MDFlMTI3ZTZkMzZjMmJkOGFkNTQwNGFiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGVjMDk1MmRkYTMwMGUxYjllNTVkM2Q4MTRhMmNmNGRhNWExYzQ2ZDMzMGJlMzkwZWU5NmY4YzkyZDJlOWQyZCJ9"
         },
         {
-          "resource": "repo://docs/prd/activity-agent.md#L44-L49",
-          "version": "repo-lines-v1:sha256:ddba4dd4b78b049aadb78a2cde3f0afc9b5f8922a6de4dc04edb5243562c50f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlmNjAzMjY5N2YzYzkyN2MyODdhYTIwZjhiNTI2Yzc3NDdmNDhiZDFkNWMyMzJjZTQ5MjEwZmRlNjI0YzBlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2MTNlYzQ5NGUzYWM4ZGViZmI2ZTgzYTdlYjA5YWZiNWJmMWIwYWNiZDVjY2QxYmU4MWEwZmNlNmQ4YjNhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdjYzgwNWVjZDQ1ZWEwYmI0N2M4NDAyNjRiOTE5ZWUyYTc1Nzk4Yjg2MDQ2MzgwOWQ5Nzk4ODkyZDYwMzc1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWVkY2IwOWRlOTc0MjJjNzE5YTVkMDBhY2U1M2RmNzJhMTQxZjUxY2NiZDJhNmUyNmQ1NTA4ZDk3NDg3YzZhZiJ9"
+          "resource": "repo://docs/prd/activity-agent.md#L54-L60",
+          "version": "repo-lines-v1:sha256:e21f3a7e35ca6f6f7f93e22ccdc81b75cf0b248d78eafb36350e51ab9ab64553:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlmNjAzMjY5N2YzYzkyN2MyODdhYTIwZjhiNTI2Yzc3NDdmNDhiZDFkNWMyMzJjZTQ5MjEwZmRlNjI0YzBlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2MTNlYzQ5NGUzYWM4ZGViZmI2ZTgzYTdlYjA5YWZiNWJmMWIwYWNiZDVjY2QxYmU4MWEwZmNlNmQ4YjNhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDFlYWZmYTFlZTJmODkzYzFmN2ZkMzY1YzUwNGQ5Y2YzMmYzMjc0MTMwYzU5MTA0YTcwOGUxYWUyMDEzYjdiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWVkY2IwOWRlOTc0MjJjNzE5YTVkMDBhY2U1M2RmNzJhMTQxZjUxY2NiZDJhNmUyNmQ1NTA4ZDk3NDg3YzZhZiJ9"
         }
       ]
     },
@@ -109,12 +109,12 @@
       "statement": "활동 에이전트 PRD는 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고, 대상 기간에 완료 세션이 없으면 집중 세션 사용을 안내하며, 이탈 직전 문맥 항목이 5건 미만이면 결론과 조언 없이 사실만 말하도록 정한다.",
       "evidence": [
         {
-          "resource": "repo://docs/prd/activity-agent.md#L200-L208",
-          "version": "repo-lines-v1:sha256:671b890c54fca88dbfd850fab50b5df7377fde70b80eaa5d7979753c855e1a81:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFlYmVkYjQyZGJkN2MyZmQ4ZjNkOTI2ZWQ2M2YxNDc3Mzk3Nzk5NzM5NzI3YWFlOTZmODgyMzQwODhlYmIwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQzNGM4OTc2YTBkNzUwYzY0YjhiNmIwODA0MzJmYTc5NzJmMjBlZjUzNjllNjJiMjk0NDllOTMyMDFjY2MwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODM2MjViY2M0YmIwMGU4MzY4MWQzODgwZjY0YmYzNjE2Mjg4YmI4MmQxMGFkMTE3NjdiMWRiNmExZWE1NDhhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFhZmEzN2IyYWY2YWQ1M2M5NGFhNmE2MWQ1MjgwYzg4OWVlZmMzYTJkYmJmMWIxYTU5MzZlOTczZmI2YjRhOCJ9"
+          "resource": "repo://docs/prd/activity-agent.md#L324-L329",
+          "version": "repo-lines-v1:sha256:9cecf5bc15a67a71ba3f6b3ae5fbaf2d140515dfad520769cc16807e9f358e29:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg4YzI2MmQ2OWJmNjZmMWFiOWJlNTY2NDA3MGRiZWRjNDQ3M2NlODVmMzc4YjQwMDQ1ZDRmYjJjZDBlYmQ3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQzNGM4OTc2YTBkNzUwYzY0YjhiNmIwODA0MzJmYTc5NzJmMjBlZjUzNjllNjJiMjk0NDllOTMyMDFjY2MwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ZDNjYjA4MWQ5YmYxNTg2Yzg0YWViMWQ3MDFmNTM0MTZhZWRjZTY0NmQ4ZGQxNWU3ZjNmMzE3MzNlY2JmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFhZmEzN2IyYWY2YWQ1M2M5NGFhNmE2MWQ1MjgwYzg4OWVlZmMzYTJkYmJmMWIxYTU5MzZlOTczZmI2YjRhOCJ9"
         },
         {
-          "resource": "repo://docs/prd/activity-agent.md#L296-L305",
-          "version": "repo-lines-v1:sha256:350e1f7962e8e730fdbb9c10bfc5d21534a85b56121f12757e498efc3eee2628:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNmJlMjQ2MTcwNzczZDQ3NTg4YTY5N2MxZjE4ZGFhMDA0N2I5Njg5YzNlMzQwNjUwYzI0NDA1ZjUzYmM3ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3NzI2NDY0OGU1NmY1MTkwYWIwMjdhNDM3OThkMmQwZjhjZWM5ZDgxMTA4MDljYTk4MTdiNjQ2MGE1ZDE4OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNDgyMmUyOGI1YWYyMGFlOTg5ODdmODkyYjhiOWFmODJhNjJmNjdjYmRhYjM4ZWUxN2JhODJmYjIxMTVhYjIifQ"
+          "resource": "repo://docs/prd/activity-agent.md#L478-L481",
+          "version": "repo-lines-v1:sha256:50a178b567840cbd0526fb7ada534e344692318908d2eb81ae7d1bdaba13bb8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFmOWM5ZGRmYmJkNGFjY2ZjN2RlZDYzMzg2ZmYzMGQ1OTViYzc2YjEzOGI3ZmU4MDRjNjc5MmJjMGM0NWVmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQwZmFkMTNjNWY5NTMxZTU0OWI3ODRjOGE1ZjMwN2JiNDIxMjk5N2E0YjU5NTZhZGQzNDUyYTliYTFjYjQ3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzgzYTEwZWJhMmQ5OWM0MTY0M2M1YzYwZTU3NWI0OTIyZWRkN2ZmMjk4MmQ1N2UzMDUwMWJlNTU4ZDQwOTcxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2I2ZjVhZjU2NjljZmQ0NDlhNTQzNzU2MDlmZGEyNGIzYjMyMWE4OTc4OGVjZGY0MzJhYWQ5MWViOGQzMWIzNCJ9"
         }
       ]
     },
@@ -131,10 +131,20 @@
           "version": "repo-lines-v1:sha256:760c6e7116691194ceb19046961f71b7f39cc50c65b73f7cccd447888ac339c5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ4MDNjY2IwYTU5OWQ1Y2Q0M2FiOGZiZjUxMzM1OTdkYWQzMzdhZjQ3NTNkYjgyMzEyNmZkY2U5YmQ0YmRjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMzMTMxYjU3ZTIxMDZhMGIxMjQ2ZWEwZTFhZDFhZTMxNGMwOTllZGIxMjBkMWY2NjdlMGQxYzVmMWZhOWRjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ4NDAwNTBhNTk3Mjg3MmY1ODA0MjU2MjRkMjc5NzMzY2JlNzJjNGQ4Nzk5ZDc2MDE4YTY4NzNjOTIyMmEyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQxMGUxMWRiZmI1MzMzNTI4NGRlODRlNmUyZTg0NjlhMGZmN2I2ZTFhZGEwNGMyZjJkYjFlNDMyNmM5ZTg1MSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d7a106ad77e94baca96b72fcdb31e8ed",
+      "statement": "활동 에이전트 PRD는 답변 중단 요청을 받으면 그때까지 모델이 낸 문장을 stopped가 true인 답변으로 저장하고, 문장이 없으면 질문을 저장하지 않고 204로 응답하도록 정한다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/prd/activity-agent.md#L256-L283",
+          "version": "repo-lines-v1:sha256:186beb78ecfba3150612fae731b1e987473b70de8ecc1de2a82f72b341cf0240:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTVmMmY3OWZhYjc4YjU2YWRhYzU2NmM1Y2Q4MzlhNTZiNmMyZjc5N2M2MjBmNzQ1NzA3ODAzMDZjNTE2MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiY2U0YzIwYzdlZGY4MTU5NTdmMDgyZjczMmFkMjA2MzZhNzcxY2E5ZTU2NTcwZTliYTg3YzE0YmE0NTNmMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4NjMwZGVmZDdhYThhYmEzNDViZThiYWY5Y2ZlNjI5NWFmY2Y4MDZhNjA3Njk0NzIzMjllOTg4NWI4ZDhlMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3OGU5ZmFlNDFhNTkwZmUzNDg5MTNmYzE5M2I5YzAzNDlkOTg0NjdhNmY0NThmMGY5MDExMTRjNjJjMDhmYjcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:11:32.475Z"
+    "at": "2026-12-06T04:32:41.591Z"
   }
 }
