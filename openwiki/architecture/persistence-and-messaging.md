@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T15:06:46.110Z
+    at: 2026-12-13T15:49:41.743Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -87,6 +87,8 @@ sources:
     resource: repo://src/mosemo/retention/infrastructure/tables.py
   - id: openwiki-source-974f1266b8a564e95f09538b
     resource: repo://src/mosemo/shared/application/events.py
+  - id: openwiki-source-ee69523f0e0f910ff7b12481
+    resource: repo://src/mosemo/shared/presentation/schemas.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
 generated: { by: "claude-code", at: "2026-12-13T15:06:46.110Z" }

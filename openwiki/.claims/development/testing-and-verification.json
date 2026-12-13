@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a9fac6b182fab5350855a6c0ba8e6cd86cc4491c0787e8767e344cf6a0345e8c",
+  "pageVersion": "sha256:ffb2fb4aaa9bfe4bdb53636b6d6e3857300889f734fdd64ddf58848bba5ff02b",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
@@ -124,11 +124,11 @@
     },
     {
       "id": "claim_a453c815df9947fdb6e22103dba8ba87",
-      "statement": "고정된 과거 시각 원본을 보내는 테스트는 opt-in `acceptance_clock` fixture로 활동 배치 수락 시각만 설정하며, 요청하지 않은 테스트는 실제 시계를 쓴다.",
+      "statement": "고정된 과거 시각 원본을 보내는 테스트는 opt-in `acceptance_clock` fixture로 활동 배치 수락 시각만 설정하며, 요청하지 않은 테스트는 실제 시계를 쓴다. 집중 세션 시작·완료의 시각 범위에는 같은 방식의 `focus_session_clock` fixture가 있다.",
       "evidence": [
         {
-          "resource": "repo://tests/support/acceptance.py#L1-L44",
-          "version": "repo-lines-v1:sha256:76c8799f53fee4e564a27d2b00f5d102eb23cdfcbb25e43d14fc32cf9322390d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZGFiM2MxYjA1YjZjYWM3N2VkMGViMjY3MWVjMmI2NDVhODE0ODg1ZTlmN2M4MGM1Y2FiYzVjNDRjOTE3ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://tests/support/acceptance.py#L1-L50",
+          "version": "repo-lines-v1:sha256:dfe68bef9403b49e8be9302414601b8d6d90df37a55e51eaae6a7415583dd016:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZGFiM2MxYjA1YjZjYWM3N2VkMGViMjY3MWVjMmI2NDVhODE0ODg1ZTlmN2M4MGM1Y2FiYzVjNDRjOTE3ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzZjM2NmI5YmQ5YThkMGYzNDBhMmJjMGJlMWUyMmVlYTIwNTY4ZGQ3OGE0NTI4MWI3MjFiMzBmMjJkMDg3ZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZWU0MmVhZmRlMmYwNTlmOTU3YTZkNWE4ZmJmODJjNDBiZjAxMTA2NTFlNmZkNTU4ZTExOTBkM2E3ZjkyODIifQ"
         }
       ]
     },
@@ -418,17 +418,21 @@
     },
     {
       "id": "claim_4dd22e6be8bc4b448228e44a4543c7a7",
-      "statement": "test_request_input_edge_cases_api.py derives every public API request input from the test app's OpenAPI document, puts one bad value in one leaf of an otherwise valid request, and asserts only that the status is below 500; cases that still return 5xx are strict xfails in EXPECTED_FAILURES.",
+      "statement": "test_request_input_edge_cases_api.py derives every public API request input from the test app's OpenAPI document, puts one bad value in one leaf of an otherwise valid request, and asserts only that the status is below 500; cases that return 5xx would be strict xfails in EXPECTED_FAILURES, which is currently empty.",
       "evidence": [
         {
           "resource": "repo://tests/integration/entrypoints/test_request_input_edge_cases_api.py#L1-L20",
-          "version": "repo-lines-v1:sha256:6738e754941ed2928cbeede5be582954f1b7846cd77fada409145c655143c48a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1YzQ3NTUxMWM3OWE1MmM5OTc4MDU3OGFjNmQ4M2Q5NWJkYTMzNTk3ZDRmZThhOWYwZDZiNWI1NjljYTllN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1MzExNjQ5ODJkMTM2MzQ4ZGFiYWY0MDRkNmQ3MWRjZTIwNmMxOGZhYjZlMzJkNGU3ZmI3ZmVkYmNjMzRkZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExZGFhNjU4ZDZmMzljZWQ0MDE0OGI1MDg0YzY4NTY1ZGRmM2EzZWFmODEwZDExYmI1NzM0NTkzZDUyZjc4ZTgifQ"
+          "version": "repo-lines-v1:sha256:e1629ae8b1f0111a07c33084068f341fcb268cb10e774527dc3a1911039509a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1YzQ3NTUxMWM3OWE1MmM5OTc4MDU3OGFjNmQ4M2Q5NWJkYTMzNTk3ZDRmZThhOWYwZDZiNWI1NjljYTllN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1MzExNjQ5ODJkMTM2MzQ4ZGFiYWY0MDRkNmQ3MWRjZTIwNmMxOGZhYjZlMzJkNGU3ZmI3ZmVkYmNjMzRkZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExZGFhNjU4ZDZmMzljZWQ0MDE0OGI1MDg0YzY4NTY1ZGRmM2EzZWFmODEwZDExYmI1NzM0NTkzZDUyZjc4ZTgifQ"
+        },
+        {
+          "resource": "repo://tests/integration/entrypoints/test_request_input_edge_cases_api.py#L384-L387",
+          "version": "repo-lines-v1:sha256:7b93453e3f04f1b4290e260169db1728ad49f6b76f79d813208d44e1d86ad93c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZmMjRhZjdkMzZjZWQ5NmZhYTM4ZWQ0NDdhNDlkMTMxNDQ5M2U2YjhmZDA1M2I0YmE0MGY5OTZlYzIxOGMyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY0YTE0Mzg2MjBhMGRiZTNmN2M2ZjZlZWQ0N2IyMTBjZTI2MWYzMGQ4ZmZjZDFmMmE1YzA1MTA0YTdmMGQ5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWU5MWU5ZTNhZjBjZjIyNDY0NDM0OTZhZTE0Mjk0MzcyNTVjY2ExMGZlZjI2ZjYxZGU4MTYzMzAzZTA4YTZlNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmZhYjBhNWYxZDFlYjFjMDE5OTVjYmMwNzNlMjM3NWVhODNiOThhMTM4NzI3ZjdjZTA0NGE3Y2I3NDVkNGY0ZSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T15:06:46.110Z"
+    "at": "2026-12-13T15:49:41.743Z"
   }
 }
