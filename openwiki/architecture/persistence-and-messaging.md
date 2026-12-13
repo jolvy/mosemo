@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T10:53:03.631Z
+    at: 2026-12-13T15:06:46.110Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -35,6 +35,8 @@ sources:
     resource: repo://migrations/versions/2026-12-07_0000_d2e3f4a5b6c7_add_label_suggestion_thresholds.py
   - id: openwiki-source-5aba5963a81e1097c3352eb8
     resource: repo://migrations/versions/2026-12-08_0000_e3f4a5b6c7d8_add_label_activity_embeddings.py
+  - id: openwiki-source-b804e9804a571fdaebd50c4e
+    resource: repo://migrations/versions/2026-12-09_0000_f4a5b6c7d8e9_add_agent_answer_stop.py
   - id: openwiki-source-41b37a3a7fc5c266286c3c46
     resource: repo://src/mosemo/analytics/application/marking.py
   - id: openwiki-source-e650be5fbac67192522ee23b
@@ -87,7 +89,7 @@ sources:
     resource: repo://src/mosemo/shared/application/events.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-05T06:37:10.113Z" }
+generated: { by: "claude-code", at: "2026-12-13T15:06:46.110Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -147,6 +149,7 @@ generated: { by: "claude-code", at: "2026-12-05T06:37:10.113Z" }
 - 라벨 제안 개인화 리비전 셋이 가장 최근이다. `b0c1d2e3f4a5`는 `activity_label_proposals.confidence`(0~1 CHECK, 기존 행은 NULL)를, `c1d2e3f4a5b6`은 `activity_label_confirmations`에 확정 구간의 `activity`·`place`(기존 행은 NULL이라 다시 확정되기 전에는 예시로 쓰지 않음)와 `(account_id, place, updated_at DESC)` 인덱스를 더한다. `d2e3f4a5b6c7`은 제안에 `threshold`·`strength`·`basis` 열을 더하고(`strength`는 라벨 답에만 있다는 CHECK, 이미 준비된 라벨 제안은 `strong`으로 채우되 `threshold`·`basis`는 NULL이라 임계값 평가에서 빠진다), 계정당 한 행인 `label_suggestion_thresholds`(`account_id` 기본키, `value` 0.50~0.99 CHECK, `evaluated_at`, `accounts.id`를 `ON DELETE CASCADE`로 참조)를 만든다. 동작은 [현재 구조](current-structure.md)의 「labeling의 제안 임계값」을 본다.
 - 리비전 `e3f4a5b6c7d8`(#480)은 PostgreSQL 확장 `vector`(pgvector)와 `pg_trgm`을 `CREATE EXTENSION IF NOT EXISTS`로 켜고, 활동 임베딩 표 `label_activity_embeddings`(`activity` 텍스트, `embedding` `Vector(768)`, `model`, `created_at`, `accounts.id`를 `ON DELETE CASCADE`로 참조하는 `account_id`)를 만든다. `(account_id, md5(activity))` 유니크 인덱스로 계정·활동 문맥당 한 행을 보장하며, 근사 검색 인덱스와 트라이그램 인덱스는 아직 만들지 않는다. downgrade는 표만 지우고 다른 객체가 쓸 수 있는 확장은 남긴다. 확장이 필요하므로 로컬·테스트 DB 이미지는 `pgvector/pgvector:pg18`이다([docker-compose.yml](../../docker-compose.yml)).
 - 인덱스 리비전 `d6e7f8a9b0c1`(#343)은 앞에 인덱스가 없던 외래 키 열 9개(`activity_timeline_segments`의 `first_event_id`·`last_event_id`, `activity_label_confirmations`·`activity_label_proposals`의 `first_event_id`·라벨 참조 열, `focus_sessions`의 `device_id`·`label_id`, `activity_batch_receipts.device_id`)에 단일 열 B-tree 인덱스를 만든다. 부모 행을 지울 때 PostgreSQL이 자식 테이블을 외래 키 열로 조회하므로 순차 스캔을 피하려는 것이다. 운영 서버가 아직 없어 `CONCURRENTLY` 없이 만들며, 같은 인덱스가 observation·labeling `tables.py`에도 선언돼 있다.
+- 리비전 `f4a5b6c7d8e9`(#503)는 답변 중단을 저장한다. `agent_questions`에 `stopped`(boolean, 기존 `answered` 행은 false로 채움)와 `stop_requested_at`(중단 요청 시각)을 더하고, 답변 열 CHECK에 `stopped`를 포함시켜 `pending`이면 NULL, `answered`면 NOT NULL로 맞춘다. 새 CHECK `agent_questions_stop_requested_check`는 `pending`이 아닌 행에 `stop_requested_at`이 없도록 한다. `agent_answer_records.outcome` CHECK는 `stopped`를 허용한다. downgrade는 결과가 `stopped`인 답변 기록을 지우고 두 열을 떼므로 중단된 답변은 일반 답변으로 읽힌다. 동작은 [활동 에이전트](../domain/activity-agent.md)의 「스트리밍 질문과 답변 중단」을 본다.
 - 로컬 적용은 `poe migration-dev`(`alembic upgrade head`)다.
 
 ## 활동 배치 전달(Kafka)

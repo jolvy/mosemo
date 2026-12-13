@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7646f917ce1ad54e719493485d626273df2fd42e23e2fcdc2d7f75688a6d317a",
+  "pageVersion": "sha256:a9fac6b182fab5350855a6c0ba8e6cd86cc4491c0787e8767e344cf6a0345e8c",
   "claims": [
     {
       "id": "claim_914662bc78194b91873e79f37f592051",
@@ -313,7 +313,7 @@
       "statement": "agent_eval_run.py의 check 명령은 질문 세트와 판정 기준 TOML의 구성만 검사하며, 어긋나면 rejected 메시지와 종료 코드 2로 끝난다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_run.py#L1033-L1041",
+          "resource": "repo://scripts/agent_eval_run.py#L1044-L1052",
           "version": "repo-lines-v1:sha256:90c75c8291e264245ee4d57016e483ea6d988661da4fee59e2be043e46389450:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVhMzhlMjFlN2M0MmM4OTFmYjdiMmJiODRlNTI2ZTUzNjVjNTQwOWRjMGVmODJmZjFiODYzODVhN2UxOGFiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYyMzNiM2ZmZWEzMmEyM2RmNTMwNjUzNDM0OGYyZGVlNzc2YTVhNmY3NGZiNTMzMTc1ZGRjNTM5YThmZTQ2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU3MjJiOGM0ZjI4MzFhMDhhNmZmMTY4ZDE2NTExNGI2ZmRiYWNmOTg0MjE1MzY2Mjc3NjkzYmRjYjNiZDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         },
         {
@@ -327,15 +327,15 @@
       "statement": "agent_eval_run.py의 run 명령은 --confirm-host 불일치, git work tree 안의 --out, 남은 질문의 요청 수가 --max-requests 초과인 경우 모델 호출 전에 종료 코드 2로 거절하고, 실행 중 멈추면 종료 코드 1로 끝나며, 같은 인자로 재실행하면 완료된 질문을 건너뛰고 이어 한다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_run.py#L1004-L1030",
+          "resource": "repo://scripts/agent_eval_run.py#L1015-L1041",
           "version": "repo-lines-v1:sha256:b432fc80cdcf15c5972e42703cac78bb4bfaaab5f0ae2100d6f7928f6e4d5207:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOTI4ZTk3NGQyNzY4NGNiOWUzNTNkMjU1ZmY3NWJlZmFjZmYwMTk2NDEzZTAzZDZhYzkwOGU1OTJhODMxMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MjMzYjNmZmVhMzJhMjNkZjUzMDY1MzQzNDhmMmRlZTc3NmE1YTZmNzRmYjUzMzE3NWRkYzUzOWE4ZmU0NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiMjEyMjUyYmFmNzA4NzFmZTg1MmYyYzY4MTdmNTQ0Y2JhZmI5NDY4OGQ0YzM5YTg4YTg1Y2RlNzUwOGZjZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkYzBmNWJlMGI1YTQxNDJjOWNjZmQzZGRmYmFkMzkwMjgzZmJjMDNlYTg3OGJlMjg0ZThkMGYyNTk4ODhhNjAifQ"
         },
         {
-          "resource": "repo://scripts/agent_eval_run.py#L544-L551",
+          "resource": "repo://scripts/agent_eval_run.py#L545-L552",
           "version": "repo-lines-v1:sha256:a0fc27084094f88b4a50775d9565a0a6deff7bea1c2ab0e18c3d81f43a446517:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwMzJlOTY0ZDA5MzIzNTFlNWQxODUyNjkyODFiMTcxYTNhMDliMDhiMjg2ZTY2MWVhNDcwMzIzYzgyZWI0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQyZTk4NDVhYmRhMjEwZmNjZDZkNzI0MjM5NzE5NjE1NTQyODJmOWY2MWI0MTJjMWMwOGVkNmMzNDRkMTIyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDcyZjJlOTQzM2U4YjEwNjcyMWZlYjA1YmZmZGRiOGRjYzkxNGI1NDAwOGEyYWEzOTlkNGI0MTM4YzQ5YmNhNiJ9"
         },
         {
-          "resource": "repo://scripts/agent_eval_run.py#L898-L925",
+          "resource": "repo://scripts/agent_eval_run.py#L907-L934",
           "version": "repo-lines-v1:sha256:344df7fb9e6ad93afb78be5cd1802dc7778616cf4af6463f75d2b59fdaff0004:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDg2NTY4MGY1NjhlNGU4MDUyOGE5NzkxZDQ5NDk5OTI4ZTlkMGZlY2I3ODI2ZDA3MWQwODBlMzMxOGNiOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MmY5N2NiM2IzZTZmNTk2MDg3ZDEwMTI4Y2M4ZGQ4MWRiNDVhYTJmMWZmZmE3ZmYwOTQwOGUyOThkOTMzZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2NGE5ZTk1ZTI0MmQ4MjMyZTcxZTRmMWMyODYwMzUzMDM5MWVkNjg1NTZhMDc5NDk3ZmJiNGU1MGE0ZDJlNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjY2Q4ZWZhMzdjNDg2MWNiZmY5MDVhYTU4YzYwYTFmMjYyNWMzOTFmOTBiOGU2NTQxNGE2NDkzNTBkMjY1MzkifQ"
         }
       ]
@@ -379,7 +379,7 @@
       "statement": "agent_eval_score.py의 report 하위 명령은 모델을 부르지 않고 실행·판정 파일을 읽어 summary.json과 report.md를 쓰며, 표식 문자열·judge_failed 행·final 행 없는 불일치·섞인 프롬프트 버전이면 종료 코드 1로 아무것도 쓰지 않는다. 실행 결과 파일 이름은 run과 같은 runs.jsonl이다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_run.py#L293-L293",
+          "resource": "repo://scripts/agent_eval_run.py#L291-L291",
           "version": "repo-lines-v1:sha256:b32aea28118b4eea320984ddb174ea1540ae0012ea789f3299d3100d59ce04c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMyYWVhMjgxMThiNGVlYTMyMDk4NGRkYjE3NGVhMTU0MGFlMDAxMmVhNzg5ZjMyOTlkMzEwMGQ1OWNlMDRjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMyYWVhMjgxMThiNGVlYTMyMDk4NGRkYjE3NGVhMTU0MGFlMDAxMmVhNzg5ZjMyOTlkMzEwMGQ1OWNlMDRjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VjZTQxZTliZTdiYTNlN2FhNzM3MGJkZmQ4NzhjNTA1MzI5NjU4NDdkZGE2OTZjYjc1NjU0MTU3NjlmNzg4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ZmMmQ0ZmJjMzZiNTE1ZWZiYmY3ODkzZGUwMDI1ZjNkZDU2NzNlMjU3MmQ1M2I1MzE1ODFmYWJmMjhlOTI1YiJ9"
         },
         {
@@ -407,18 +407,28 @@
       "statement": "agent_eval_run.py의 run은 각 전송 행을 runs.jsonl에 덧붙이고 답변 모델 메시지를 같은 out 디렉터리의 transcripts.jsonl에 이어 쓰며, 재개는 행 파일만 읽는다.",
       "evidence": [
         {
-          "resource": "repo://scripts/agent_eval_run.py#L295-L295",
+          "resource": "repo://scripts/agent_eval_run.py#L293-L293",
           "version": "repo-lines-v1:sha256:331850b00edb0b3a7de38090b44439c69c4f5a5a50cbf4c2b59f9301efeb1f18:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzMxODUwYjAwZWRiMGIzYTdkZTM4MDkwYjQ0NDM5YzY5YzRmNWE1YTUwY2JmNGMyYjU5ZjkzMDFlZmViMWYxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzMxODUwYjAwZWRiMGIzYTdkZTM4MDkwYjQ0NDM5YzY5YzRmNWE1YTUwY2JmNGMyYjU5ZjkzMDFlZmViMWYxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzM2Y2I1YTA5ZjY4YWQwYzQ4ZDI3MDIxYjdlMGU1YjU1YjdmZDE4ZjllYzQ1MDA5NmZhMTY3ZmIxMWQzOGFmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ZmMmQ0ZmJjMzZiNTE1ZWZiYmY3ODkzZGUwMDI1ZjNkZDU2NzNlMjU3MmQ1M2I1MzE1ODFmYWJmMjhlOTI1YiJ9"
         },
         {
-          "resource": "repo://scripts/agent_eval_run.py#L810-L830",
+          "resource": "repo://scripts/agent_eval_run.py#L811-L831",
           "version": "repo-lines-v1:sha256:f66c9e9afffffc7061d22843e4aa1344af6dc9a0ef7e04e8cdd3e983e19bbda6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwOTNkY2UwMmZhM2U1YzBiOGMxYzg2YWM2N2U4NzYzZTNhMjQ5YWFhZDAxZjlhOGVkZTJkNjcyNzE1MGJkNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2MTBiNTE1YmUwMmYyMjJiMDE0NzMwNWY0MmYxMTJiNzU3MDI5MWZkZTdjMTAxYWU1YzRmN2U1ODM3MDU1ZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjZjViNTRkN2Q4MGE5ZTI1MjBiZGNlODVmMGZmMmU4MzdiODNmMDYxYWEzODI0NDlhMGRmMzY3MWE3YTM5M2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ZWI1ZjI5ZjE1ODc4ZjNiYmJmYjJmODhkMGNhMjdhNzUyMmVlZWRlYWU5NmUzZDg3ZTY0MTZlZTQyOTY1YjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4dd22e6be8bc4b448228e44a4543c7a7",
+      "statement": "test_request_input_edge_cases_api.py derives every public API request input from the test app's OpenAPI document, puts one bad value in one leaf of an otherwise valid request, and asserts only that the status is below 500; cases that still return 5xx are strict xfails in EXPECTED_FAILURES.",
+      "evidence": [
+        {
+          "resource": "repo://tests/integration/entrypoints/test_request_input_edge_cases_api.py#L1-L20",
+          "version": "repo-lines-v1:sha256:6738e754941ed2928cbeede5be582954f1b7846cd77fada409145c655143c48a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1YzQ3NTUxMWM3OWE1MmM5OTc4MDU3OGFjNmQ4M2Q5NWJkYTMzNTk3ZDRmZThhOWYwZDZiNWI1NjljYTllN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1MzExNjQ5ODJkMTM2MzQ4ZGFiYWY0MDRkNmQ3MWRjZTIwNmMxOGZhYjZlMzJkNGU3ZmI3ZmVkYmNjMzRkZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExZGFhNjU4ZDZmMzljZWQ0MDE0OGI1MDg0YzY4NTY1ZGRmM2EzZWFmODEwZDExYmI1NzM0NTkzZDUyZjc4ZTgifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T12:08:25.744Z"
+    "at": "2026-12-13T15:06:46.110Z"
   }
 }
