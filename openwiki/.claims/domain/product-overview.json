@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2a989254cb85139351dc493d74105444e50b483f2deb7ffb2ff37dd13edef04e",
+  "pageVersion": "sha256:cca369bbd6be2fb7ce76217a1869b2c0780c716a0b0e5ba5c17d36e9a8d6ae7e",
   "claims": [
     {
       "id": "claim_2d34ecd86f17470eb1d762380fe5a7af",
@@ -101,8 +101,12 @@
       "statement": "집중 세션 완료 요청의 pauses는 최대 1000개의 선택 필드이고, 조회 응답은 일시중지 정보가 보고되지 않은 세션에 pauses를 null로 돌려준다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/observation/presentation/focus_sessions/schemas.py#L27-L103",
-          "version": "repo-lines-v1:sha256:aaf1a72e690672855efb5ad7fca43f9e62959c30455fd011933d1be860e583d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkOTBmNDE0ODEzY2Y0OGQ3Yjc1MWM4ZTBmZDdmNzUyYTZlZWM0OWFiNTAxNWQ3Y2YzYzE0ZTI0M2FkYzY5N2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/mosemo/observation/presentation/focus_sessions/schemas.py#L62-L66",
+          "version": "repo-lines-v1:sha256:8ea4e856ecd39fe3a8aa0ba5d47d76a8957ea8ae555eb5800a0a6f1d26795368:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZjNGYzMTZjMTg0MGQ4NDQ3OGZkNWVlNmZmMTllOTc0NTIyN2M0NmVhMDI4ZWQxMTkxMjA2YmJiOTIyNWQ2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjhjNzcxNWUyMWFlMjRhZTczYmM1ZTNmM2RhNWYzNGY1YjRjNjg3MjEyNzJiYzhmZmY5ZjIyNGQ0YWI4YmUxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmUxMTlmZTRmNzBlYmZlMGRkYjE5MjRiOWIxZjFmMDlkNjJjZjQ3ZjY2NzY0ZTViZjAwYTEwYTkyYTM5ZWMyYiJ9"
+        },
+        {
+          "resource": "repo://src/mosemo/observation/presentation/focus_sessions/schemas.py#L93-L116",
+          "version": "repo-lines-v1:sha256:6f6f433ad6fb56e685190b594ab41f3eaaa30cffa57972f03520f6c960e7f424:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiMmYwNjQ4OTUwYTgyZWFmNjExMWI0ZWQ1YzZlNDA0OTdjNDk1NWRmODJlYmI5ZjM5YjhlODI0NWY4ZDFiOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiMzNjYzM5ZGI3YzAwNWYyMzVjMTg5ODBhNzY1YTRkOTQyMjMxYWVlMDdhZTk5MTUxNjNkODQ0NGZmYjdhZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -149,6 +153,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T04:32:41.591Z"
+    "at": "2026-12-13T15:49:41.743Z"
   }
 }
