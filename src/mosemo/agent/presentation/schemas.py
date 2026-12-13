@@ -9,6 +9,7 @@ from mosemo.shared.presentation.schemas import (
     ApiRequestModel,
     ApiResponseModel,
     PublicTimestamp,
+    RequestText,
 )
 
 QUESTION_TEXT_MAX_LENGTH = 2_000
@@ -30,7 +31,7 @@ class QuestionRequest(ApiRequestModel):
         description="이어 물을 대화입니다. null이면 서버가 새 대화를 만듭니다."
     )
     text: Annotated[
-        str,
+        RequestText,
         Field(min_length=1, max_length=QUESTION_TEXT_MAX_LENGTH),
         AfterValidator(_not_blank),
     ] = Field(

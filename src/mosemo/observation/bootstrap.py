@@ -131,13 +131,14 @@ class Observation:
             focus_sessions=focus_sessions,
             devices=devices,
             dispatcher=dispatcher,
+            clock=clock,
         )
         self.complete_focus_session = CompleteFocusSession(
             accounts=accounts,
             focus_sessions=focus_sessions,
-            activity_records=ActivityRecordRepository(),
             labels=labels,
             dispatcher=dispatcher,
+            clock=clock,
         )
         self.list_completed_focus_sessions = ListCompletedFocusSessions(
             focus_sessions=focus_sessions, accounts=accounts, clock=clock

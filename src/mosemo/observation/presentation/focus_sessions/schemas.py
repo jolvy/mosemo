@@ -8,6 +8,7 @@ from mosemo.shared.presentation.schemas import (
     ApiRequestModel,
     ApiResponseModel,
     ObservationTimestamp,
+    RequestText,
 )
 
 
@@ -16,7 +17,13 @@ class FocusSessionCreateRequest(ApiRequestModel):
 
     id: UUID = Field(description="재시도에도 유지하는 클라이언트 발급 세션 UUID입니다.")
     device_id: UUID = Field(description="세션을 시작한 등록 기기 식별자입니다.")
-    started_at: ObservationTimestamp = Field(description="UTC 세션 시작 시각입니다.")
+    started_at: ObservationTimestamp = Field(
+        description=(
+            "UTC 세션 시작 시각입니다. 새 세션은 서버 처리 시각 24시간 전부터 "
+            "서버 처리 시각까지(양 끝 포함)만 받습니다. 같은 세션 ID와 내용의 "
+            "재시도는 이 범위를 검사하지 않습니다."
+        )
+    )
     target_seconds: int = Field(
         ge=0,
         le=359999,
@@ -37,14 +44,20 @@ class FocusSessionCompleteRequest(ApiRequestModel):
     """종료한 세션의 작업 시간과 라벨을 확정하는 요청입니다."""
 
     ended_at: ObservationTimestamp = Field(
-        description="일시중지 포함 UTC 세션 종료 시각입니다."
+        description=(
+            "일시중지 포함 UTC 세션 종료 시각입니다. 첫 완료는 세션 시작 시각부터 "
+            "서버 처리 시각까지(양 끝 포함)만 받습니다. 같은 완료의 재시도는 이 "
+            "범위를 검사하지 않습니다."
+        )
     )
     work_seconds: int = Field(
         ge=0, le=2147483647, description="일시중지 시간을 제외한 실제 작업 초입니다."
     )
     label_id: UUID = Field(description="계정의 활성 라벨 식별자입니다.")
-    description: str = Field(
-        default="", max_length=10000, description="선택적인 작업 설명입니다."
+    description: RequestText = Field(
+        default="",
+        max_length=10000,
+        description="선택적인 작업 설명입니다. NUL이나 짝 없는 surrogate가 있으면 거절합니다.",
     )
     pauses: list[FocusSessionPauseRequest] | None = Field(
         default=None,

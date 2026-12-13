@@ -6,8 +6,8 @@ request body (nested objects, array items, every `oneOf` variant) and every
 query, path, header, and cookie parameter. A case takes an operation's valid
 base request, puts one bad value chosen by the leaf's type and format in one
 leaf, and checks only that the response status is below 500. Cases that end in
-a 5xx today are strict xfails in `EXPECTED_FAILURES`; #523 removes them as it
-fixes each one.
+a 5xx today are strict xfails in `EXPECTED_FAILURES`; #523 fixed and removed
+the ones found when this test was added.
 
 The app mounts `v1_api_router` with the exception handlers and the batch body
 limit middleware. Kakao, the batch publisher, and the answer model are
@@ -381,39 +381,10 @@ UNSENDABLE: dict[str, set[str]] = {
 
 # -- expected failures -----------------------------------------------------------
 #
-# Cases that end in a 5xx today. #523 removes each entry as it fixes the cause.
+# Cases that end in a 5xx today, each a strict xfail. #523 fixed and removed
+# the cases found when this test was added.
 
-COMPLETION = "PUT:/api/v1/focus-sessions/{focus_session_id}/completion"
-FOCUS_SESSIONS = "POST:/api/v1/focus-sessions"
-CALLBACK = "GET:/api/v1/auth/kakao/callback"
-EXPECTED_FAILURES: dict[str, str] = {
-    f"{COMPLETION}:body:description:{NUL}": (
-        "#1: asyncpg CharacterNotInRepertoireError storing the description"
-    ),
-    f"POST:/api/v1/auth/token:body:code:{LONE_SURROGATE}": (
-        "#2: UnicodeEncodeError in authorization_code_digest"
-    ),
-    f"{CALLBACK}:query:state:{NON_ASCII}": (
-        "#3: TypeError from secrets.compare_digest in _checked_callback"
-    ),
-    f"{FOCUS_SESSIONS}:body:startedAt:year_9999": (
-        "#4: the follow-up completion raises OverflowError in MarkScope"
-    ),
-    f"{FOCUS_SESSIONS}:body:startedAt:year_1": (
-        "#5: the created session fails response model validation"
-    ),
-    f"{CALLBACK}:cookie:kakao_oauth_state:{NON_ASCII}": (
-        "TypeError from secrets.compare_digest in _checked_callback"
-    ),
-    f"POST:/api/v1/agent/questions:body:text:{NUL}": (
-        "asyncpg CharacterNotInRepertoireError storing the question "
-        "(agent/infrastructure/conversations.py add_pending)"
-    ),
-    f"POST:/api/v1/agent/questions/stream:body:text:{NUL}": (
-        "asyncpg CharacterNotInRepertoireError storing the question "
-        "(agent/infrastructure/conversations.py add_pending)"
-    ),
-}
+EXPECTED_FAILURES: dict[str, str] = {}
 
 # -- base requests -----------------------------------------------------------------
 

@@ -15,6 +15,8 @@ from mosemo.observation.domain.focus_sessions import (
 )
 
 STARTED_AT = datetime(2026, 9, 14, tzinfo=UTC)
+# The server time the completions in these tests are handled at.
+NOW = STARTED_AT + timedelta(hours=1)
 
 
 def make_session(*, target_seconds: int = 0) -> FocusSession:
@@ -37,7 +39,8 @@ def test_complete_rejects_work_beyond_target() -> None:
                 work_seconds=61,
                 label_id=uuid4(),
                 description="",
-            )
+            ),
+            now=NOW,
         )
 
     assert session.ended_at is None
@@ -138,7 +141,7 @@ def test_complete_rejects_pauses_outside_the_session_or_overlapping(
     session = make_session()
 
     with pytest.raises(FocusSessionInvalidTimeError):
-        session.complete(completion(pauses=pauses))
+        session.complete(completion(pauses=pauses), now=NOW)
 
     assert session.ended_at is None
     assert session.events == []
@@ -148,7 +151,8 @@ def test_complete_accepts_touching_pauses_and_session_boundaries() -> None:
     session = make_session()
 
     session.complete(
-        completion(pauses=(pause(15, 20), pause(5, 15), pause(0, 5)), work_seconds=0)
+        completion(pauses=(pause(15, 20), pause(5, 15), pause(0, 5)), work_seconds=0),
+        now=NOW,
     )
 
     assert spans(session) == [
@@ -161,7 +165,9 @@ def test_complete_accepts_touching_pauses_and_session_boundaries() -> None:
 def test_complete_drops_zero_length_pauses_and_sorts_the_rest() -> None:
     session = make_session()
 
-    session.complete(completion(pauses=(pause(10, 12), pause(3, 3), pause(1, 2))))
+    session.complete(
+        completion(pauses=(pause(10, 12), pause(3, 3), pause(1, 2))), now=NOW
+    )
 
     assert session.pauses_reported
     assert spans(session) == [pause(1, 2).span(), pause(10, 12).span()]
@@ -176,17 +182,17 @@ def test_complete_allows_work_up_to_two_seconds_over_the_analysable_time(
     request = completion(pauses=(pause(5, 10),), work_seconds=900 + extra)
 
     if accepted:
-        session.complete(request)
+        session.complete(request, now=NOW)
         assert session.work_seconds_gap() == -extra
     else:
         with pytest.raises(FocusSessionInvalidTimeError):
-            session.complete(request)
+            session.complete(request, now=NOW)
 
 
 def test_complete_without_pause_info_counts_the_whole_session() -> None:
     session = make_session()
 
-    session.complete(completion(work_seconds=1202))
+    session.complete(completion(work_seconds=1202), now=NOW)
 
     assert not session.pauses_reported
     assert session.pauses == []
@@ -197,25 +203,27 @@ def test_complete_distinguishes_no_pause_info_from_no_pauses() -> None:
     without_info = make_session()
     without_pauses = make_session()
 
-    without_info.complete(completion(pauses=None))
-    without_pauses.complete(completion(pauses=(pause(4, 4),)))
+    without_info.complete(completion(pauses=None), now=NOW)
+    without_pauses.complete(completion(pauses=(pause(4, 4),)), now=NOW)
 
     assert not without_info.pauses_reported
     assert without_pauses.pauses_reported
     assert without_pauses.pauses == []
     with pytest.raises(FocusSessionConflictError):
-        without_info.complete(completion(pauses=()))
+        without_info.complete(completion(pauses=()), now=NOW)
     with pytest.raises(FocusSessionConflictError):
-        without_pauses.complete(completion(pauses=None))
+        without_pauses.complete(completion(pauses=None), now=NOW)
 
 
 def test_first_completion_records_one_event_and_identical_retry_records_none() -> None:
     session = make_session()
     request = completion(pauses=(pause(5, 6), pause(1, 2)))
 
-    session.complete(request)
+    session.complete(request, now=NOW)
     # The retry sends the pauses in another order and with a zero-length one.
-    session.complete(completion(pauses=(pause(1, 2), pause(7, 7), pause(5, 6))))
+    session.complete(
+        completion(pauses=(pause(1, 2), pause(7, 7), pause(5, 6))), now=NOW
+    )
 
     assert session.events == [
         FocusSessionCompleted(
@@ -229,10 +237,10 @@ def test_first_completion_records_one_event_and_identical_retry_records_none() -
 
 def test_retry_with_other_pauses_conflicts() -> None:
     session = make_session()
-    session.complete(completion(pauses=(pause(1, 2),)))
+    session.complete(completion(pauses=(pause(1, 2),)), now=NOW)
 
     with pytest.raises(FocusSessionConflictError):
-        session.complete(completion(pauses=(pause(1, 3),)))
+        session.complete(completion(pauses=(pause(1, 3),)), now=NOW)
 
     assert spans(session) == [pause(1, 2).span()]
     assert len(session.events) == 1
@@ -261,6 +269,65 @@ def test_microsecond_pauses_leave_exact_whole_analysable_seconds() -> None:
         ),
     )
 
-    session.complete(request)
+    session.complete(request, now=NOW)
 
     assert session.work_seconds_gap() == -2
+
+
+MICROSECOND = timedelta(microseconds=1)
+
+
+@pytest.mark.parametrize(
+    ("started_at", "within"),
+    [
+        pytest.param(NOW - timedelta(hours=24), True, id="24-hours-before"),
+        pytest.param(
+            NOW - timedelta(hours=24) - MICROSECOND, False, id="before-the-window"
+        ),
+        pytest.param(NOW, True, id="now"),
+        pytest.param(NOW + MICROSECOND, False, id="after-now"),
+    ],
+)
+def test_starts_within_window_includes_both_ends(
+    started_at: datetime, within: bool
+) -> None:
+    session = FocusSession(
+        id=uuid4(),
+        account_id=uuid4(),
+        device_id=uuid4(),
+        started_at=started_at,
+        target_seconds=0,
+    )
+
+    assert session.starts_within_window(now=NOW) is within
+
+
+@pytest.mark.parametrize(
+    ("now", "accepted"),
+    [
+        pytest.param(ENDED_AT, True, id="ended-now"),
+        pytest.param(ENDED_AT - MICROSECOND, False, id="ended-after-now"),
+    ],
+)
+def test_complete_rejects_an_end_after_now(now: datetime, accepted: bool) -> None:
+    session = make_session()
+
+    if accepted:
+        session.complete(completion(), now=now)
+        assert session.ended_at == ENDED_AT
+    else:
+        with pytest.raises(FocusSessionInvalidTimeError):
+            session.complete(completion(), now=now)
+        assert session.ended_at is None
+        assert session.events == []
+
+
+def test_identical_completion_retry_is_not_checked_against_now() -> None:
+    session = make_session()
+    session.complete(completion(), now=NOW)
+
+    # The server time has moved back before the stored end.
+    session.complete(completion(), now=STARTED_AT)
+
+    assert session.ended_at == ENDED_AT
+    assert len(session.events) == 1

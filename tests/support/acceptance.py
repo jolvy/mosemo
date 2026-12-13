@@ -5,6 +5,9 @@ the server's acceptance time or after it. Tests that send records at fixed past
 times request `acceptance_clock` and set its `now` before each request; tests
 that do not request it keep the real clock. Only the acceptance clock changes:
 the legacy projection clock keeps its own value.
+
+`focus_session_clock` does the same for the focus session start and completion
+time range.
 """
 
 from datetime import UTC, datetime
@@ -42,3 +45,21 @@ def acceptance_clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
         OBSERVATION.process_legacy_activity_batch,
         clock=FakeClock(utc_now()),
     )
+
+
+@pytest.fixture
+def focus_session_clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
+    """The server time of the API's import-time focus session start and
+    completion use cases, which accept times up to this clock's `now`.
+
+    Starts at the real current time; set `now` (or `advance`) before a request.
+    """
+    from mosemo.entrypoints.api.contexts import OBSERVATION
+
+    clock = FakeClock(utc_now())
+    for use_case in (
+        OBSERVATION.start_focus_session,
+        OBSERVATION.complete_focus_session,
+    ):
+        monkeypatch.setattr(use_case, "_clock", clock)
+    return clock

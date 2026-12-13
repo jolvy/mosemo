@@ -55,10 +55,12 @@ async def api(
     integration_database_url: str,
     identity_config: IdentityConfig,
     acceptance_clock: FakeClock,
+    focus_session_clock: FakeClock,
 ) -> AsyncIterator[
     tuple[httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI]
 ]:
     acceptance_clock.now = ACCEPTED_AT
+    focus_session_clock.now = ACCEPTED_AT
     engine = create_async_engine(integration_database_url)
     factory = async_sessionmaker(engine, expire_on_commit=False)
     app = FastAPI()

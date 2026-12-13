@@ -79,6 +79,13 @@ PublicTimestamp = Annotated[
 ]
 
 
+# PostgreSQL text and jsonb reject NUL, and a lone surrogate has no UTF-8
+# encoding. The pattern rejects NUL, and pydantic-core rejects a lone surrogate
+# (`string_unicode`) in any string that carries a constraint.
+RequestText = Annotated[str, Field(pattern=r"^[^\x00]*$")]
+"""A request body string without NUL or lone surrogates."""
+
+
 class ApiRequestModel(BaseModel):
     """Mosemo 공개 JSON 요청이 사용하는 공통 모델입니다."""
 

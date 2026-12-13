@@ -33,9 +33,6 @@ from mosemo.observation.domain.focus_sessions import (
     FocusSession,
     FocusSessionCompletion,
 )
-from mosemo.observation.infrastructure.activity_records import (
-    ActivityRecordRepository,
-)
 from mosemo.observation.infrastructure.focus_sessions import FocusSessionRepository
 from mosemo.observation.infrastructure.tables import activity_records, focus_sessions
 from mosemo.observation.presentation.activities.schemas import ActivityBatchRequest
@@ -186,9 +183,9 @@ async def test_consumer_batch_and_completion_take_the_account_lock_first(
     complete = CompleteFocusSession(
         accounts=create_account_directory(),
         focus_sessions=FocusSessionRepository(),
-        activity_records=ActivityRecordRepository(),
         labels=create_label_catalog(),
         dispatcher=dispatcher,
+        clock=utc_now,
     )
     completion = FocusSessionCompletion(
         ended_at=datetime(2026, 9, 14, 0, 20, tzinfo=UTC),
