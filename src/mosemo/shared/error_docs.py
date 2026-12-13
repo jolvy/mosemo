@@ -16,6 +16,10 @@ ERROR_DOCS: Mapping[ApiErrorCode, ErrorDocs] = {
         summary="Method not allowed",
         description="요청 method가 해당 API route에서 허용되지 않습니다.",
     ),
+    CommonErrorCode.REQUEST_BODY_TOO_LARGE: ErrorDocs(
+        summary="Request body too large",
+        description="요청 본문은 256 KiB 이하입니다.",
+    ),
     CommonErrorCode.INVALID_ARGUMENT: ErrorDocs(
         summary="Invalid argument",
         description="요청 입력값 검증에 실패했습니다.",

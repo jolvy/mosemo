@@ -479,6 +479,28 @@ def test_public_error_examples_match_status_and_common_schema(
     }
 
 
+def test_body_operations_document_the_body_limit_413(
+    openapi_document: dict[str, Any],
+) -> None:
+    batches = {
+        ("post", "/api/v1/activities/batches"),
+        ("post", "/api/v1/activities/batches/legacy"),
+    }
+    for path, method, operation in _iter_operations(openapi_document):
+        too_large = operation["responses"].get("413")
+        if "requestBody" not in operation:
+            assert too_large is None, (method, path)
+            continue
+        expected = (
+            {"ACTIVITY_BATCH_TOO_LARGE"}
+            if (method, path) in batches
+            else {"REQUEST_BODY_TOO_LARGE"}
+        )
+        assert set(too_large["content"]["application/json"]["examples"]) == (
+            expected
+        ), (method, path)
+
+
 def test_kakao_callback_keeps_optional_query_parameters(
     openapi_document: dict[str, Any],
 ) -> None:
