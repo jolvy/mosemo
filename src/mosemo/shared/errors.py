@@ -40,6 +40,10 @@ class CommonErrorCode(ApiErrorCode):
         code=405,
         message="Method not allowed",
     )
+    REQUEST_BODY_TOO_LARGE = ErrorSpec(
+        code=413,
+        message="Request body is too large",
+    )
     INVALID_ARGUMENT = ErrorSpec(
         code=422,
         message="Request validation failed.",

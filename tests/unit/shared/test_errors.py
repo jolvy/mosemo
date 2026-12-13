@@ -119,6 +119,7 @@ def test_common_error_codes_contain_the_shared_specs() -> None:
         ("AUTH_INVALID_ACCESS_TOKEN", 401, "Invalid or expired access token"),
         ("REQUEST_ROUTE_NOT_FOUND", 404, "API route not found"),
         ("REQUEST_METHOD_NOT_ALLOWED", 405, "Method not allowed"),
+        ("REQUEST_BODY_TOO_LARGE", 413, "Request body is too large"),
         ("INVALID_ARGUMENT", 422, "Request validation failed."),
         ("INTERNAL_SERVER_ERROR", 500, "Internal server error"),
     ]

@@ -1,4 +1,5 @@
 from collections.abc import Iterable, Iterator, Mapping
+from http import HTTPStatus
 from typing import Any
 
 from fastapi import FastAPI
@@ -9,6 +10,7 @@ from mosemo.agent.public import AgentErrorCode
 from mosemo.analytics import bootstrap as analytics_bootstrap
 from mosemo.analytics.public import AnalyticsErrorCode
 from mosemo.entrypoints.api.exception_handlers import is_no_store_path
+from mosemo.entrypoints.api.middleware import is_batch_body_request
 from mosemo.identity import bootstrap as identity_bootstrap
 from mosemo.identity.public import IdentityErrorCode
 from mosemo.labeling import bootstrap as labeling_bootstrap
@@ -119,6 +121,32 @@ def _remove_framework_validation_responses(schema: dict[str, Any]) -> None:
     schemas.pop("ValidationError", None)
 
 
+def _document_body_limit(schema: dict[str, Any]) -> None:
+    """RequestBodyLimitMiddleware answers 413 to any operation that takes a
+    body; the batches document their own 413."""
+    too_large = CommonErrorCode.REQUEST_BODY_TOO_LARGE
+    for path, path_item in schema["paths"].items():
+        for method, operation in path_item.items():
+            if (
+                not isinstance(operation, dict)
+                or "requestBody" not in operation
+                or is_batch_body_request(method.upper(), path)
+            ):
+                continue
+            operation["responses"][str(too_large.code)] = {
+                "description": HTTPStatus(too_large.code).phrase,
+                "content": {
+                    "application/json": {
+                        "schema": {"$ref": _ERROR_RESPONSE_REF},
+                        "examples": {too_large.status: {}},
+                    }
+                },
+            }
+            operation["responses"] = dict(
+                sorted(operation["responses"].items(), key=lambda item: int(item[0]))
+            )
+
+
 _NO_STORE_HEADER = {
     "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
     "schema": {"type": "string", "const": "no-store"},
@@ -152,6 +180,7 @@ def public_openapi(app: FastAPI) -> dict[str, Any]:
     )
     _document_stream_errors_as_json(schema)
     _remove_framework_validation_responses(schema)
+    _document_body_limit(schema)
     fill_error_examples(schema, merge_error_docs(REGISTERED_ERROR_DOCS.values()))
     document_no_store(schema)
     app.openapi_schema = schema

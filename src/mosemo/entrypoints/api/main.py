@@ -10,7 +10,10 @@ from mosemo.entrypoints.api.activity_batches import compose_messaging_app
 from mosemo.entrypoints.api.config import get_api_config
 from mosemo.entrypoints.api.contexts import AGENT, IDENTITY
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
-from mosemo.entrypoints.api.middleware import RedactSensitiveQueryStringMiddleware
+from mosemo.entrypoints.api.middleware import (
+    RedactSensitiveQueryStringMiddleware,
+    RequestBodyLimitMiddleware,
+)
 from mosemo.entrypoints.api.openapi import public_openapi
 from mosemo.entrypoints.api.routes import v1_api_router
 from mosemo.platform.database.config import get_database_settings
@@ -40,6 +43,9 @@ Mosemo 공개 API입니다.
   `loc`, `msg`, `type` 원문만 가집니다.
 - 404·405·500은 모든 v1 public operation의 공통 JSON 오류이며, 422는 실제 요청
   입력 검증이 있는 operation에만 선언합니다.
+- 본문이 256KiB를 넘는 요청은 경로와 관계없이 413 `REQUEST_BODY_TOO_LARGE`이며,
+  문서에는 요청 본문을 받는 operation에만 선언합니다. 활동 배치는 전용 코드를
+  씁니다.
 - 애플리케이션이 처리하지 못한 예외는 `500 INTERNAL_SERVER_ERROR` envelope로
   반환하며, 원본 예외 정보는 응답에 포함하지 않습니다.
 - 응답 전송이 시작된 뒤 발생한 오류, proxy가 자체 생성한 오류, OAuth
@@ -78,6 +84,8 @@ def create_app() -> FastAPI:
     )
 
     register_exception_handlers(app)
+    # Inside the query redaction, so a 413 still clears the callback query.
+    app.add_middleware(RequestBodyLimitMiddleware)
     app.add_middleware(RedactSensitiveQueryStringMiddleware)
     app.include_router(v1_api_router)
     app.dependency_overrides[get_current_account] = IDENTITY.current_account_provider()

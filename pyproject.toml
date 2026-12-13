@@ -128,6 +128,7 @@ source_modules = [
     "mosemo.shared.errors",
     "mosemo.shared.presentation.responses",
     "mosemo.entrypoints.api.exception_handlers",
+    "mosemo.entrypoints.api.middleware",
 ]
 forbidden_modules = [
     "mosemo.shared.openapi",
