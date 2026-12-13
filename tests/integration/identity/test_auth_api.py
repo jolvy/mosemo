@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import ANY, Mock, create_autospec, sentinel
@@ -454,4 +455,80 @@ def test_token_unexpected_fields_point_to_the_containing_object(
     assert "code_verifier" in response.text
     assert "secret-code" not in response.text
     assert "secret-verifier" not in response.text
+    service.exchange.execute.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("state", "state_cookie"),
+    [
+        pytest.param("상태", b"abc", id="non-ascii-query"),
+        pytest.param("abc", b"\xe9", id="non-ascii-cookie"),
+        # The cookie header is decoded as latin-1, so b"\xe9" is the same "é".
+        pytest.param("\xe9", b"\xe9", id="same-non-ascii"),
+    ],
+)
+def test_callback_with_a_non_ascii_state_is_a_state_mismatch(
+    identity_config: IdentityConfig, state: str, state_cookie: bytes
+) -> None:
+    service = make_service()
+    app = make_app(identity_config=identity_config, service=service)
+    cookie = (
+        b"kakao_oauth_state="
+        + state_cookie
+        + b"; kakao_oauth_pkce_challenge="
+        + CODE_CHALLENGE.encode()
+    )
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/v1/auth/kakao/callback",
+            params={"code": "authorization-code", "state": state},
+            headers={b"cookie": cookie},
+            follow_redirects=False,
+        )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["status"] == "AUTH_INVALID_OAUTH_CONTEXT"
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["pragma"] == "no-cache"
+    expired = response.headers.get_list("set-cookie")
+    assert len(expired) == 2
+    assert all(
+        cookie.startswith(("kakao_oauth_state=", "kakao_oauth_pkce_challenge="))
+        and "max-age=0" in cookie.lower()
+        for cookie in expired
+    )
+    service.log_in.execute.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        pytest.param({"code": "\ud800"}, id="surrogate-code"),
+        pytest.param({"code": "a\0b"}, id="nul-code"),
+        pytest.param({"codeVerifier": "\ud800" + "A" * 42}, id="surrogate-verifier"),
+        pytest.param({"codeVerifier": "\0" + "A" * 42}, id="nul-verifier"),
+    ],
+)
+def test_token_rejects_nul_or_lone_surrogate_as_invalid_argument(
+    identity_config: IdentityConfig, field: dict[str, str]
+) -> None:
+    service = make_service()
+    app = make_app(identity_config=identity_config, service=service)
+    body = {
+        "grantType": "authorization_code",
+        "code": "authorization-code",
+        "codeVerifier": CODE_VERIFIER,
+    } | field
+
+    with TestClient(app) as client:
+        # `json.dumps` escapes the lone surrogate as the ASCII text `\ud800`.
+        response = client.post(
+            "/api/v1/auth/token",
+            content=json.dumps(body),
+            headers={"content-type": "application/json"},
+        )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
     service.exchange.execute.assert_not_awaited()

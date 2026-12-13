@@ -14,6 +14,7 @@ from mosemo.observation.domain.focus_sessions import (
     FocusSession,
     FocusSessionCompletion,
     FocusSessionConflictError,
+    FocusSessionInvalidTimeError,
     FocusSessionNotFoundError,
 )
 from mosemo.observation.infrastructure.activity_records import (
@@ -71,11 +72,13 @@ class StartFocusSession(UseCase):
         focus_sessions: FocusSessionRepository,
         devices: DeviceDirectory,
         dispatcher: EventDispatcher,
+        clock: Clock,
     ) -> None:
         self._accounts = accounts
         self._focus_sessions = focus_sessions
         self._devices = devices
         self._dispatcher = dispatcher
+        self._clock = clock
 
     async def execute(
         self, db_session: AsyncSession, focus_session: FocusSession
@@ -84,8 +87,11 @@ class StartFocusSession(UseCase):
 
         Raises identity's `AccountNotFoundError` for a missing or deleted
         account, `ActivityDeviceNotFoundError` for a device the account does not
-        own and `FocusSessionConflictError` for the same ID with another start.
+        own, `FocusSessionConflictError` for the same ID with another start and
+        `FocusSessionInvalidTimeError` for a new session that starts outside the
+        window. A stored session is returned without the window check.
         """
+        now = self._clock()
         async with unit_of_work(db_session, self._dispatcher):
             await self._accounts.ensure_active(db_session, focus_session.account_id)
             owned = await self._devices.find_owned(
@@ -95,6 +101,19 @@ class StartFocusSession(UseCase):
             )
             if owned is None:
                 raise ActivityDeviceNotFoundError
+            if not focus_session.starts_within_window(now=now):
+                # Check the request value before storing: a session outside the
+                # window is never stored, so only a retry of a stored one passes.
+                stored = await self._focus_sessions.find_owned(
+                    db_session,
+                    account_id=focus_session.account_id,
+                    focus_session_id=focus_session.id,
+                )
+                if stored is None:
+                    raise FocusSessionInvalidTimeError
+                if not stored.has_same_start(focus_session):
+                    raise FocusSessionConflictError
+                return stored
             stored, created = await self._focus_sessions.get_or_create(
                 db_session, focus_session
             )
@@ -112,16 +131,17 @@ class CompleteFocusSession(UseCase):
         *,
         accounts: AccountDirectory,
         focus_sessions: FocusSessionRepository,
-        activity_records: ActivityRecordRepository,
         labels: LabelCatalog,
         dispatcher: EventDispatcher,
+        clock: Clock,
     ) -> None:
         self._accounts = accounts
         self._focus_sessions = focus_sessions
-        self._activity_records = activity_records
+        self._activity_records = ActivityRecordRepository()
         self._segments = TimelineSegmentRepository()
         self._labels = labels
         self._dispatcher = dispatcher
+        self._clock = clock
 
     async def execute(
         self,
@@ -140,6 +160,7 @@ class CompleteFocusSession(UseCase):
         Raises `ActivityTimelineBusyError` when the account timeline lock is not
         acquired in time.
         """
+        now = self._clock()
         first_completion = False
         async with unit_of_work(db_session, self._dispatcher):
             # The analytics marking of the completion takes this lock anyway; take
@@ -161,7 +182,7 @@ class CompleteFocusSession(UseCase):
                 db_session, focus_session_id
             )
             first_completion = stored.ended_at is None
-            stored.complete(completion, last_observed_at=last_observed_at)
+            stored.complete(completion, now=now, last_observed_at=last_observed_at)
         if first_completion:
             logger.info(
                 "focus session completed",

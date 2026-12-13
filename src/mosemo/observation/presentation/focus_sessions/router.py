@@ -99,7 +99,7 @@ def create_router(
         status_code=201,
         response_model=FocusSessionResponse,
         summary="집중 세션 시작",
-        description="활동 업로드 전에 세션을 생성합니다. 같은 세션 ID와 내용의 재시도는 같은 결과를 반환합니다.",
+        description="활동 업로드 전에 세션을 생성합니다. 새 세션의 startedAt은 서버 처리 시각 24시간 전부터 서버 처리 시각까지(양 끝 포함)만 받고, 벗어나면 422 INVALID_ARGUMENT를 반환하며 저장하지 않습니다. 같은 세션 ID와 내용의 재시도는 이 범위와 관계없이 저장된 세션을 반환합니다.",
         responses=ERRORS,
     )
     async def create_focus_session(
@@ -119,7 +119,7 @@ def create_router(
         operation_id="focusSessionsComplete",
         response_model=FocusSessionResponse,
         summary="종료한 집중 세션 기록 완료",
-        description="라벨은 필수이고 설명은 선택입니다. 동일한 완료 요청은 재시도할 수 있고 확정된 기록은 변경할 수 없습니다. 계정별 관찰 쓰기 잠금을 3초 안에 얻지 못하면 503과 Retry-After: 1을 반환합니다.",
+        description="라벨은 필수이고 설명은 선택입니다. 첫 완료의 endedAt은 세션 시작 시각부터 서버 처리 시각까지(양 끝 포함)만 받고, 벗어나면 422 INVALID_ARGUMENT를 반환합니다. 동일한 완료 요청은 이 범위와 관계없이 재시도할 수 있고 확정된 기록은 변경할 수 없습니다. 계정별 관찰 쓰기 잠금을 3초 안에 얻지 못하면 503과 Retry-After: 1을 반환합니다.",
         responses=COMPLETE_ERRORS,
     )
     async def complete_focus_session_route(

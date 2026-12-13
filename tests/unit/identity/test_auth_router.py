@@ -174,6 +174,10 @@ def test_login_uses_secure_cookies_in_production(
         ("state", "different-state", CODE_CHALLENGE),
         ("state", "state", None),
         ("state", "state", "tampered-challenge"),
+        # A non-ASCII state never matches, even an equal one (#523).
+        ("상태", "abc", CODE_CHALLENGE),
+        ("abc", "\xe9", CODE_CHALLENGE),
+        ("상태", "상태", CODE_CHALLENGE),
     ],
 )
 def test_callback_rejects_invalid_state_and_clears_cookies(

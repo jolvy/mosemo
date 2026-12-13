@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from uuid import UUID
 
+from mosemo.observation.domain.activities import ACCEPTANCE_WINDOW
 from mosemo.observation.domain.events import FocusSessionCompleted
 from mosemo.shared.domain.aggregates import AggregateRoot
 
@@ -91,15 +92,25 @@ class FocusSession(AggregateRoot):
             other.target_seconds,
         )
 
+    def starts_within_window(self, *, now: datetime) -> bool:
+        """Whether a new session starts at most 24 hours (the activity
+        acceptance window) before the server time `now` and not after it.
+        Both ends are included.
+        """
+        return now - ACCEPTANCE_WINDOW <= self.started_at <= now
+
     def complete(
         self,
         completion: FocusSessionCompletion,
         *,
+        now: datetime,
         last_observed_at: datetime | None = None,
     ) -> None:
-        """Complete once with the normalized pauses.
+        """Complete once with the normalized pauses, ending by the server time
+        `now` at the latest.
 
-        An identical retry changes nothing and records no event.
+        An identical retry changes nothing, records no event and is not checked
+        against `now`.
         """
         pauses = (
             None if completion.pauses is None else normalize_pauses(completion.pauses)
@@ -113,6 +124,7 @@ class FocusSession(AggregateRoot):
         if (
             work_seconds < 0
             or ended_at < self.started_at
+            or ended_at > now
             or (last_observed_at is not None and ended_at < last_observed_at)
             or not _pauses_fit(
                 pauses or [], started_at=self.started_at, ended_at=ended_at

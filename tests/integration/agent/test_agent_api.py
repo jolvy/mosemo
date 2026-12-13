@@ -514,6 +514,20 @@ async def test_an_empty_blank_or_too_long_text_is_invalid(
     assert api.model.requests == []
 
 
+@pytest.mark.parametrize("path", [QUESTIONS, f"{QUESTIONS}/stream"])
+async def test_a_text_with_nul_is_invalid(
+    world: BatchWorld, make_api: MakeApi, path: str
+) -> None:
+    seed = await world.account()
+    api = await make_api(seed)
+
+    response = await api.ask("코딩\0집중", path=path)
+
+    assert error_status(response) == (422, "INVALID_ARGUMENT")
+    assert response.json()["error"]["details"][0]["loc"] == ["body", "text"]
+    assert api.model.requests == []
+
+
 async def test_a_text_of_2000_characters_is_accepted(
     world: BatchWorld, make_api: MakeApi
 ) -> None:

@@ -228,6 +228,16 @@ class OAuthCookies:
         self.pkce_challenge = pkce_challenge_cookie
 
 
+def _is_same_state(state: str, state_cookie: str) -> bool:
+    """Compare in constant time; a non-ASCII value never matches because
+    `secrets.compare_digest` accepts only ASCII strings."""
+    return (
+        state.isascii()
+        and state_cookie.isascii()
+        and secrets.compare_digest(state, state_cookie)
+    )
+
+
 def _checked_callback(
     kakao_callback: KakaoCallback, cookies: OAuthCookies, *, callback_uri: str
 ) -> Response | tuple[str, str]:
@@ -240,7 +250,7 @@ def _checked_callback(
         or state_cookie is None
         or pkce_challenge_cookie is None
         or not is_valid_code_challenge(pkce_challenge_cookie)
-        or not secrets.compare_digest(kakao_callback.state, state_cookie)
+        or not _is_same_state(kakao_callback.state, state_cookie)
     ):
         return _invalid_state_response()
     if kakao_callback.error is not None:

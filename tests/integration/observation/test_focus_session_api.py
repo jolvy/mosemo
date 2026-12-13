@@ -33,7 +33,8 @@ from tests.support.identity import (
 )
 
 # Accepts the activities these tests observe on 2026-10-07; tests observing on
-# 2026-10-06 move the acceptance clock back a day.
+# 2026-10-06 move the acceptance clock back a day. The focus sessions these
+# tests start and complete on 2026-10-07 are handled at this time too.
 ACCEPTED_AT = datetime(2026, 10, 7, 1, tzinfo=UTC)
 
 
@@ -42,8 +43,10 @@ async def focus_client(
     integration_database_url: str,
     identity_config: IdentityConfig,
     acceptance_clock: FakeClock,
+    focus_session_clock: FakeClock,
 ) -> AsyncIterator:
     acceptance_clock.now = ACCEPTED_AT
+    focus_session_clock.now = ACCEPTED_AT
     engine = create_async_engine(integration_database_url)
     factory = async_sessionmaker(engine, expire_on_commit=False)
     app = FastAPI()
@@ -505,3 +508,175 @@ async def test_completion_accepts_work_two_seconds_over_the_session(focus_client
     )
 
     assert response.status_code == 200, response.text
+
+
+# -- server time range (#523) ------------------------------------------------------
+
+FOCUS_SESSIONS_URL = "/api/v1/focus-sessions"
+MICROSECOND = timedelta(microseconds=1)
+
+
+def timestamp(value: datetime) -> str:
+    return value.isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def assert_invalid_argument(response) -> None:
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("started_at", "status"),
+    [
+        pytest.param(ACCEPTED_AT - timedelta(hours=24), 201, id="24-hours-before"),
+        pytest.param(
+            ACCEPTED_AT - timedelta(hours=24) - MICROSECOND, 422, id="before-window"
+        ),
+        pytest.param(ACCEPTED_AT, 201, id="now"),
+        pytest.param(ACCEPTED_AT + MICROSECOND, 422, id="after-now"),
+        pytest.param(datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC), 422, id="9999"),
+    ],
+)
+async def test_start_accepts_only_the_server_time_window(
+    focus_client, started_at, status
+):
+    client, factory, headers, _, device_id, _, _ = focus_client
+    request = {**start_request(device_id), "startedAt": timestamp(started_at)}
+
+    response = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+
+    assert response.status_code == status, response.text
+    async with factory() as session:
+        stored = await session.get(FocusSession, request["id"])
+    assert (stored is not None) is (status == 201)
+    if status == 422:
+        assert_invalid_argument(response)
+
+
+@pytest.mark.asyncio
+async def test_start_in_year_1_is_rejected_and_not_stored(focus_client):
+    client, factory, headers, _, device_id, _, _ = focus_client
+    request = {**start_request(device_id), "startedAt": "0001-01-01T00:00:00Z"}
+
+    first = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+    retry = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+
+    assert_invalid_argument(first)
+    assert_invalid_argument(retry)
+    async with factory() as session:
+        assert await session.get(FocusSession, request["id"]) is None
+
+
+@pytest.mark.asyncio
+async def test_start_retry_after_the_window_returns_the_stored_session(
+    focus_client, focus_session_clock
+):
+    client, _, headers, _, device_id, _, _ = focus_client
+    request = start_request(device_id)
+    created = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+    assert created.status_code == 201, created.text
+    focus_session_clock.advance(timedelta(hours=25))
+
+    retry = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+    other_start = await client.post(
+        FOCUS_SESSIONS_URL,
+        headers=headers,
+        json={**request, "startedAt": "2026-10-07T00:00:01Z"},
+    )
+
+    assert retry.status_code == 201, retry.text
+    assert retry.json() == created.json()
+    assert other_start.status_code == 409, other_start.text
+    assert other_start.json()["error"]["status"] == "FOCUS_SESSION_CONFLICT"
+
+
+async def started_session(client, headers, device_id) -> str:
+    request = start_request(device_id)
+    created = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+    assert created.status_code == 201, created.text
+    return f"{FOCUS_SESSIONS_URL}/{request['id']}/completion"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ended_at", "status"),
+    [
+        pytest.param(ACCEPTED_AT, 200, id="now"),
+        pytest.param(ACCEPTED_AT + MICROSECOND, 422, id="after-now"),
+        pytest.param(datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC), 422, id="9999"),
+    ],
+)
+async def test_completion_ends_by_the_server_time(focus_client, ended_at, status):
+    client, _, headers, _, device_id, label_id, _ = focus_client
+    complete_url = await started_session(client, headers, device_id)
+
+    response = await client.put(
+        complete_url,
+        headers=headers,
+        json=completion(label_id, endedAt=timestamp(ended_at), workSeconds=0),
+    )
+
+    assert response.status_code == status, response.text
+    if status == 422:
+        assert_invalid_argument(response)
+
+
+@pytest.mark.asyncio
+async def test_completion_retry_after_the_clock_moves_returns_the_stored_result(
+    focus_client, focus_session_clock
+):
+    client, _, headers, _, device_id, label_id, _ = focus_client
+    complete_url = await started_session(client, headers, device_id)
+    request = completion(label_id, endedAt=timestamp(ACCEPTED_AT), workSeconds=0)
+    finished = await client.put(complete_url, headers=headers, json=request)
+    assert finished.status_code == 200, finished.text
+    # Once before the stored end, once a day later.
+    focus_session_clock.now = ACCEPTED_AT - timedelta(minutes=30)
+    before = await client.put(complete_url, headers=headers, json=request)
+    focus_session_clock.now = ACCEPTED_AT + timedelta(days=1)
+    after = await client.put(complete_url, headers=headers, json=request)
+
+    assert before.status_code == 200, before.text
+    assert after.status_code == 200, after.text
+    assert before.json() == after.json() == finished.json()
+
+
+@pytest.mark.asyncio
+async def test_completion_rejects_a_pause_in_year_1(focus_client):
+    client, _, headers, _, device_id, label_id, _ = focus_client
+    complete_url = await started_session(client, headers, device_id)
+
+    response = await client.put(
+        complete_url,
+        headers=headers,
+        json=completion(
+            label_id,
+            workSeconds=0,
+            pauses=[
+                {
+                    "startedAt": "0001-01-01T00:00:00Z",
+                    "endedAt": "0001-01-01T00:00:01Z",
+                }
+            ],
+        ),
+    )
+
+    assert_invalid_argument(response)
+
+
+@pytest.mark.asyncio
+async def test_completion_rejects_a_nul_description(focus_client):
+    client, factory, headers, _, device_id, label_id, _ = focus_client
+    complete_url = await started_session(client, headers, device_id)
+
+    response = await client.put(
+        complete_url, headers=headers, json=completion(label_id, description="a\0b")
+    )
+
+    assert_invalid_argument(response)
+    focus_session_id = complete_url.split("/")[-2]
+    async with factory() as session:
+        stored = await session.get(FocusSession, focus_session_id)
+    assert stored is not None
+    assert stored.ended_at is None

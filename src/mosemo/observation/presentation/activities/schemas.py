@@ -20,15 +20,12 @@ from mosemo.shared.presentation.schemas import (
     ApiResponseModel,
     ObservationTimestamp,
     PublicTimestamp,
+    RequestText,
 )
 
 
 class ActivityRequestModel(ApiRequestModel):
     """Base model for activity collection request data."""
-
-
-# PostgreSQL JSONB and Text reject NUL characters.
-ActivityText = Annotated[str, Field(pattern=r"^[^\x00]*$")]
 
 
 class CapturedString(ActivityRequestModel):
@@ -37,7 +34,7 @@ class CapturedString(ActivityRequestModel):
     status: Literal["captured"] = Field(
         description="값을 정상적으로 수집했음을 나타냅니다."
     )
-    value: ActivityText = Field(description="클라이언트가 수집한 원문 값입니다.")
+    value: RequestText = Field(description="클라이언트가 수집한 원문 값입니다.")
 
 
 class CapturedText(CapturedString):
@@ -84,7 +81,7 @@ class UnavailableValue(ActivityRequestModel):
     status: Literal["unavailable"] = Field(
         description="해당 값을 읽을 수 없었음을 나타냅니다."
     )
-    reason: ActivityText = Field(
+    reason: RequestText = Field(
         min_length=1,
         description="값을 읽을 수 없었던 이유입니다.",
     )
@@ -96,7 +93,7 @@ class RedactedValue(ActivityRequestModel):
     status: Literal["redacted"] = Field(
         description="개인정보 정책에 따라 값을 저장하지 않았음을 나타냅니다."
     )
-    reason: ActivityText = Field(
+    reason: RequestText = Field(
         min_length=1,
         description="값을 저장하지 않은 개인정보 정책상의 이유입니다.",
     )
@@ -146,7 +143,7 @@ class UnavailableWindow(ActivityRequestModel):
     status: Literal["unavailable"] = Field(
         description="포커스 창을 읽을 수 없었음을 나타냅니다."
     )
-    reason: ActivityText = Field(
+    reason: RequestText = Field(
         min_length=1,
         description="포커스 창을 읽을 수 없었던 이유입니다.",
     )
@@ -251,7 +248,7 @@ class BatchCollectionStateChanged(BatchRecordBase):
         description="수집 가능 상태 변경 레코드임을 나타냅니다."
     )
     state: CollectionState = Field(description="변경된 활동 수집 가능 상태입니다.")
-    reason: ActivityText = Field(
+    reason: RequestText = Field(
         min_length=1,
         description="수집 상태가 변경된 이유입니다.",
     )

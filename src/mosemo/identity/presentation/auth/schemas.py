@@ -2,7 +2,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from mosemo.shared.presentation.schemas import ApiRequestModel, ApiResponseModel
+from mosemo.shared.presentation.schemas import (
+    ApiRequestModel,
+    ApiResponseModel,
+    RequestText,
+)
 
 
 class KakaoCallback(BaseModel):
@@ -33,10 +37,10 @@ class TokenRequest(ApiRequestModel):
     grant_type: Literal["authorization_code"] = Field(
         description="토큰 발급 방식이며 authorization_code만 허용합니다."
     )
-    code: str = Field(
+    code: RequestText = Field(
         description="Kakao 로그인 callback에서 macOS 앱으로 전달한 일회용 인증 코드입니다."
     )
-    code_verifier: str = Field(
+    code_verifier: RequestText = Field(
         description=(
             "로그인 요청의 code_challenge를 생성할 때 사용한 "
             "43~128자의 PKCE code verifier입니다."

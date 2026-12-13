@@ -6,6 +6,19 @@ from pydantic import ValidationError
 from pydantic_core import PydanticSerializationError
 
 from mosemo.identity.presentation.auth.schemas import TokenRequest
+from mosemo.labeling.presentation.schemas import (
+    SEGMENT_VERSION_PATTERN,
+    ActivityLabelConfirmationRequest,
+    SegmentLabelConfirmationItemRequest,
+)
+from mosemo.observation.presentation.activities.schemas import (
+    BatchCollectionStateChanged,
+    CapturedString,
+    CapturedText,
+    RedactedValue,
+    UnavailableValue,
+    UnavailableWindow,
+)
 from mosemo.shared.presentation.schemas import (
     OBSERVATION_TIMESTAMP_PATTERN,
     PUBLIC_TIMESTAMP_PATTERN,
@@ -14,6 +27,7 @@ from mosemo.shared.presentation.schemas import (
     ErrorResponse,
     ObservationTimestamp,
     PublicTimestamp,
+    RequestText,
     ValidationDetail,
 )
 
@@ -253,3 +267,60 @@ def test_public_timestamp_serialization_schema_is_whole_second_utc() -> None:
     assert timestamp_schema["type"] == "string"
     assert timestamp_schema["format"] == "date-time"
     assert timestamp_schema["pattern"] == PUBLIC_TIMESTAMP_PATTERN
+
+
+class TextRequest(ApiRequestModel):
+    text: RequestText
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("상태", id="non-ascii"),
+        pytest.param("😀", id="paired-surrogates"),
+        pytest.param("a" * 100_000, id="long"),
+    ],
+)
+def test_request_text_accepts_any_utf8_text_without_nul(text: str) -> None:
+    assert TextRequest.model_validate({"text": text}).text == text
+
+
+@pytest.mark.parametrize(
+    ("text", "error_type"),
+    [
+        pytest.param("a\x00b", "string_pattern_mismatch", id="nul"),
+        pytest.param("a\ud800b", "string_unicode", id="lone-surrogate"),
+    ],
+)
+def test_request_text_rejects_nul_and_lone_surrogates(
+    text: str, error_type: str
+) -> None:
+    with pytest.raises(ValidationError) as caught:
+        TextRequest.model_validate({"text": text})
+
+    assert [error["type"] for error in caught.value.errors()] == [error_type]
+
+
+def test_shared_request_text_keeps_the_request_schemas_with_own_constraints() -> None:
+    """The shared type adds only its NUL pattern: the segment version keeps its
+    own pattern, and the activity strings keep their pattern and `minLength`."""
+    for model in (
+        ActivityLabelConfirmationRequest,
+        SegmentLabelConfirmationItemRequest,
+    ):
+        segment_version = model.model_json_schema()["properties"]["segmentVersion"]
+        assert segment_version["pattern"] == SEGMENT_VERSION_PATTERN
+    for model in (CapturedString, CapturedText):
+        assert model.model_json_schema()["properties"]["value"]["pattern"] == (
+            r"^[^\x00]*$"
+        )
+    for model in (
+        UnavailableValue,
+        RedactedValue,
+        UnavailableWindow,
+        BatchCollectionStateChanged,
+    ):
+        reason = model.model_json_schema()["properties"]["reason"]
+        assert reason["pattern"] == r"^[^\x00]*$"
+        assert reason["minLength"] == 1
