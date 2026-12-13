@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:87745f717b8611aa353e88397904a74f2901315a086e592d466c008f8788fa5c",
+  "pageVersion": "sha256:7fdc44130fd5bd4279b34006d96dc12807c223592e93ec732198a8f53cf29614",
   "claims": [
     {
       "id": "claim_a8566894407046f1b480ac28882ee551",
@@ -467,10 +467,20 @@
           "version": "repo-lines-v1:sha256:61967ea50262c29502196cda0bafffd78d4b5d6ad025a63d1ef2819e3f8be822:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNzY2ZTFiZWIwZmU3ZjM1NTMwNzJmMDcxNDRlNGI5ZmRkNWIxNmNmNzc1YzY0ZDM2N2M2ZDhiNTYyMjBmNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZmI5YWNhZjVjYTdkOWM3YmI4Njk0YmUwODM5MjA4MzVlY2MxNjcyZDIwN2IyZWM5ODY1NmMyOTQ5ZTlhNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_17abb03f60ce48a197156cc554952fa7",
+      "statement": "Migration f4a5b6c7d8e9 adds agent_questions.stopped and stop_requested_at, allows the 'stopped' outcome in agent_answer_records, and adds a CHECK that stop_requested_at is set only on pending questions.",
+      "evidence": [
+        {
+          "resource": "repo://migrations/versions/2026-12-09_0000_f4a5b6c7d8e9_add_agent_answer_stop.py#L74-L86",
+          "version": "repo-lines-v1:sha256:6423aabd79018b085e7639076e41f765ad302acc83ac8772c0eeee1ad4c498ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmODc2NjQ5ODM4M2FmYjA3NjIwYzg3YzAzNjVjYjYwMzEzMjljOGVjMWVhMGYyYTMwYzNlZTk1YzRmYjhiOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzZjA2MWIwMDdjZGJlOWRiMjkyOTA0OTY2M2M4OTBlYTJjYmY5YjQ2ODIzMGJhZGI5MjQ5YTg0MGI2Y2ZiMTAifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T10:53:03.631Z"
+    "at": "2026-12-13T15:06:46.110Z"
   }
 }

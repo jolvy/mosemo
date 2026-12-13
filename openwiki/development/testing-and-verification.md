@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:08:25.744Z
+    at: 2026-12-13T15:06:46.110Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -39,6 +39,8 @@ sources:
     resource: repo://tests/conftest.py
   - id: openwiki-source-d5a25b3d746855d816062422
     resource: repo://tests/integration/conftest.py
+  - id: openwiki-source-408962559c65448d91909ce6
+    resource: repo://tests/integration/entrypoints/test_request_input_edge_cases_api.py
   - id: openwiki-source-e00733f5ed11c2f00e2ae21d
     resource: repo://tests/integration/entrypoints/test_skipped_batch_replay.py
   - id: openwiki-source-c9cd2a1a346f8497ace8cc59
@@ -53,7 +55,7 @@ sources:
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-05T12:08:25.744Z" }
+generated: { by: "claude-code", at: "2026-12-13T15:06:46.110Z" }
 ---
 
 # 테스트와 검증
@@ -155,6 +157,10 @@ generated: { by: "claude-code", at: "2026-12-05T12:08:25.744Z" }
 ### 사용 가이드: `docs/label-engine-eval.md`
 
 [docs/label-engine-eval.md](../../docs/label-engine-eval.md)는 위 세 스크립트를 스냅샷 → 사례 생성 → 실행 → 채점 순서로 쓰는 절차와 옵션 표, 엔진·C 경로 표를 담은 사용 가이드다. 평가 디렉터리는 개인 활동이 들어 있으므로 저장소 밖에 두고, `snapshot`·`cases`는 `--out`이 git work tree 안이면 종료 코드 2로 거부한다. 가이드의 옵션 표가 실제 CLI와 어긋나지 않도록 `tests/unit/scripts/test_label_eval_docs.py`가 각 명령의 `--help` 옵션 집합(`--help` 제외)과 가이드 표의 옵션 열을 비교한다. 스크립트 옵션을 바꾸면 가이드 표도 함께 고쳐야 이 테스트가 통과한다.
+
+## 요청 입력 경계 테스트
+
+`tests/integration/entrypoints/test_request_input_edge_cases_api.py`(#522)는 공개 API의 모든 요청 입력에 나쁜 값을 하나씩 넣어도 5xx로 끝나지 않는지 검사한다. 입력 목록은 테스트 앱의 OpenAPI 문서에서 뽑는다. 요청 본문의 잎 필드(중첩 객체, 배열 항목, 모든 `oneOf` 변형)와 query·path·header·cookie 매개변수가 대상이다. 사례는 연산의 유효한 기본 요청에서 잎 하나를 그 타입·형식에 맞는 나쁜 값으로 바꾸고 응답 상태가 500 미만인지만 본다. 지금 5xx로 끝나는 사례는 `EXPECTED_FAILURES`의 strict xfail이며 #523이 고칠 때마다 뺀다. Kakao·배치 발행기·답변 모델은 프로세스 안 대역이고, agent 질문 경로는 테스트용 `AgentQuestions`로 답한다.
 
 ## 커밋 전 검증
 
