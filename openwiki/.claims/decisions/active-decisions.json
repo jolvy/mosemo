@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:536c26dbb86336e9011f14832cebb7e9b53c08bfcea297bc917428c5d01d1e4d",
+  "pageVersion": "sha256:626dfcadff589d4cd555eba217420fd3264dd87403b322588f0c8f92af7d76e0",
   "claims": [
     {
       "id": "claim_93af9bd871914769b8fa49b637ad6f5f",
@@ -223,10 +223,20 @@
           "version": "repo-lines-v1:sha256:b79c14897694c7541fbf91609516d0014045ff53ab6176b140d15c8343b1a515:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjZjFkZGVhMWE5NWZmYmU4MGUyODk4ZmMzY2I5YmVlYzM5MTMwYTc4MzAwYjIzMWVlZTNjNTk4OGQwMmUwM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwYzYzYzcwYTgyYjgyNjJjMDZkYmE5YjYzMDkwY2Q1MDAyNmY2NDYzZTAzNDg1ZTA5MzcwOTdiMjM1YzAzNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4N2UyMGE0MjJhNmM0NDBhNTEzOTVjMjdjNGY1M2UzYWIwMDFjY2IzOWU5NTI1YzNjZDNkMDE3YmQ1YmY0OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMzhkMzM0MWQxODYyOGYyOTI1MTJlNTM2YmI5NWUyNGUzMmZlYzFhMzg1NzhiNWE3ZTE1Yzg5NzliNTk2YzAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_29e85515c61041e69e5abbed4faeafec",
+      "statement": "ADR 0020 (accepted, 2026-12-22) places login sessions, one-time auth codes and model call limits in Redis, partially supersedes ADR 0011 for access-token verification (adding a Redis session check once implemented), and leaves ADR 0019's decision not to use Redis for answer stopping unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md",
+          "version": "repo-file-v1:sha256:18f116207e034ee66e841b668df47e65bf18b4d8c72ee7a82711a6eccd38afa6"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T15:06:46.110Z"
+    "at": "2026-12-22T14:14:00.855Z"
   }
 }

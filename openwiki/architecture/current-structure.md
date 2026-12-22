@@ -5,16 +5,22 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T07:18:49.908Z
+    at: 2026-12-22T14:14:00.855Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
+  - id: openwiki-source-b79fbbd921df689b4bbdc82f
+    resource: repo://docker-compose.yml
   - id: openwiki-source-92b226f1fc2791fa3f0e90f2
     resource: repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md
   - id: openwiki-source-25b125fb2afb2eea7aaaf3a1
     resource: repo://docs/adr/0017-delete-account-data-in-a-retention-context.md
+  - id: openwiki-source-1e21e3da9c491d01e53412e7
+    resource: repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
   - id: openwiki-source-931dd89ecb8ffe2d5c7f1d0e
     resource: repo://src/mosemo/agent/bootstrap.py
   - id: openwiki-source-375e44f7a4a0439d8ae64119
@@ -67,7 +73,7 @@ sources:
     resource: repo://tests/unit/agent/test_answer_model.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-22T07:18:49.908Z" }
+generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 ---
 
 # 현재 구조
@@ -176,6 +182,10 @@ BC 루트에는 세 파일만 둔다.
 `entrypoints/{api,consumer,batch}`는 BC의 `bootstrap.py`·`public.py`만 import해서 객체 그래프를 만든다. retention은 batch 프로세스([registry.py](../../src/mosemo/entrypoints/batch/registry.py))만 조립하며, 거기서 `retention-account-purge` job에 agent·analytics 등 BC의 purger를 넘긴다. 예를 들어 API 프로세스는 [src/mosemo/entrypoints/api/contexts.py](../../src/mosemo/entrypoints/api/contexts.py)에서 여섯 BC(identity·labels·observation·labeling·analytics·agent)의 테이블을 매핑하고 labels·analytics의 이벤트 handler를 등록한 뒤, `Identity` → `Labels` → `Observation` → `Labeling` → `Analytics` → `AgentQuestions` 순서로 하류 BC의 공개 객체(`account_directory`, `label_catalog`, `observation_timeline` 등)를 상류 BC 생성자에 넘긴다. `AgentQuestions`에는 analytics의 `period_lapses`·`period_stats`로 만든 활동 조회와 `get_session_factory()`도 넘긴다. 라우터는 [src/mosemo/entrypoints/api/routes.py](../../src/mosemo/entrypoints/api/routes.py)에서 `/api/v1` 아래에 묶이며, analytics 라우터는 `/api/v1/analytics`, agent 라우터는 `/api/v1/agent` 아래에 붙는다.
 
 설정은 ADR 0015 「설정 소유 규칙」을 따른다. 각 진입점의 `config.py`가 자기 프로세스의 환경 변수만 읽고, BC는 설정 모듈(`platform.database.config`, `platform.messaging.config`)을 import하지 않는다. 필요한 값은 BC `bootstrap.py`가 정의한 순수 타입(예: identity의 `IdentityConfig`, agent의 `AgentConfig`)으로 조립 루트가 넘긴다. agent 설정(`AGENT_MODEL` 등)은 API 진입점 `config.py`의 `AgentSettings`가 읽고, `MOSEMO_ENV=prod`에서는 모델 `test`를 거부한다. 답변 모델 제공자 SDK 중 `anthropic`은 `pyproject.toml`에서 `>=1.8.0,<2`로 직접 고정한다. `pydantic-ai-slim` 2.48.0이 `BetaMessageParam`을 TypedDict로 호출하는데 anthropic 2.0.0부터는 Union 별칭이라 모든 Anthropic 요청이 실패하기 때문이다. `tests/unit/agent/test_answer_model.py`가 mock transport(`httpx2.MockTransport`)로 Anthropic 요청 매핑과 답변 초안·중단 동작을 검증한다.
+
+## Redis 도입 결정(ADR 0020)과 현재 상태
+
+[ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)(accepted)은 모델 호출 한도와 로그인 세션·일회용 인증 코드를 Redis에 두기로 했다. PostgreSQL은 업무 데이터의 원본으로 남고 Redis에는 잃어도 다시 만들 수 있는 값만 둔다. 접속은 `mosemo.platform`이 만들고 저장 방식은 각 BC의 infrastructure가 구현하며, domain·application·`shared`는 Redis를 import하지 않는다. 지금 저장소에는 `docker-compose.yml`의 로컬 `redis` 서비스(`redis:7.0-alpine`, `--maxmemory-policy noeviction`, 루프백 6379)만 있고 어떤 애플리케이션 프로세스도 아직 쓰지 않는다([README.md](../../README.md) 「Local Redis」). 인증 구현이 반영되기 전까지 ADR 0011의 "액세스 토큰은 서명과 만료만 검증한다"가 현재 동작이다.
 
 ## 강제 방법
 

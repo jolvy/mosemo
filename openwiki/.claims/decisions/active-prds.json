@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f0b4070f86edf27fa62d178e44d216e526bc9f20bdc0286502a89332281b7ff7",
+  "pageVersion": "sha256:1ca55cf31c8a7ff5224ff3a7d382e9c0c7b8ff2c2413fa2601d8bb835ee46e63",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -55,7 +55,7 @@
           "version": "repo-lines-v1:sha256:b6f15d27ce21a28c0535d4958137a793ba7c9c4f484e4b8dd8ba1b58b929f790:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiYzcxM2VkZDYyZjUxN2Q0MWNlNmRiNGVjNmZhMWNjYzdhMzEzZTQyNWU0NjEyZTUzMWMyM2Y2MzQ4NWE5NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzNDcyNjZhMTFiOTg1MWZjNzJjOWE2NjgwZWNjOGU0YzAzOTczYzQ3MzFlMTQyODUwMGUwZDFlODQxYTcyNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMjg0ZDg1OTQ0MWE5MzZhNjhhMDNkMmQzOWExMzcxYjgzZmQ3NWIyMTY3OGM4YWRmMjc1YmZhYzA4MjZlZjAifQ"
         },
         {
-          "resource": "repo://docs/prd/focus-sessions.md#L30-L30",
+          "resource": "repo://docs/prd/focus-sessions.md#L33-L33",
           "version": "repo-lines-v1:sha256:b7d84dc2ca1829595e55d977addb3e44108a68eb7f399df0a2daced547949d03:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkODRkYzJjYTE4Mjk1OTVlNTVkOTc3YWRkYjNlNDQxMDhhNjhlYjdmMzk5ZGYwYTJkYWNlZDU0Nzk0OWQwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkODRkYzJjYTE4Mjk1OTVlNTVkOTc3YWRkYjNlNDQxMDhhNjhlYjdmMzk5ZGYwYTJkYWNlZDU0Nzk0OWQwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDA4ZTMwM2MwNDk5MGZmOWI2ODExN2YwZjk3NTVhMGE2Y2ViMTQwZTg1ZmZiZTI4YzQ5MTU2OWQ4NTkxOTRlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDBlN2E0MDhmNDM2YWVhYmViOTJmZTE0M2YzOGYxNDhiYTFhZjQzYmQ1M2M1ZDljNzdkYTg1NDI2NjE3MjE3NSJ9"
         }
       ]
@@ -141,10 +141,34 @@
           "version": "repo-lines-v1:sha256:186beb78ecfba3150612fae731b1e987473b70de8ecc1de2a82f72b341cf0240:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTVmMmY3OWZhYjc4YjU2YWRhYzU2NmM1Y2Q4MzlhNTZiNmMyZjc5N2M2MjBmNzQ1NzA3ODAzMDZjNTE2MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiY2U0YzIwYzdlZGY4MTU5NTdmMDgyZjczMmFkMjA2MzZhNzcxY2E5ZTU2NTcwZTliYTg3YzE0YmE0NTNmMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4NjMwZGVmZDdhYThhYmEzNDViZThiYWY5Y2ZlNjI5NWFmY2Y4MDZhNjA3Njk0NzIzMjllOTg4NWI4ZDhlMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3OGU5ZmFlNDFhNTkwZmUzNDg5MTNmYzE5M2I5YzAzNDlkOTg0NjdhNmY0NThmMGY5MDExMTRjNjJjMDhmYjcifQ"
         }
       ]
+    },
+    {
+      "id": "claim_599c57a99c7044db949c9a60f171e72c",
+      "statement": "The focus-sessions PRD requires a new session's startedAt within 24 hours before server processing time up to that time, and a first completion's endedAt between startedAt and processing time, otherwise 422 INVALID_ARGUMENT; same-content retries skip the range check.",
+      "evidence": [
+        {
+          "resource": "repo://docs/prd/focus-sessions.md#L26-L32",
+          "version": "repo-lines-v1:sha256:82e25bb90ccb20797ab5f3c0d4bb15bc0af11e6da4216c977ec381ea214b94f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQxYjRiMWRhNjBlZjVmMzBiOTFjOTJlMWE5ZTYyYzg4MGEzMWVmZjg0NWE0YTlhYTQzNGY4NzE4ZmI4ZDZmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdkNzlmM2IyZGY2YjdlNTU0NzE1MTYxZWIxNGIzMDhmYjUyYTE3MjJiOTFmYTQ2OWI4NDk3OGMwY2M0OWI0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjYxZTQ5MTY3ZTM1YzRlODYwYzBmZjAyYTk1YzM1ZDlkZGVmZjA5YWFhZTYzMGRkNWYwMDU4NGFiY2YyNmQ2ZCJ9"
+        },
+        {
+          "resource": "repo://docs/prd/focus-sessions.md#L55-L62",
+          "version": "repo-lines-v1:sha256:04e293477904756d2ceaee6f2e8452c869250167d75d5cf999584f94765ed255:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA4MGYzY2JkYTU0MzJlYzhkYjYwNzA0NjQxMmQwZTI2ODFmOTdmZTAzMzBlYzdmN2Y0Mzg0NGRmMzg2ZDcyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY5ZDNjNDAzZjNmYTNmOTY2ZDFkODhmYWM5NjAzZjkyZTFiMWUyMmFiMGEzNDlmYmEyN2EzNjdmYTVmZTJlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzEzY2IyY2JhNWViZjI4YzNhY2VjNGE1MGMzNWU3YTkyODkxNjdhNDQzZTFmNTdjZDBkMWU0MTkzMTFjYzhjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjExZmUxNWE0MjA5OGY5ZTFmYTMxN2UyMDQ0NzhkMmI4MWVmNWU0OTY3ZDg5YzgxZTFiNmY1YzAxMzhjMzNhMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c4e9951475b840efb62722a41c0ab8ce",
+      "statement": "The activity-agent PRD rejects a question text containing NUL or unpaired surrogates with 422 INVALID_ARGUMENT.",
+      "evidence": [
+        {
+          "resource": "repo://docs/prd/activity-agent.md#L72-L77",
+          "version": "repo-lines-v1:sha256:e335a16d085deb92255729b30328c20ca79492b2f37304fb123db04c7d97bb0d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDMyMWQxOWMxZDhkY2E1YTdjMmY3ZmJlNWRmNmZlYWVmNDZjY2RlZTUwMmFlYWI2ODU1ZDgxMWZjMWYyNjg0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDkxNWZmMjY3NmJhZWJlYTlhZWYwNjc1YjY2YTQzNzAxY2VmOWIzZTA0ODNmNWM5MzQ4MjBiYTZhYzNiOTBhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjcyNTUyYzNjYTllOWI3OGI3ZDdmYWY2NTA5ZmFmMWUyODBkYmM0YmJiZTdjYTg4MjRlMjU3MzI2Y2YyMmI5NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T15:06:46.110Z"
+    "at": "2026-12-22T14:14:00.855Z"
   }
 }

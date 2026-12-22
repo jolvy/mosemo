@@ -5,7 +5,7 @@ description: PRD·요구사항·용어집으로 본 Mosemo 서버의 기능 범�
 tags: [domain, prd, glossary, api]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T15:49:41.743Z
+    at: 2026-12-22T14:14:00.855Z
 sources:
   - id: openwiki-source-8e9d01622c02cac4ba03a4c8
     resource: repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/mosemo/identity/application/accounts.py
   - id: openwiki-source-4cd5f40751206be23fa2ad3f
     resource: repo://src/mosemo/observation/presentation/focus_sessions/schemas.py
-generated: { by: "claude-code", at: "2026-12-06T04:32:41.591Z" }
+generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 ---
 
 # 제품 기능과 도메인 용어
@@ -35,7 +35,7 @@ Mosemo는 계정에 등록된 앱 설치(Device)가 관찰한 활동을 받아 �
 | 활동 관찰과 개인정보 보호 | `observation` | (배치 전달로 수집) | [activity-capture.md](../../docs/prd/activity-capture.md) |
 | 활동 배치 수락과 비동기 처리 | `observation` | `POST /activities/batches`, `POST /activities/batches/legacy` | [activity-batches.md](../../docs/prd/activity-batches.md), [요구사항](../../docs/requirements/activity-batches.md) |
 | 날짜별 관찰 타임라인 | `observation` | `GET /activities/timeline` | [observation-timeline.md](../../docs/prd/observation-timeline.md) |
-| 집중 세션(완료 때 선택적 일시중지 구간 `pauses`) | `observation` | `GET·POST /focus-sessions`, `PUT /focus-sessions/{focus_session_id}/completion` | [focus-sessions.md](../../docs/prd/focus-sessions.md) |
+| 집중 세션(완료 때 선택적 일시중지 구간 `pauses`, 시작·종료 시각은 서버 처리 시각 24시간 안으로 제한) | `observation` | `GET·POST /focus-sessions`, `PUT /focus-sessions/{focus_session_id}/completion` | [focus-sessions.md](../../docs/prd/focus-sessions.md) |
 | 라벨 목록 | `labels` | `GET /labels` | [activity-labeling.md](../../docs/prd/activity-labeling.md) |
 | 라벨 제안·확정·라벨 타임라인 | `labeling` | `POST /activities/label-confirmations`, `PUT /activities/segments/{segment_id}/label-confirmation`, `GET /activities/segments/{segment_id}/label-state`, `GET /activities/label-timeline` | [activity-labeling.md](../../docs/prd/activity-labeling.md), [activity-label-package-structure.md](../../docs/prd/activity-label-package-structure.md) |
 | 활동 분석(사용 시간·전환·집중 이탈·라벨 전환) | `analytics` | `GET /analytics/daily-stats?date=`, `GET /analytics/focus-sessions/{focus_session_id}` | [요구사항](../../docs/requirements/activity-analytics.md), [활동 분석](activity-analytics.md) |

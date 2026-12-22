@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4e47137ecc91a021925306bfbce9462c556db384319358ec24b4ec35b2279175",
+  "pageVersion": "sha256:c4a237a97dc69c7507b17143dcabead6b04160c9e318da7cde492defa6ec67bb",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -333,10 +333,28 @@
           "version": "repo-file-v1:sha256:fa92d4382be3d4d341abc98922c92582d517b3be6d132d7f035584bb611bf206"
         }
       ]
+    },
+    {
+      "id": "claim_962999065a3340ababef80bcd607f8df",
+      "statement": "ADR 0020 decided to keep model rate limits and sign-in sessions in Redis, but the repository only has a local docker-compose redis service (redis:7.0-alpine, noeviction, loopback 6379) and no application process uses Redis yet.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L58-L66",
+          "version": "repo-lines-v1:sha256:4ad0d30f760defb22845af4d1e1cd7ec26f845d3b3998bd6aba9adf33d0951ba:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhkNDljMGY2MjI5Zjc0YjI3OTZlMDkzMWEzZDBmNDg1ODE4YmFkOGE4YmU4OWU3ZDUzNWJhNWU2NGUyMzRlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhjYWM2ZmJjYjJhZjUxNDhiNGMzMWMyZDc5MjJjOTE5N2U2NDI3YTZiMzI4NGY3ZTE4MDM5Y2YyMzNmMDU1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGYzYmZkZWFlYTAxZGNjZmEyN2VjZmJmNzFjYzJkMGQzY2U2NWYzNjQ0NzBmZmE2ZTg1OTAwZDY4MzUxMjJmMiJ9"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L58-L68",
+          "version": "repo-lines-v1:sha256:94d6939ec9163731326cff1117566c888d15129c16edc3923a9221ade17fe7df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzY2JhNmZmNmJlYzc1YjM4MDM4Y2I3ZTZiZTIxYmFiMThmYmMyYTJlMWI1NmI0ODNkMDg2MjZkMWFiNjhiMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1MzI3NzlkMTVjN2RlMTAzMzBjYmQ2NzY2ODljODc4ZTFlYjQyNmFkMDA0MDdjN2RjYzYyYzhiYWE2MzNmYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlYzc0MmZiMTYyNmE3ZDdkZDcwYjVjZTg4YmNjNjI5YmU4NjU5ZWFmMTJmYjZlYmQ2YzY2NmE1YzRkZjMyYmQifQ"
+        },
+        {
+          "resource": "repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md",
+          "version": "repo-file-v1:sha256:18f116207e034ee66e841b668df47e65bf18b4d8c72ee7a82711a6eccd38afa6"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T07:18:49.908Z"
+    "at": "2026-12-22T14:14:00.855Z"
   }
 }

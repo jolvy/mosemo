@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T15:49:41.743Z
+    at: 2026-12-22T14:14:00.855Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -47,6 +47,12 @@ sources:
     resource: repo://tests/integration/platform/test_record_transfer.py
   - id: openwiki-source-5cf11d64a14b1fda1cc4bc4c
     resource: repo://tests/support/acceptance.py
+  - id: openwiki-source-1a27dcfbd2db4fe58762dce7
+    resource: repo://tests/support/analytics_batch.py
+  - id: openwiki-source-ced05b73727ac4d86e1eef10
+    resource: repo://tests/support/e2e.py
+  - id: openwiki-source-12b8d1fc8d3a2b50ba390024
+    resource: repo://tests/unit/entrypoints/test_config.py
   - id: openwiki-source-7963bb1002d4efe2b24fef6a
     resource: repo://tests/unit/harness/test_tests_layout.py
   - id: openwiki-source-e41df683c50a9472f928a391
@@ -55,7 +61,7 @@ sources:
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-13T15:49:41.743Z" }
+generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 ---
 
 # 테스트와 검증
@@ -161,6 +167,11 @@ generated: { by: "claude-code", at: "2026-12-13T15:49:41.743Z" }
 ## 요청 입력 경계 테스트
 
 `tests/integration/entrypoints/test_request_input_edge_cases_api.py`(#522)는 공개 API의 모든 요청 입력에 나쁜 값을 하나씩 넣어도 5xx로 끝나지 않는지 검사한다. 입력 목록은 테스트 앱의 OpenAPI 문서에서 뽑는다. 요청 본문의 잎 필드(중첩 객체, 배열 항목, 모든 `oneOf` 변형)와 query·path·header·cookie 매개변수가 대상이다. 사례는 연산의 유효한 기본 요청에서 잎 하나를 그 타입·형식에 맞는 나쁜 값으로 바꾸고 응답 상태가 500 미만인지만 본다. 5xx로 끝나는 사례는 `EXPECTED_FAILURES`의 strict xfail로 두는데, #523이 발견된 사례를 모두 고쳐 지금은 비어 있다. Kakao·배치 발행기·답변 모델은 프로세스 안 대역이고, agent 질문 경로는 테스트용 `AgentQuestions`로 답한다.
+
+## 설정 격리와 라벨 제안기 선택 테스트
+
+- batch 설정의 `LABEL_PROVIDER`(`jev` 기본, `gemini`, 그 밖의 값은 시작 시 실패)는 `tests/unit/entrypoints/test_config.py`가 기본값·허용 값·거절 값(`""`, `openai`, `Gemini`, `jev `)으로 검증한다. `tests/unit/entrypoints/test_registry.py`는 `build_jobs`가 고른 제안기를 라벨 제안 job에 넘기는지 보고, `tests/unit/labeling/test_suggestions.py`는 제안기를 검증한다.
+- 프로세스를 띄우는 테스트가 개발자 환경의 설정을 물려받지 않도록 `tests/support/analytics_batch.py`의 `BatchProcess`는 `DB_`·`ANALYTICS_`·`TEST_ANALYTICS_`에 더해 `LABEL_PROVIDER` 환경 변수를 지우고, `tests/support/e2e.py`의 `SETTING_PREFIXES`와 설정 테스트의 `SETTINGS_PREFIXES`는 `LABEL_` 접두사를 포함한다. 테스트용 `tests/support/processes/batch_jobs.py`의 `build_jobs`는 실제 `build_jobs` 시그니처(`label_provider` 포함)를 따른다.
 
 ## 커밋 전 검증
 

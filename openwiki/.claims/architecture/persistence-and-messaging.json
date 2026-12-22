@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0cd08c51dcbb4e41af4cd2d378dc3ffb6dbeaf40b21136b427099b54c9ed8939",
+  "pageVersion": "sha256:27912041c5ac57aca45368c4705521ee4fb7fe8d3d1039b9d570c74b62da3225",
   "claims": [
     {
       "id": "claim_a8566894407046f1b480ac28882ee551",
@@ -477,10 +477,24 @@
           "version": "repo-lines-v1:sha256:6423aabd79018b085e7639076e41f765ad302acc83ac8772c0eeee1ad4c498ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmODc2NjQ5ODM4M2FmYjA3NjIwYzg3YzAzNjVjYjYwMzEzMjljOGVjMWVhMGYyYTMwYzNlZTk1YzRmYjhiOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzZjA2MWIwMDdjZGJlOWRiMjkyOTA0OTY2M2M4OTBlYTJjYmY5YjQ2ODIzMGJhZGI5MjQ5YTg0MGI2Y2ZiMTAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_59baf47a26a346a3807e0c994b340f99",
+      "statement": "ADR 0020 puts only recreatable values (sign-in sessions, one-time auth codes, per-minute model call limits) in Redis with expirations and noeviction, while PostgreSQL stays the source of business data; only the local docker-compose redis service exists so far.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.yml#L58-L68",
+          "version": "repo-lines-v1:sha256:94d6939ec9163731326cff1117566c888d15129c16edc3923a9221ade17fe7df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzY2JhNmZmNmJlYzc1YjM4MDM4Y2I3ZTZiZTIxYmFiMThmYmMyYTJlMWI1NmI0ODNkMDg2MjZkMWFiNjhiMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1MzI3NzlkMTVjN2RlMTAzMzBjYmQ2NzY2ODljODc4ZTFlYjQyNmFkMDA0MDdjN2RjYzYyYzhiYWE2MzNmYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlYzc0MmZiMTYyNmE3ZDdkZDcwYjVjZTg4YmNjNjI5YmU4NjU5ZWFmMTJmYjZlYmQ2YzY2NmE1YzRkZjMyYmQifQ"
+        },
+        {
+          "resource": "repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md",
+          "version": "repo-file-v1:sha256:18f116207e034ee66e841b668df47e65bf18b4d8c72ee7a82711a6eccd38afa6"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T07:18:49.908Z"
+    "at": "2026-12-22T14:14:00.855Z"
   }
 }
