@@ -12,6 +12,7 @@ from mosemo.labeling.domain.suggestions import (
     LabelCount,
     PrecedingActivity,
     SuggestionInput,
+    SuggestionRateLimitedError,
     SuggestionResult,
 )
 
@@ -22,6 +23,7 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
 GEMINI_MODEL = "gemini-decision-2"
 GEMINI_PROVIDER = "google"
 TIMEOUT_SECONDS = 30
+HTTP_TOO_MANY_REQUESTS = 429
 QUESTION = "label"
 UNCLASSIFIED = "미분류"
 # The unclassified option's key when an active label is itself named `미분류`.
@@ -259,6 +261,8 @@ class JevLabelSuggester:
             headers={"Authorization": f"Bearer {self._api_key}"},
             transport=self._transport,
         )
+        if response.status_code == HTTP_TOO_MANY_REQUESTS:
+            raise SuggestionRateLimitedError("Jev answered HTTP 429")
         if response.is_error:
             raise JevSuggestionError(f"Jev answered HTTP {response.status_code}")
         return response.content
@@ -283,6 +287,8 @@ class GeminiLabelSuggester:
             headers={"x-goog-api-key": self._api_key},
             transport=self._transport,
         )
+        if response.status_code == HTTP_TOO_MANY_REQUESTS:
+            raise SuggestionRateLimitedError("Gemini answered HTTP 429")
         if response.is_error:
             raise GeminiSuggestionError(f"Gemini answered HTTP {response.status_code}")
         parsed = _GeminiResponse.model_validate_json(response.content)

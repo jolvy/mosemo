@@ -16,6 +16,11 @@ MAX_RECENT_EXAMPLES = 2
 MIN_REPEATED_SELECTIONS = 3
 
 
+class SuggestionRateLimitedError(Exception):
+    """The suggester answered HTTP 429; not a failed attempt. The message is
+    fixed and never holds the key."""
+
+
 @dataclass(frozen=True)
 class LabelCandidate:
     label_id: UUID

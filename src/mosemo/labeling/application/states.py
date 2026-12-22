@@ -59,10 +59,13 @@ class SegmentLabelState:
 def proposal_state(
     proposal: ActivityLabelProposal | None, *, now: datetime
 ) -> ProposalState:
-    """A superseded or missing proposal is waiting; an expired lease has failed."""
+    """A superseded, missing or released proposal is waiting; an expired lease
+    has failed."""
     if proposal is None or proposal.status is ActivityLabelProposalStatus.SUPERSEDED:
         return ProposalState(ProposalProgress.WAITING)
     if proposal.status is ActivityLabelProposalStatus.PROCESSING:
+        if proposal.lease_expires_at is None:
+            return ProposalState(ProposalProgress.WAITING)
         if proposal.has_expired_lease(now):
             return ProposalState(ProposalProgress.FAILED)
         return ProposalState(ProposalProgress.PROCESSING)

@@ -27,6 +27,7 @@ from mosemo.labeling.domain.suggestions import (
     RepeatedSelection,
     SimilarSearch,
     SuggestionInput,
+    SuggestionRateLimitedError,
     SuggestionResult,
     choose_examples,
     repeated_selection,
@@ -514,7 +515,9 @@ class ProposalAttempts:
     """Claims and finishes proposal attempts inside the use case transaction.
 
     The caller holds the account timeline lock, so the segment version cannot
-    change between the checks and the write.
+    change between the checks and the write. `release` is the exception: it
+    takes only the proposal row lock, because a busy timeline lock would keep
+    the count; the lease token decides whether the attempt is still its own.
     """
 
     def __init__(
@@ -648,6 +651,19 @@ class ProposalAttempts:
                 now=now,
             )
 
+    async def release(self, db_session: AsyncSession, *, claim: ProposalClaim) -> None:
+        """Give back the attempt if the claim still owns it, without counting it.
+
+        Without the timeline lock: while the lease lives nobody else changes
+        the row, and after it expires a newer claim holds another token, read
+        under the row lock.
+        """
+        proposal = await self._proposals.find_by_id_for_update(
+            db_session, claim.proposal_id
+        )
+        if proposal is not None:
+            proposal.release_attempt(token=claim.lease_token)
+
     async def _current_threshold(
         self,
         db_session: AsyncSession,
@@ -765,7 +781,9 @@ class ProposeLabel(UseCase):
         transaction, then save the outcome.
 
         Returns whether an attempt was made. Raises observation's
-        `ActivityTimelineBusyError` when the timeline lock is not acquired.
+        `ActivityTimelineBusyError` when the timeline lock is not acquired, and
+        `SuggestionRateLimitedError` after giving back an attempt the suggester
+        refused with HTTP 429.
         """
         try:
             claim = await self._claim(
@@ -776,6 +794,11 @@ class ProposeLabel(UseCase):
 
         try:
             outcome = await self._outcome(db_session, claim=claim)
+        except SuggestionRateLimitedError:
+            reset_session(db_session)
+            async with unit_of_work(db_session, self._dispatcher):
+                await self._attempts.release(db_session, claim=claim)
+            raise
         except Exception:
             logger.exception("label proposal generation failed")
             outcome = None
@@ -1037,17 +1060,26 @@ class SweepLabelProposals(UseCase):
         *,
         max_scanned: int = MAX_SCAN_CANDIDATES_PER_BATCH,
     ) -> int:
-        """Return the number of proposal attempts made.
+        """Return the number of proposal attempts made in finished batches.
 
         The segment cursor only moves forward, so the sweep completes unless new
-        closed segments keep arriving faster than they are processed.
+        closed segments keep arriving faster than they are processed. A
+        suggester answer of HTTP 429 stops the run; the next run goes on.
         """
         processed = 0
         cursor: UUID | None = None
         while True:
-            batch = await self._scan.execute(
-                db_session, after_segment_id=cursor, max_scanned=max_scanned
-            )
+            try:
+                batch = await self._scan.execute(
+                    db_session, after_segment_id=cursor, max_scanned=max_scanned
+                )
+            except SuggestionRateLimitedError as error:
+                logger.warning(
+                    "label proposal sweep stopped: %s",
+                    error,
+                    extra={"operation": "label_proposal_sweep"},
+                )
+                return processed
             processed += batch.processed
             if batch.sweep_complete:
                 return processed

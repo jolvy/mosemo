@@ -13,6 +13,7 @@ from mosemo.labeling.domain.suggestions import (
     LabelCount,
     PrecedingActivity,
     SuggestionInput,
+    SuggestionRateLimitedError,
 )
 from mosemo.labeling.infrastructure.suggestions import (
     GeminiLabelSuggester,
@@ -394,7 +395,7 @@ async def test_an_answer_without_the_label_question_is_a_failed_attempt() -> Non
         await recorder.suggester().suggest(request())
 
 
-@pytest.mark.parametrize("status", [401, 429, 500])
+@pytest.mark.parametrize("status", [401, 500])
 @pytest.mark.asyncio
 async def test_http_errors_are_failed_attempts_without_the_key(
     status: int, caplog: pytest.LogCaptureFixture
@@ -405,6 +406,23 @@ async def test_http_errors_are_failed_attempts_without_the_key(
     with pytest.raises(JevSuggestionError, match=str(status)) as raised:
         await recorder.suggester().suggest(request())
 
+    logging.getLogger("test").exception("failed", exc_info=raised.value)
+    assert KEY not in "".join(traceback.format_exception(raised.value))
+    assert KEY not in caplog.text
+    assert len(recorder.requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_http_429_is_rate_limited_without_the_key(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    recorder = Recorder(httpx2.Response(429, json={"error": "slow down"}))
+
+    with pytest.raises(SuggestionRateLimitedError) as raised:
+        await recorder.suggester().suggest(request())
+
+    assert str(raised.value) == "Jev answered HTTP 429"
     logging.getLogger("test").exception("failed", exc_info=raised.value)
     assert KEY not in "".join(traceback.format_exception(raised.value))
     assert KEY not in caplog.text
@@ -583,7 +601,7 @@ async def test_an_unreadable_gemini_answer_is_a_failed_attempt(content: bytes) -
     assert GOOGLE_KEY not in "".join(traceback.format_exception(raised.value))
 
 
-@pytest.mark.parametrize("status", [400, 401, 429, 500])
+@pytest.mark.parametrize("status", [400, 401, 500])
 @pytest.mark.asyncio
 async def test_gemini_http_errors_are_failed_attempts_without_the_key(
     status: int, caplog: pytest.LogCaptureFixture
@@ -597,6 +615,25 @@ async def test_gemini_http_errors_are_failed_attempts_without_the_key(
     with pytest.raises(GeminiSuggestionError, match=str(status)) as raised:
         await gemini(recorder).suggest(request())
 
+    logging.getLogger("test").exception("failed", exc_info=raised.value)
+    assert GOOGLE_KEY not in "".join(traceback.format_exception(raised.value))
+    assert GOOGLE_KEY not in caplog.text
+    assert len(recorder.requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_gemini_http_429_is_rate_limited_without_the_key(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    recorder = Recorder(
+        httpx2.Response(429, json={"error": {"code": 429, "message": "no"}})
+    )
+
+    with pytest.raises(SuggestionRateLimitedError) as raised:
+        await gemini(recorder).suggest(request())
+
+    assert str(raised.value) == "Gemini answered HTTP 429"
     logging.getLogger("test").exception("failed", exc_info=raised.value)
     assert GOOGLE_KEY not in "".join(traceback.format_exception(raised.value))
     assert GOOGLE_KEY not in caplog.text

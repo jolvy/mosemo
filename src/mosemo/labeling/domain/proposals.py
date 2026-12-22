@@ -163,6 +163,15 @@ class ActivityLabelProposal(AggregateRoot):
         self._record_failure(now)
         return True
 
+    def release_attempt(self, *, token: UUID) -> bool:
+        """Give back an attempt that did not count: the count drops by one and
+        the lease is cleared, so the proposal can be claimed again at once."""
+        if not self._is_owned_by(token):
+            return False
+        self.attempt_count -= 1
+        self._clear_lease()
+        return True
+
     def supersede_attempt(self, *, token: UUID) -> bool:
         if not self._is_owned_by(token):
             return False

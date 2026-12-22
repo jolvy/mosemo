@@ -16,6 +16,15 @@ class ProposalRepository:
     ) -> ActivityLabelProposal | None:
         return await db_session.get(ActivityLabelProposal, proposal_id)
 
+    async def find_by_id_for_update(
+        self, db_session: AsyncSession, proposal_id: UUID
+    ) -> ActivityLabelProposal | None:
+        return await db_session.scalar(
+            select(ActivityLabelProposal)
+            .where(activity_label_proposals.c.id == proposal_id)
+            .with_for_update()
+        )
+
     async def find(
         self,
         db_session: AsyncSession,

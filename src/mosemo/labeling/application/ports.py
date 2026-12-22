@@ -22,7 +22,9 @@ class LabelSuggester(Protocol):
 
     The result holds the chosen answer and that answer's probability.
 
-    Called outside any transaction. Any exception counts as a failed attempt.
+    Called outside any transaction. Any exception counts as a failed attempt,
+    except `SuggestionRateLimitedError` (HTTP 429), which gives the attempt back
+    and stops the sweep run.
     """
 
     async def suggest(self, request: SuggestionInput) -> SuggestionResult: ...

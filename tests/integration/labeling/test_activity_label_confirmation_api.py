@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from datetime import UTC, datetime, timedelta
@@ -21,6 +22,7 @@ from mosemo.identity.bootstrap import IdentityConfig, create_account_directory
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
 from mosemo.identity.infrastructure.tables import accounts
+from mosemo.labeling.application import proposals as proposal_module
 from mosemo.labeling.application.ports import LabelSuggester
 from mosemo.labeling.application.proposals import (
     ConfirmedExampleSelector,
@@ -38,6 +40,7 @@ from mosemo.labeling.domain.suggestions import (
     RepeatedSelection,
     SimilarSearch,
     SuggestionInput,
+    SuggestionRateLimitedError,
     SuggestionResult,
 )
 from mosemo.labeling.infrastructure.tables import (
@@ -1543,6 +1546,48 @@ class FailingSuggester:
         raise RuntimeError("provider unavailable")
 
 
+class RateLimitedSuggester(FixedSuggester):
+    """Answers HTTP 429 while `limited`, then the fixed label."""
+
+    def __init__(self, label_id: UUID) -> None:
+        super().__init__(label_id)
+        self.limited = True
+        self.calls = 0
+
+    async def suggest(self, request: SuggestionInput) -> SuggestionResult:
+        self.calls += 1
+        if self.limited:
+            raise SuggestionRateLimitedError("Jev answered HTTP 429")
+        return await super().suggest(request)
+
+
+class ScriptedSuggester:
+    """Raises the scripted errors in order, one per call."""
+
+    def __init__(self, *errors: Exception) -> None:
+        self.errors = list(errors)
+        self.calls = 0
+
+    async def suggest(self, request: SuggestionInput) -> SuggestionResult:
+        self.calls += 1
+        raise self.errors.pop(0)
+
+
+async def find_proposal(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    account_id: UUID,
+    first_event_id: UUID,
+) -> ActivityLabelProposal | None:
+    async with session_factory() as session:
+        return await session.scalar(
+            select(ActivityLabelProposal).where(
+                activity_label_proposals.c.account_id == account_id,
+                activity_label_proposals.c.first_event_id == first_event_id,
+            )
+        )
+
+
 class CallbackSuggester(FixedSuggester):
     def __init__(self, label_id: UUID, callback: Callable[[], Awaitable[None]]) -> None:
         super().__init__(label_id)
@@ -1833,6 +1878,269 @@ async def test_three_failed_attempts_leave_the_proposal_pending_for_review(
         )
         assert state.json()["state"] == "pending"
         assert state.json()["proposal"] == {"status": "failed"}
+    finally:
+        async with session_factory() as session:
+            await session.execute(delete_accounts(account_id))
+            await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_gives_back_the_attempt_and_shows_waiting(
+    label_api_client: tuple[
+        httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI
+    ],
+    identity_config: IdentityConfig,
+) -> None:
+    """#535 AC-3: a 429 is not counted and the next run proposes at once."""
+    client, session_factory, _ = label_api_client
+    async with session_factory() as session:
+        account_id, device, label_id, _ = await create_account_with_labels(session)
+        await session.commit()
+    headers = auth_headers(identity_config, account_id)
+    try:
+        event_id, segment_id, _ = await upload_closed_detail(
+            client,
+            headers=headers,
+            device_id=device.id,
+            sequence=1,
+            started_at="2026-09-14T00:00:00Z",
+            ended_at="2026-09-14T00:00:30Z",
+            name="Editor",
+        )
+        suggester = RateLimitedSuggester(label_id)
+        processor = ProposalProcessor(
+            session_factory,
+            suggester=suggester,
+            clock=FakeClock(datetime(2026, 9, 14, 1, tzinfo=UTC)),
+            labels=create_label_catalog(),
+            timeline=create_observation_timeline(),
+        )
+        with pytest.raises(SuggestionRateLimitedError):
+            await processor.process_candidate(account_id, event_id)
+
+        proposal = await find_proposal(
+            session_factory, account_id=account_id, first_event_id=event_id
+        )
+        assert proposal is not None
+        assert proposal.status is ActivityLabelProposalStatus.PROCESSING
+        assert proposal.attempt_count == 0
+        assert proposal.next_attempt_at is None
+        assert proposal.lease_token is None
+        assert proposal.lease_expires_at is None
+        state = await client.get(
+            f"/api/v1/activities/segments/{segment_id}/label-state", headers=headers
+        )
+        assert state.json()["state"] == "pending"
+        assert state.json()["proposal"] == {"status": "waiting"}
+
+        suggester.limited = False
+        assert await processor.process_candidate(account_id, event_id)
+        proposal = await find_proposal(
+            session_factory, account_id=account_id, first_event_id=event_id
+        )
+        assert proposal is not None
+        assert proposal.status is ActivityLabelProposalStatus.READY
+        assert proposal.attempt_count == 1
+        assert suggester.calls == 2
+    finally:
+        async with session_factory() as session:
+            await session.execute(delete_accounts(account_id))
+            await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_keeps_earlier_failures_and_the_three_attempt_limit(
+    label_api_client: tuple[
+        httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI
+    ],
+    identity_config: IdentityConfig,
+) -> None:
+    """#535 AC-4: two failures, a 429, then a third failure ends the proposal."""
+    client, session_factory, _ = label_api_client
+    async with session_factory() as session:
+        account_id, device, _, _ = await create_account_with_labels(session)
+        await session.commit()
+    headers = auth_headers(identity_config, account_id)
+    try:
+        event_id, _, _ = await upload_closed_detail(
+            client,
+            headers=headers,
+            device_id=device.id,
+            sequence=1,
+            started_at="2026-09-14T00:00:00Z",
+            ended_at="2026-09-14T00:00:30Z",
+            name="Editor",
+        )
+        clock = FakeClock(datetime(2026, 9, 14, 1, tzinfo=UTC))
+        suggester = ScriptedSuggester(
+            RuntimeError("provider unavailable"),
+            RuntimeError("provider unavailable"),
+            SuggestionRateLimitedError("Jev answered HTTP 429"),
+            RuntimeError("provider unavailable"),
+        )
+        processor = ProposalProcessor(
+            session_factory,
+            suggester=suggester,
+            clock=clock,
+            labels=create_label_catalog(),
+            timeline=create_observation_timeline(),
+        )
+        for delay in (0, 1):
+            clock.advance(timedelta(minutes=delay, seconds=1))
+            assert await processor.process_candidate(account_id, event_id)
+        clock.advance(timedelta(minutes=5, seconds=1))
+        with pytest.raises(SuggestionRateLimitedError):
+            await processor.process_candidate(account_id, event_id)
+        proposal = await find_proposal(
+            session_factory, account_id=account_id, first_event_id=event_id
+        )
+        assert proposal is not None
+        assert proposal.attempt_count == 2
+
+        assert await processor.process_candidate(account_id, event_id)
+        clock.advance(timedelta(days=1))
+        assert not await processor.process_candidate(account_id, event_id)
+        assert suggester.calls == 4
+        proposal = await find_proposal(
+            session_factory, account_id=account_id, first_event_id=event_id
+        )
+        assert proposal is not None
+        assert proposal.status is ActivityLabelProposalStatus.FAILED
+        assert proposal.attempt_count == 3
+    finally:
+        async with session_factory() as session:
+            await session.execute(delete_accounts(account_id))
+            await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_after_an_expired_lease_keeps_the_newer_claim(
+    label_api_client: tuple[
+        httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI
+    ],
+    identity_config: IdentityConfig,
+) -> None:
+    """#535: a late 429 gives back nothing once another worker claimed again."""
+    client, session_factory, _ = label_api_client
+    async with session_factory() as session:
+        account_id, device, _, _ = await create_account_with_labels(session)
+        await session.commit()
+    headers = auth_headers(identity_config, account_id)
+    try:
+        event_id, _, _ = await upload_closed_detail(
+            client,
+            headers=headers,
+            device_id=device.id,
+            sequence=1,
+            started_at="2026-09-14T00:00:00Z",
+            ended_at="2026-09-14T00:00:30Z",
+            name="Editor",
+        )
+        clock = FakeClock(datetime(2026, 9, 14, 1, tzinfo=UTC))
+        newer_claims: list[ProposalClaim] = []
+
+        class ReclaimedSuggester:
+            async def suggest(self, request: SuggestionInput) -> SuggestionResult:
+                clock.advance(timedelta(minutes=2, seconds=1))
+                newer_claims.append(await processor._claim(account_id, event_id))
+                raise SuggestionRateLimitedError("Jev answered HTTP 429")
+
+        processor = ProposalProcessor(
+            session_factory,
+            suggester=ReclaimedSuggester(),
+            clock=clock,
+            labels=create_label_catalog(),
+            timeline=create_observation_timeline(),
+        )
+        with pytest.raises(SuggestionRateLimitedError):
+            await processor.process_candidate(account_id, event_id)
+
+        proposal = await find_proposal(
+            session_factory, account_id=account_id, first_event_id=event_id
+        )
+        assert proposal is not None
+        assert proposal.status is ActivityLabelProposalStatus.PROCESSING
+        assert proposal.attempt_count == 2
+        assert proposal.lease_token == newer_claims[0].lease_token
+        assert proposal.lease_expires_at is not None
+    finally:
+        async with session_factory() as session:
+            await session.execute(delete_accounts(account_id))
+            await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_stops_the_sweep_until_the_next_run(
+    label_api_client: tuple[
+        httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI
+    ],
+    identity_config: IdentityConfig,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#535 AC-5: the first 429 ends the run; the next run finishes both."""
+    # Alembic's logging setup, run by the database fixture, disables loggers
+    # that already exist.
+    monkeypatch.setattr(proposal_module.logger, "disabled", False)
+    client, session_factory, _ = label_api_client
+    async with session_factory() as session:
+        account_id, device, label_id, _ = await create_account_with_labels(session)
+        await session.commit()
+    headers = auth_headers(identity_config, account_id)
+    clock = FakeClock(utc_now())
+    try:
+        event_ids = [
+            (
+                await upload_closed_detail(
+                    client,
+                    headers=headers,
+                    device_id=device.id,
+                    sequence=index * 2 + 1,
+                    started_at=f"2026-09-14T00:{index:02d}:00Z",
+                    ended_at=f"2026-09-14T00:{index:02d}:30Z",
+                    name=f"Editor {index}",
+                )
+            )[0]
+            for index in range(2)
+        ]
+        suggester = RateLimitedSuggester(label_id)
+        scanner = ProposalScanner(
+            session_factory,
+            CountingProposalProcessor(
+                session_factory, suggester=suggester, clock=clock
+            ),
+            clock=clock,
+            timeline=create_observation_timeline(),
+        )
+
+        with caplog.at_level(logging.WARNING, logger="mosemo.labeling"):
+            assert await scanner.run_sweep() == 0
+
+        assert suggester.calls == 1
+        assert (
+            await find_proposal(
+                session_factory, account_id=account_id, first_event_id=event_ids[1]
+            )
+            is None
+        )
+        warnings = [
+            record
+            for record in caplog.records
+            if record.levelno == logging.WARNING
+            and getattr(record, "operation", None) == "label_proposal_sweep"
+        ]
+        assert len(warnings) == 1
+        assert "HTTP 429" in warnings[0].getMessage()
+
+        suggester.limited = False
+        assert await scanner.run_sweep() == 2
+        for event_id in event_ids:
+            proposal = await find_proposal(
+                session_factory, account_id=account_id, first_event_id=event_id
+            )
+            assert proposal is not None
+            assert proposal.status is ActivityLabelProposalStatus.READY
+            assert proposal.attempt_count == 1
     finally:
         async with session_factory() as session:
             await session.execute(delete_accounts(account_id))
