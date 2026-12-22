@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7444ec9fd913fa9b46fe6b99cce11a85a95d13c303c6caf61c89a73ef9a5fc83",
+  "pageVersion": "sha256:8423316f8409f1f3c34f6a638c62e2806659de934f91fc898721d2806b271740",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
       "statement": "src/mosemo는 BC 일곱 개(identity, labels, observation, labeling, analytics, agent, retention)와 공용 커널 shared, 실행 기반 platform, 프로세스별 조립 루트 entrypoints(api, consumer, batch)로 나뉜다.",
       "evidence": [
         {
-          "resource": "repo://ARCHITECTURE.md#L13-L30",
-          "version": "repo-lines-v1:sha256:a4c8290294f541bbccf9523fc551fc6fff1f818da4499d0e58abfb3497c00b2a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZDczMmU2ODg5MGU4NTgwMDgyNDBiN2Y2ZGIwOWZjYjAxYmU5YmRkOWJhNjdmMjhkZWMwZWQyYTc0NjgxOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhYmZhZTQxZDlmMzkxNzAwN2YzM2FiMmZhNGUxMzFjZTJiYmZmODIwZjI5MjU5OTkxOTk4M2FmNzQxZjcxNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZWYxMmFmMWZlNzNhNjA0OTcxNmM5Yjg1NjdiNzgwOWIyNTRlNjEyNGM5OGI1N2YyMGNiM2JmZjI3YzlkMTIifQ"
+          "resource": "repo://ARCHITECTURE.md#L13-L31",
+          "version": "repo-lines-v1:sha256:dbf3e8e03ffaad1416131ff6f450c8515a90b50a102c15e4aa2eaed0ab931864:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZDczMmU2ODg5MGU4NTgwMDgyNDBiN2Y2ZGIwOWZjYjAxYmU5YmRkOWJhNjdmMjhkZWMwZWQyYTc0NjgxOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhYmZhZTQxZDlmMzkxNzAwN2YzM2FiMmZhNGUxMzFjZTJiYmZmODIwZjI5MjU5OTkxOTk4M2FmNzQxZjcxNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZWYxMmFmMWZlNzNhNjA0OTcxNmM5Yjg1NjdiNzgwOWIyNTRlNjEyNGM5OGI1N2YyMGNiM2JmZjI3YzlkMTIifQ"
         }
       ]
     },
@@ -17,11 +17,11 @@
       "statement": "BC 사이 import는 retention → agent → analytics → labeling → observation → labels → identity 방향으로만 허용되며 import-linter layers 계약이 이를 강제한다.",
       "evidence": [
         {
-          "resource": "repo://ARCHITECTURE.md#L32-L33",
+          "resource": "repo://ARCHITECTURE.md#L33-L34",
           "version": "repo-lines-v1:sha256:859480004c5f34844af4ffb80c6d0ded1d1c383c542380173889755243bb12e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY5OTIyOWE1OGUwYTgwZWMzNzViNzU2YWJmNzdiMTMxYzBiMDc1NjQxMDQ0MDI0OWM0NDU2NGMwYTBmNDU5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjE3ZjljYjNhNTA5ZjlkODEwZDdkNzkwOGIyYjA2MjVmOGZhNjJjMWZjMGUwMWQ1MTMwMGM4NTg3MWFlOTk0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDg2ODAzZDViODE3NDA4NjkxNjE5MDZhYjRkZjNjY2QwY2RmMjhkMWFhMWQ1Y2M2OGM1ZTI2ZWFlN2ViNzE0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2E5NWVhY2E1ZmNiODRkNzQ1NjRhZjRlZDhmOTZlYmU5ZTFhMjc3YmM0ZWZmOWZiYWJiZjQyOWFlZWQ0NDA2OSJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L188-L202",
+          "resource": "repo://pyproject.toml#L229-L243",
           "version": "repo-lines-v1:sha256:f42760d269427f6ba3925e5d62f0236d78d5e9991731539b826379e105119755:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1Yjc1NGFmZTg4NmYwMmJjMzZhZDNmMWY5NmE3OGQ5NmM5NjBmYTgzYjc3ODFiNjliZjk1ODk3MWQyNDk3ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMzRhYjQxOWFhMjNiZTJiODM5MWZmMjU2N2NmZGYzNmQ0M2E5OWUwZTM2YTNiMWQxODI0ZTIwYjI4ZWUzM2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzZDRhNzI0NDdiNDlmNjJkYzhmMjAyYjE5ZGYzN2UxODJiZDJiM2JmNmFkNzBjYzkxNmVlMTY3YjhlZTA2ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4M2QxOWYzMTRlMDIxZWE3ZmVmYTUzMGQ2YjI3OTY3NjJjNzU2YjFhZGU1ODFmN2I5MjMwNDY3OGFjNzJmNzgifQ"
         }
       ]
@@ -41,7 +41,7 @@
       "statement": "BC 루트에는 public.py, bootstrap.py, __init__.py만 두고 나머지 코드는 presentation → application → infrastructure → domain 방향으로 의존하는 계층 폴더에 둔다.",
       "evidence": [
         {
-          "resource": "repo://ARCHITECTURE.md#L32-L33",
+          "resource": "repo://ARCHITECTURE.md#L33-L34",
           "version": "repo-lines-v1:sha256:859480004c5f34844af4ffb80c6d0ded1d1c383c542380173889755243bb12e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY5OTIyOWE1OGUwYTgwZWMzNzViNzU2YWJmNzdiMTMxYzBiMDc1NjQxMDQ0MDI0OWM0NDU2NGMwYTBmNDU5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjE3ZjljYjNhNTA5ZjlkODEwZDdkNzkwOGIyYjA2MjVmOGZhNjJjMWZjMGUwMWQ1MTMwMGM4NTg3MWFlOTk0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQ1OTBlOTZjNDcyOTEzMTM0YThkZmMxYmMzZDJiZmYyNTM1MDUxYjBmZGZlZDVmZGQ2NDA5MTgyYmMyZmJmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2E5NWVhY2E1ZmNiODRkNzQ1NjRhZjRlZDhmOTZlYmU5ZTFhMjc3YmM0ZWZmOWZiYWJiZjQyOWFlZWQ0NDA2OSJ9"
         },
         {
@@ -65,11 +65,11 @@
       "statement": "BC는 설정 모듈을 import하지 않고, 조립 루트가 BC bootstrap.py의 순수 타입으로 설정 값을 넘긴다.",
       "evidence": [
         {
-          "resource": "repo://ARCHITECTURE.md#L35-L37",
+          "resource": "repo://ARCHITECTURE.md#L36-L38",
           "version": "repo-lines-v1:sha256:4c9d3c48444cac7860331cf76f2c0390f3420fee0d20359f03470f3e891af88e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2YzNGQ5NzlmMWUxZTdhOTllMzFlMzc2ZDMwZDdkZDM1Zjc2MDBjNzVjMTZhMzI1YWI1ZWFlODg5MjQyMzhlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzU2ZDJhYjQyNjNmNDQ0ODBiYmU3YjgzMWNiZTFiMTYzNmFjNDE1YWI0OGRlNjFiNjc2NDYzZjg4ZDBkMTViYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTU1MTgwODNjYmRjMzRjYmE0MTJiNjBhMWIzYjk4ZDNlMmE4YWFiYzRiNGNlMzcxNTY1NjBmOGJhZjY2ZDFiYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjE2NmQzY2U3NjBjYTkzMjliOWNjNzg2MzBlY2U2NGE3YjRjYWIzZjJmMjRlODRmZDcyMmIyZDllNjQ3MjJiNCJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L166-L186",
+          "resource": "repo://pyproject.toml#L168-L188",
           "version": "repo-lines-v1:sha256:864ccae2c2b34f088f6879faef96dc66df30c6cc183d6809594697a3d6f8aa16:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhMDNiZGUxODcxMWM4NDg5ODQ1NzBjODdkMmUzOWNkMzRiOTIyNTJmMzgyZjEyYTQ4YTEyMThlMTlkNjcwN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0ZTI5NTliODBiODYzOTY1YWU2NzM5YmU1MzAzNDgwNTlkZWUzNzI3M2M3NjFjYjAxNWQ0YWU2OTFiZjhjMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ZmM4ZTAyOTUwOTg1Y2YwZWM5YWNlZDM4NTAxNGUyYTE3ZGExOTc2ZjZjNDZhMTcwNThjZmMxMDA5NTY5NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiZWFhZjIxYWFiYTM3NWJkNGE1ODFlOWZiZDc4MTFmNWUyYWVjMGExZjAwMmZmNjhlYTAxZjIyZjM2YTRiNTIifQ"
         }
       ]
@@ -79,7 +79,7 @@
       "statement": "import-linter 계약은 BC가 mosemo.entrypoints를 import하지 못하게 하고, apscheduler는 platform.scheduling만, faststream·aiokafka는 platform만 import하도록 제한한다.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L136-L166",
+          "resource": "repo://pyproject.toml#L138-L168",
           "version": "repo-lines-v1:sha256:b24fd960dcbcf5b0139c8a54ded2e38ff708be247839513737d63aa24aa975cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlM2JhZDcwYTYyNWZjYzdlZGM2OGI2Zjk2Nzk0NDQyYTAyNTRiMDNjOGQ2YTg1OGIwNGQ2YTY4OTg0ZGY4NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhMDNiZGUxODcxMWM4NDg5ODQ1NzBjODdkMmUzOWNkMzRiOTIyNTJmMzgyZjEyYTQ4YTEyMThlMTlkNjcwN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MTE0OGU3NWNhZGQzNmVlNGE4YTAxM2JiNWRlNjk2MGRjMDA1NGYzYjE4N2YwMWFlM2E5Zjg4NWI2YjRjNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjODU0MmFhYmJkN2UyOGFhMTI0Y2E0Zjk0MWZhNzFlMWM2MWZlNGU2MGJlNWNkM2IzMmNiZmNiZDI4NDM5OTUifQ"
         }
       ]
@@ -215,7 +215,7 @@
       "statement": "retention BC는 batch 프로세스의 registry.py에서만 조립되어 retention-account-purge job을 등록하고 agent·analytics 등 하류 BC의 purger를 넘긴다. 다른 BC에 공개하는 public 심볼은 없다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/batch/registry.py#L89-L106",
+          "resource": "repo://src/mosemo/entrypoints/batch/registry.py#L111-L128",
           "version": "repo-lines-v1:sha256:88bef55418ecb68eca175e2d630417ec1c63fe71103f3d46a85354311059ebb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ODM1YWMyNDA2NjYyYzE5ZDcyYjNiNTIzYmEwY2Y2YTA5NDUzN2E5NTdjYmNlMjdjNzM3Nzc1OWMzYjNlNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZDI0NDU4MmI2ZmIwM2QyM2I4NDE1YWJlY2QzNDZiMGM5ZjQ2NmI2Zjc1MmIwNjgxODljZTdlOWEyZGMzNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4NGEyYmIxZTUwM2VlYzZkMzYxZDhjZWFkMzcyNmU3OTg2MTY2NjY4OTYzNTI4YTM5MzgxM2I5YzA1MGEyMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyZGYxNDQ0ZTM5MDdjN2UyYTliMjNiOGYxMjg5MTU2MWQzZDAyNWYyYjIyYWM5NzY3ZmJkMjE1YzY4ZDc5NmIifQ"
         },
         {
@@ -270,15 +270,15 @@
     },
     {
       "id": "claim_de5d5c79ab664e0dbb3d8df325814071",
-      "statement": "라벨 제안 job은 LABEL_PROVIDER에 따라 TYPESAFE_API_KEY의 JevLabelSuggester 또는 GOOGLE_API_KEY의 GeminiLabelSuggester를 고르고, GOOGLE_API_KEY로 GeminiActivityEmbedder를 만들어 embedder를 빠진 임베딩 채우기와 제안 use case 양쪽에 넘기며, 매 실행 앞에서 빠진 활동 임베딩을 채운 뒤 제안 sweep을 돌린다. LabelingPurger는 임계값 저장소와 활동 임베딩 저장소도 지운다.",
+      "statement": "라벨 제안 job은 LABEL_PROVIDER에 따라 create_label_suggester로 TYPESAFE_API_KEY의 JevLabelSuggester 또는 GOOGLE_API_KEY의 GeminiLabelSuggester를 고르고, GOOGLE_API_KEY로 GeminiActivityEmbedder를 만들어 빠진 임베딩 채우기와 제안 use case 양쪽에 넘기며, 매 실행 앞에서 빠진 활동 임베딩을 채운 뒤 제안 sweep을 돌린다. LabelingPurger는 임계값 저장소와 활동 임베딩 저장소도 지운다.",
       "evidence": [
         {
           "resource": "repo://src/mosemo/labeling/application/purge.py#L14-L59",
           "version": "repo-lines-v1:sha256:87f1faf1c19490b64e982d52489b0f48c2e4f5e61fcb4390ba5e424a9eabaa62:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5NGY0NjcxNjAzOTAzNTUwODYwNDMxNmZkZmExZGY5ZDVmZDkwMTUzNDQwYjc0ODg2NjkxMGZmZTc2M2VmZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkOGJkNWI0ZDljZjYzMGMzYTZmZGU1NjZjMWNlMWY1ZmI5N2QyZWU1ZWViMmFkMGI4ZTk1NTlmZjUzYmM1OWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/mosemo/labeling/bootstrap.py#L214-L242",
-          "version": "repo-lines-v1:sha256:6a6880de2fa8cfe081d90191d6497bcb3ef73cbaa5d4d8ded380b5a95ba6344e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMmM3ZWY2NmU1NzkzZjY2NDFiNWJkNDZjNzM5NDAyMmI5ODE0YzYzOWFiYTJlMGU1YjlmOTk0MWVmYzU0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3NGRlNjBlNmIxYzBkNjA1OTlmMWI3NTU5YzA0M2ZiODBlOTFkYTdlZGNlODdjZjM1Y2JmM2U1NzNkY2FlYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/mosemo/labeling/bootstrap.py#L235-L274",
+          "version": "repo-lines-v1:sha256:41d04a5dc105ba54afceb2ae3ef82731d04abcbb3fedf2e9c472c81c0a49454b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNjhmMGUzZjg3ZWYzNTdiY2ViZTU0ODhlYmM1NmJkMDNhMjk4NDEzZTczZGY4NDcxOGIxMGM3NzUwMjI2OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3NGRlNjBlNmIxYzBkNjA1OTlmMWI3NTU5YzA0M2ZiODBlOTFkYTdlZGNlODdjZjM1Y2JmM2U1NzNkY2FlYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -297,12 +297,12 @@
       "statement": "처음 보는 앱·사이트의 제안은 대상 활동 문맥 임베딩(저장본 또는 트랜잭션 밖에서 새로 생성해 저장)으로 SimilarConfirmationQuery를 실행해 유사 확정 예시(최대 6개)를 제안기 입력에 더한다. 후보는 최근 확정 2000건 중 활동 문맥별 최신이며 문자 겹침 순위와 코사인 거리 순위를 1/(60+순위)로 합쳐 상위 20건을 고르고, 임베딩 실패 시 문자 겹침만 쓴다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/labeling/application/proposals.py#L241-L361",
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L282-L402",
           "version": "repo-lines-v1:sha256:f5bffe08f56632d93a7c1e6407efd560213dbd2ab93a0704799e76fc9af665aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzYzg3MmM4MzJmYWY0NTdlMDBlYzg2Mjg2ZDliNjk1NzlmYjA3OWVlNDdiN2ZlNjI4NGUzYzUyNmIwNjk0Y2EwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4MGVmNGM5OGU2NzczNDc4YzhiNzlmNTM2ODM5OWNiMDViZTcxODc3NjZkNTE3OTNlOThiN2E3ZmJkYTY0N2I3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzYjBmZmJiOTY4MTEyZDI2MGNlOWJiZWI5NmY2MzRkNDVhN2Y4MWVmYjZjMmQ4NWE2ZmQ4MTdhOTM3OTcwMjkzIn0"
         },
         {
-          "resource": "repo://src/mosemo/labeling/application/proposals.py#L813-L883",
-          "version": "repo-lines-v1:sha256:e9e3d798573b12bddf93e1ac81e2a3ca724397f8d89291ea9591367e08306387:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1YjU3MWQ1MzY0NzI4NTNkNTliOWZhNzA3Nzk5OTlmNzdjMDg5ZjhkNzJiMDk2MzcyZjc0Y2FlMzRiZjJhYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MWFiMGQzZmNlNGU4MDk2YWI0NjBlNDc4ODgwNzU3MDQ0NzUyMWU4YzA1N2M4OTE1NThkMWZmNTg5MDk5YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzODJhMDAwODMwNzNkNGM0NmJmYWJjNGZiZDQzZjViNTFlMjI4MWJmZjY5NzY4ZTdlNzVmYzQyZmY0Mzc4MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2MDY0ZTNkZGMyZThkZGE3MTZjNjkyYWQ5MWE0MTgyOTIwOGYxYTNjZmMyNWU2ZGEyOWY0NTk4YWJkYTUzNjIifQ"
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L854-L918",
+          "version": "repo-lines-v1:sha256:de9ea394d666e9d963d104174346917ffd109e87f6c214e9a7d50dde7bb08ad9:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1YjU3MWQ1MzY0NzI4NTNkNTliOWZhNzA3Nzk5OTlmNzdjMDg5ZjhkNzJiMDk2MzcyZjc0Y2FlMzRiZjJhYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MWFiMGQzZmNlNGU4MDk2YWI0NjBlNDc4ODgwNzU3MDQ0NzUyMWU4YzA1N2M4OTE1NThkMWZmNTg5MDk5YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzODJhMDAwODMwNzNkNGM0NmJmYWJjNGZiZDQzZjViNTFlMjI4MWJmZjY5NzY4ZTdlNzVmYzQyZmY0Mzc4MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2MDY0ZTNkZGMyZThkZGE3MTZjNjkyYWQ5MWE0MTgyOTIwOGYxYTNjZmMyNWU2ZGEyOWY0NTk4YWJkYTUzNjIifQ"
         },
         {
           "resource": "repo://src/mosemo/labeling/domain/suggestions.py#L10-L25",
@@ -336,19 +336,19 @@
     },
     {
       "id": "claim_962999065a3340ababef80bcd607f8df",
-      "statement": "ADR 0020 decided to keep model rate limits and sign-in sessions in Redis, but the repository only has a local docker-compose redis service (redis:7.0-alpine, noeviction, loopback 6379) and no application process uses Redis yet.",
+      "statement": "ADR 0020 decided to keep model rate limits and sign-in sessions in Redis; currently only the batch process uses Redis, through REDIS_URL when LABEL_PROVIDER=gemini, to share gemini-decision-2 call limits, while sign-in sessions do not use it yet.",
       "evidence": [
         {
-          "resource": "repo://README.md#L58-L66",
-          "version": "repo-lines-v1:sha256:4ad0d30f760defb22845af4d1e1cd7ec26f845d3b3998bd6aba9adf33d0951ba:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhkNDljMGY2MjI5Zjc0YjI3OTZlMDkzMWEzZDBmNDg1ODE4YmFkOGE4YmU4OWU3ZDUzNWJhNWU2NGUyMzRlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhjYWM2ZmJjYjJhZjUxNDhiNGMzMWMyZDc5MjJjOTE5N2U2NDI3YTZiMzI4NGY3ZTE4MDM5Y2YyMzNmMDU1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGYzYmZkZWFlYTAxZGNjZmEyN2VjZmJmNzFjYzJkMGQzY2U2NWYzNjQ0NzBmZmE2ZTg1OTAwZDY4MzUxMjJmMiJ9"
+          "resource": "repo://README.md#L58-L70",
+          "version": "repo-lines-v1:sha256:fc8482fd90204d2249ba2b327c68ec798de42e8ea9abdd9966bfcc51b0af912b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZDQ5YzBmNjIyOWY3NGIyNzk2ZTA5MzFhM2QwZjQ4NTgxOGJhZDhhOGJlODllN2Q1MzViYTVlNjRlMjM0ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Y2FjNmZiY2IyYWY1MTQ4YjRjMzFjMmQ3OTIyYzkxOTdlNjQyN2E2YjMyODRmN2UxODAzOWNmMjMzZjA1NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMDA2MDMzNDNhM2IxOWJmZWM1YmJlY2Q0ODI4ZGM3MjlkOTAwNDE2ZTUxOTVmMzFmMzM4NGU0YjIxMmUxYzEifQ"
         },
         {
           "resource": "repo://docker-compose.yml#L58-L68",
           "version": "repo-lines-v1:sha256:94d6939ec9163731326cff1117566c888d15129c16edc3923a9221ade17fe7df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzY2JhNmZmNmJlYzc1YjM4MDM4Y2I3ZTZiZTIxYmFiMThmYmMyYTJlMWI1NmI0ODNkMDg2MjZkMWFiNjhiMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1MzI3NzlkMTVjN2RlMTAzMzBjYmQ2NzY2ODljODc4ZTFlYjQyNmFkMDA0MDdjN2RjYzYyYzhiYWE2MzNmYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlYzc0MmZiMTYyNmE3ZDdkZDcwYjVjZTg4YmNjNjI5YmU4NjU5ZWFmMTJmYjZlYmQ2YzY2NmE1YzRkZjMyYmQifQ"
         },
         {
-          "resource": "repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md",
-          "version": "repo-file-v1:sha256:18f116207e034ee66e841b668df47e65bf18b4d8c72ee7a82711a6eccd38afa6"
+          "resource": "repo://src/mosemo/entrypoints/batch/__main__.py#L32-L45",
+          "version": "repo-lines-v1:sha256:bbb43b2da2fa13bef79c38fdaec7019fda028892605a5c848b145b034930ac2a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3YzcwMmJiYzYzYmNmM2I4NzQ0N2JhZGJhZDRmY2FlYzgzNTc2Mjk4YjYzMWRiMTM3OGUxNmMwZTNmY2ZhODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyMTc4NzE1NTBiMDk0M2VhOWQyYTlhMDk4NGY5YzZmMTdlZDRkMGYwNmI0OWJjOGE4YTk0NTVjMjc1NzcyZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOTMzNTZmZmMxM2Q0MDMyZjI3MDBhYjQyZTYwYjMyMWI2YzlmNjM3ZTU2M2E0MjlmMWNlZDU1MzUzYjg1ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzMmE3YzUwMzNlNDIyZGNmMWI3MTE1OWFhMjU2NTcyNzhjNTBkYzI3OTc3NGMzYTQ2NzhjNjZhOGQxMGIzNzQifQ"
         }
       ]
     },
@@ -357,15 +357,15 @@
       "statement": "제안기가 HTTP 429로 답하면 SuggestionRateLimitedError가 발생하며 실패 시도로 세지 않는다. ProposeLabel은 별도 트랜잭션에서 제안 행 잠금만으로 시도를 돌려주고(횟수 1 감소, 임대 해제) 오류를 다시 던지며, SweepLabelProposals는 경고만 남기고 그 실행을 멈춘다. 그 밖의 오류는 세 번 시도 한도를 센다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/labeling/application/proposals.py#L1063-L1085",
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L1098-L1120",
           "version": "repo-lines-v1:sha256:3297f1bd9190f34feacec49b74ae9d205964624d1d2273e367e0e55f2e03fc48:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYTkwYTI5OTBjODMxYjNkNWU4NzhkNjE4YTZiMjk2ZjMxOTU1NmZjYWNkOGUwYTQ5M2NhMGZkZWU5NmQ2NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMjMxNzQ5NWZiMzE5ZDdjODQ4YTA4ZjFmMDE1NWNiNmYxZWRiOTVjMDViNWYxNmY0NDM4OGUwYWU3YmQ4OTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MzI3MjdjYmQ2M2U5NjVkM2Y3ZWQxOTBkNzhhZDE0NmYxOWZlNDM3NmI3NWM3MDA2NTc0MjgzZjJkMmFiMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMTkwMWU2NDFhYmRiYmNjOTUzNWIzZjY2ZmZmN2IzYmUxNGQ1YTkyZjkzNDRhNDAzOTA1NGQ1NDAxMjQyYzkifQ"
         },
         {
-          "resource": "repo://src/mosemo/labeling/application/proposals.py#L651-L666",
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L692-L707",
           "version": "repo-lines-v1:sha256:2b5732614ead09fa599c39853f30aba90d8749e080b02df256c930c513ed34f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1YTNkZjFmYTQ0MjczYzQ1ZDFjYWE0MTQ5NzlkODZlZGZlMTBkMDk0MzhmYmMwNTQ5MjljZTM0OTE0ODU0ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmYmUwMTQxNTgwYmFmNWI4YTVmNDk5OGRhZGZjNDM1ODAyMmQwMWFiMDU3MDQ1ZmEzYjVlZmQyMTdiNjQ0NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkOWI1MzlkMDQyZjcxYzQ0ZDAzOGRkYzcyMWNmMTQzNjQ2NTk5MTRlMmJlNTBmM2E2OWMxNzc2MTE4OWU0ZjQifQ"
         },
         {
-          "resource": "repo://src/mosemo/labeling/application/proposals.py#L794-L801",
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L835-L842",
           "version": "repo-lines-v1:sha256:152db064639b75f96c15d69f2846a47bff4d943c2829a39299a0d780d094669c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjI5YzUyNDQzNGMwMDlhYWYwZDdmZTllMmZmZTcyMmIxNzBjZjhlYjFjOGMxNTc1ZTRlM2JkNTFlOTI2YzcxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBhNjc1NWE1Y2RkNzk2MzE2NTU5NDc1MTkwMGY0MGU4MWQwZWFjZTU0MDdiMTQ4MDkzZGI2OWVkODcxYWQwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGYxZDE1NmQyYzAyYzI5YjU4N2YyZWUyZTQxMWY0MGJhZjczNmUzYjhiNzRjNmIxMTkzYzRmZTVjZDZiYTkwZSJ9"
         },
         {
@@ -377,10 +377,24 @@
           "version": "repo-lines-v1:sha256:6f087b03f738d6b7dd0951c434626215a7fd09e48eadf8a798a1bc599a5f23a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQ0MTM5ZmZhNWQzMzFkODZmZTlkOGQwZDI3ODE2ZDMyYThiZDkzYmY0NTMyMWMzZWEyNDkwMDQ0NWY3MDZhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzE1N2I0MDViZTBkMTczZjY5ZDczZTYxYTc2M2QyMDAzZWYyN2VlYjQ5YzE4YTZhNzA4MDI2OTc2ODVlOTFkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjRlYTUxMDczYmEzMjFjOGE1N2EyMWQzY2M1MzFmYjAyNmQ3MGEyYTVmOTU3OWRlODBiMzVlYTk1ZWMwNzUwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGU0YTkyNDY2YWQwMjI0MjdiNDExZTZjOTU3YmE4MDhmNTc4NWRiYzRiMDQwZTZlOWVkMjJlZjM0ODUxMzAxZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_c3091e5602ca4059b3c9f9d200678520",
+      "statement": "labeling의 SuggestionCall은 limiter가 있으면 트랜잭션 밖에서 제안기 호출 전에 reserve하고 답의 실제 입력 토큰으로 record하며, limiter가 없으면(jev) 바로 호출한다. 한도를 못 지키거나 Redis를 쓸 수 없으면 SuggestionRateLimitedError로 모델을 호출하지 않는다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L183-L218",
+          "version": "repo-lines-v1:sha256:128dd06b427b297fe172c7c7810376d7b4c1347757bef9efe2c26cc8815559d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyM2I3MTViNGVlN2UxMzQ2MDQ3NzNhYjg0Y2YzMDk5NjlhZmY3NjgyYTBhZGRlZjI1YTdkYWE0Njg2YmNkYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1OWQ2YjRmMmQwYjZhNjdhNjUyZmJjZTVjYzBiY2E3NjIxMWFjOWEzYzRmNTY0ZGE0YjA0NzUyMGNkMGY0YTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3ZmIyZTE4MWVlMWE1N2JjNjhhNTY3NzVlZTNmMzg2OTgzMGY4ZDM2NWZiNzc2ZTE2ZjQ2ZTA4ZjA2Nzc3ZGIifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/labeling/infrastructure/model_call_limits.py#L99-L150",
+          "version": "repo-lines-v1:sha256:e309da03ec3822875b8fd069744377a07cbf0ece1f781574e5b36d40c3b047cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1YThlNDMyOWU0MTAxYjRiNDljNmQyZjg3MzI2Mjc0OTY0NTdiMzY1NTRkNDFkYTI2ZjI1MGVjM2NhOGIwZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5YjMwZTc0MGY0MWQzOWRhOTQ1ZTc3YzllOWNjNWM2MTkwYWVlYzBlZDYyYjNhMzFmNmMyZTAyMGExYjhhYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmNzhkZjQxZTAzYmUxY2VhN2NiZDdkZDhlMDdhOWFkNjE1NjJjMGQ4ZGFmOGIyMWVkMjEwZGUwZjg1MDg0ZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZDZlODI0YmI0YmU5ZjIxMTAyNjRiNTllZDJiZTBhNWJlYWY0NzQxOWM4MGJjZDc4MTBmOGYzN2I1YmU4MjcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T14:53:27.838Z"
+    "at": "2026-12-22T15:41:26.359Z"
   }
 }

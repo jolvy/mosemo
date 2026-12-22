@@ -1,11 +1,11 @@
 ---
 type: workflow
 title: 테스트와 검증
-description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필요한 requires_db·requires_kafka 마커, poe 작업, 커밋 전 검증 명령과 커버리지 기준, CI Quality job 단계를 정리한다.
+description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필요한 requires_db·requires_kafka·requires_redis 마커, poe 작업, 커밋 전 검증 명령과 커버리지 기준, CI Quality job 단계를 정리한다.
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T14:14:00.855Z
+    at: 2026-12-22T15:41:26.359Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -49,6 +49,8 @@ sources:
     resource: repo://tests/support/acceptance.py
   - id: openwiki-source-1a27dcfbd2db4fe58762dce7
     resource: repo://tests/support/analytics_batch.py
+  - id: openwiki-source-f8de82d898709fc989e7bb5a
+    resource: repo://tests/support/containers.py
   - id: openwiki-source-ced05b73727ac4d86e1eef10
     resource: repo://tests/support/e2e.py
   - id: openwiki-source-12b8d1fc8d3a2b50ba390024
@@ -61,7 +63,7 @@ sources:
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
+generated: { by: "claude-code", at: "2026-12-22T15:41:26.359Z" }
 ---
 
 # 테스트와 검증
@@ -85,9 +87,9 @@ generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 
 ## Docker가 필요한 테스트 마커
 
-- `requires_db`(실제 PostgreSQL)와 `requires_kafka`(실제 Kafka)는 [tests/conftest.py](../../tests/conftest.py)가 fixture 사용 여부를 보고 자동으로 붙인다. 손으로 붙이지 않는다. Kafka 통합 fixture(`tests/integration/conftest.py`)는 테스트마다 고유한 배치 토픽(2 partition)과 skipped 토픽(1 partition)을 만들고 끝나면 둘 다 지운다. 건너뛴 배치를 다시 넣는 `transfer_records`와 `replay-skipped` 명령은 실제 Kafka로 `tests/integration/platform/test_record_transfer.py`, `tests/integration/entrypoints/test_skipped_batch_replay.py`가 검증한다. 두 테스트는 성공 시 옮긴 건수와 읽기 전에 사라진 건수(`unread`), 실패 시 원인 클래스 이름 `error_code`를 확인하고, 같은 토픽 두 개를 거절하는 설정 검증은 `tests/unit/entrypoints/test_config.py`가 맡는다. 공용 Kafka 헬퍼는 `tests/support/kafka.py`에 있다.
+- `requires_db`(실제 PostgreSQL), `requires_kafka`(실제 Kafka), `requires_redis`(실제 Redis)는 [tests/conftest.py](../../tests/conftest.py)가 fixture 사용 여부를 보고 자동으로 붙인다. 손으로 붙이지 않는다. Kafka 통합 fixture(`tests/integration/conftest.py`)는 테스트마다 고유한 배치 토픽(2 partition)과 skipped 토픽(1 partition)을 만들고 끝나면 둘 다 지운다. 건너뛴 배치를 다시 넣는 `transfer_records`와 `replay-skipped` 명령은 실제 Kafka로 `tests/integration/platform/test_record_transfer.py`, `tests/integration/entrypoints/test_skipped_batch_replay.py`가 검증한다. 두 테스트는 성공 시 옮긴 건수와 읽기 전에 사라진 건수(`unread`), 실패 시 원인 클래스 이름 `error_code`를 확인하고, 같은 토픽 두 개를 거절하는 설정 검증은 `tests/unit/entrypoints/test_config.py`가 맡는다. 공용 Kafka 헬퍼는 `tests/support/kafka.py`에 있다. Redis 통합 fixture는 세션마다 `redis:7.0-alpine`(`--maxmemory-policy noeviction`, Compose와 같음) 컨테이너를 띄우는 `integration_redis_url`과, 테스트마다 `FLUSHDB`로 비운 클라이언트를 주는 `integration_redis`다(`tests/support/containers.py`의 `redis_server`).
 - 컨테이너는 testcontainers로 띄운다([tests/integration/conftest.py](../../tests/integration/conftest.py)). 그래서 이 마커가 붙은 테스트를 돌릴 때는 Docker가 동작 중이어야 한다.
-- Docker 없이 돌리려면 `-m "not requires_db and not requires_kafka"`를 붙인다.
+- Docker 없이 돌리려면 `-m "not requires_db and not requires_kafka and not requires_redis"`를 붙인다.
 - 새 컨테이너 fixture를 추가하면 `tests/conftest.py`의 `CONTAINER_MARKERS` 매핑도 함께 추가한다. 매핑에는 통합 테스트용(`integration_*`), 재시작 가능한 DB(`restartable_database`), E2E용(`e2e_*`) fixture가 있다.
 
 ## 기본 실행에서 빠지는 테스트(FI·E2E)
@@ -96,7 +98,7 @@ generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 - agent BC 테스트는 `tests/unit/agent/`(질문 시도·답변·증거·조회 규칙·답변 모델)와 `tests/integration/agent/`(테이블, 질문하기, 대화, 조회, PydanticAI 답변, API, purger)에 있고 공유 코드는 `tests/support/agent.py`다. 테스트 설정 fixture(`api_config`)와 CI의 pytest·FI job은 `AGENT_MODEL=openai:fake-model`을 쓰며 실제 모델을 부르지 않는다.
 - `fault_injection`은 실행 비용 마커(프로세스 kill·DB 재시작 장애 주입)다. `tests/integration/analytics/test_fault_injection*.py` 모듈에만 `pytestmark`로 손으로 붙이고, 그 파일에는 다른 테스트를 두지 않는다.
 - `poe test`·`poe coverage`와 CI `Tests` job은 `-m "not fault_injection and not e2e"`로 두 종류를 뺀다.
-- 로컬 직접 실행: FI만 `uv run --locked poe test -q tests -m fault_injection`, E2E만 `... -m e2e`, 전부 `... -m ""`. pytest는 마지막 `-m`만 쓰므로 `poe test`에 다른 `-m`을 붙이면 기본 제외가 사라진다. Docker 없이 돌리면서 제외를 유지하려면 `-m "not fault_injection and not e2e and not requires_db and not requires_kafka"`처럼 전체 식을 쓴다.
+- 로컬 직접 실행: FI만 `uv run --locked poe test -q tests -m fault_injection`, E2E만 `... -m e2e`, 전부 `... -m ""`. pytest는 마지막 `-m`만 쓰므로 `poe test`에 다른 `-m`을 붙이면 기본 제외가 사라진다. Docker 없이 돌리면서 제외를 유지하려면 `-m "not fault_injection and not e2e and not requires_db and not requires_kafka and not requires_redis"`처럼 전체 식을 쓴다.
 
 ## poe 작업
 
@@ -171,7 +173,7 @@ generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 ## 설정 격리와 라벨 제안기 선택 테스트
 
 - batch 설정의 `LABEL_PROVIDER`(`jev` 기본, `gemini`, 그 밖의 값은 시작 시 실패)는 `tests/unit/entrypoints/test_config.py`가 기본값·허용 값·거절 값(`""`, `openai`, `Gemini`, `jev `)으로 검증한다. `tests/unit/entrypoints/test_registry.py`는 `build_jobs`가 고른 제안기를 라벨 제안 job에 넘기는지 보고, `tests/unit/labeling/test_suggestions.py`는 제안기를 검증한다.
-- 프로세스를 띄우는 테스트가 개발자 환경의 설정을 물려받지 않도록 `tests/support/analytics_batch.py`의 `BatchProcess`는 `DB_`·`ANALYTICS_`·`TEST_ANALYTICS_`에 더해 `LABEL_PROVIDER` 환경 변수를 지우고, `tests/support/e2e.py`의 `SETTING_PREFIXES`와 설정 테스트의 `SETTINGS_PREFIXES`는 `LABEL_` 접두사를 포함한다. 테스트용 `tests/support/processes/batch_jobs.py`의 `build_jobs`는 실제 `build_jobs` 시그니처(`label_provider` 포함)를 따른다.
+- 프로세스를 띄우는 테스트가 개발자 환경의 설정을 물려받지 않도록 `tests/support/analytics_batch.py`의 `BatchProcess`는 `DB_`·`ANALYTICS_`·`TEST_ANALYTICS_`에 더해 `LABEL_PROVIDER` 환경 변수를 지우고, `tests/support/e2e.py`의 `SETTING_PREFIXES`와 설정 테스트의 `SETTINGS_PREFIXES`는 `LABEL_` 접두사를 포함하며, `tests/support/e2e.py`의 `SETTING_PREFIXES`는 `REDIS_`·`GEMINI_`도 지운다. 테스트용 `tests/support/processes/batch_jobs.py`의 `build_jobs`는 실제 `build_jobs` 시그니처(`config`, `redis_client`)를 따른다. `REDIS_URL` 필수 규칙과 한도 설정은 `tests/unit/entrypoints/test_config.py`·`tests/integration/entrypoints/test_process_settings.py`가 검증한다.
 
 ## 커밋 전 검증
 
