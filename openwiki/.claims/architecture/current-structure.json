@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c4a237a97dc69c7507b17143dcabead6b04160c9e318da7cde492defa6ec67bb",
+  "pageVersion": "sha256:7444ec9fd913fa9b46fe6b99cce11a85a95d13c303c6caf61c89a73ef9a5fc83",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -297,16 +297,16 @@
       "statement": "처음 보는 앱·사이트의 제안은 대상 활동 문맥 임베딩(저장본 또는 트랜잭션 밖에서 새로 생성해 저장)으로 SimilarConfirmationQuery를 실행해 유사 확정 예시(최대 6개)를 제안기 입력에 더한다. 후보는 최근 확정 2000건 중 활동 문맥별 최신이며 문자 겹침 순위와 코사인 거리 순위를 1/(60+순위)로 합쳐 상위 20건을 고르고, 임베딩 실패 시 문자 겹침만 쓴다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/labeling/application/proposals.py#L240-L360",
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L241-L361",
           "version": "repo-lines-v1:sha256:f5bffe08f56632d93a7c1e6407efd560213dbd2ab93a0704799e76fc9af665aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzYzg3MmM4MzJmYWY0NTdlMDBlYzg2Mjg2ZDliNjk1NzlmYjA3OWVlNDdiN2ZlNjI4NGUzYzUyNmIwNjk0Y2EwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4MGVmNGM5OGU2NzczNDc4YzhiNzlmNTM2ODM5OWNiMDViZTcxODc3NjZkNTE3OTNlOThiN2E3ZmJkYTY0N2I3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzYjBmZmJiOTY4MTEyZDI2MGNlOWJiZWI5NmY2MzRkNDVhN2Y4MWVmYjZjMmQ4NWE2ZmQ4MTdhOTM3OTcwMjkzIn0"
         },
         {
-          "resource": "repo://src/mosemo/labeling/application/proposals.py#L790-L860",
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L813-L883",
           "version": "repo-lines-v1:sha256:e9e3d798573b12bddf93e1ac81e2a3ca724397f8d89291ea9591367e08306387:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1YjU3MWQ1MzY0NzI4NTNkNTliOWZhNzA3Nzk5OTlmNzdjMDg5ZjhkNzJiMDk2MzcyZjc0Y2FlMzRiZjJhYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MWFiMGQzZmNlNGU4MDk2YWI0NjBlNDc4ODgwNzU3MDQ0NzUyMWU4YzA1N2M4OTE1NThkMWZmNTg5MDk5YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzODJhMDAwODMwNzNkNGM0NmJmYWJjNGZiZDQzZjViNTFlMjI4MWJmZjY5NzY4ZTdlNzVmYzQyZmY0Mzc4MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2MDY0ZTNkZGMyZThkZGE3MTZjNjkyYWQ5MWE0MTgyOTIwOGYxYTNjZmMyNWU2ZGEyOWY0NTk4YWJkYTUzNjIifQ"
         },
         {
-          "resource": "repo://src/mosemo/labeling/domain/suggestions.py#L10-L20",
-          "version": "repo-lines-v1:sha256:365f6aa5f2ed8394a11615c37fdeffc5b87be162fe3cba2ab862070e0404edaf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjNmY1NzY1Y2JlYTc3MjRiNTA1MGU1NmMwOTljOTNmNTQ5Nzg5YTA4ODZmN2RkNmIxMzRiY2E5OTllMWQ5YWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4Zjk5NDY2NTE0YmU2NmM2MjlhZWY4ZDA0ZDgxYzQzYTIzYTc2YTIzZDgyNTg4M2VhZTJiMzAxYTYxNWVhZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0MjYwNjI5ZmI1M2YzOTAzZTlhOTFmMzI4ZjEzMjBjZGViNTQ3YzhlM2RkOWNiNDE0MTI0NzFkNDg2MTUzZjEifQ"
+          "resource": "repo://src/mosemo/labeling/domain/suggestions.py#L10-L25",
+          "version": "repo-lines-v1:sha256:a4ae57afdd3e56afa62bce9e207b48a3249de7e162d29d9f6a67fdacf371d549:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjNmY1NzY1Y2JlYTc3MjRiNTA1MGU1NmMwOTljOTNmNTQ5Nzg5YTA4ODZmN2RkNmIxMzRiY2E5OTllMWQ5YWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4Zjk5NDY2NTE0YmU2NmM2MjlhZWY4ZDA0ZDgxYzQzYTIzYTc2YTIzZDgyNTg4M2VhZTJiMzAxYTYxNWVhZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0MjYwNjI5ZmI1M2YzOTAzZTlhOTFmMzI4ZjEzMjBjZGViNTQ3YzhlM2RkOWNiNDE0MTI0NzFkNDg2MTUzZjEifQ"
         },
         {
           "resource": "repo://src/mosemo/labeling/infrastructure/embeddings.py",
@@ -351,10 +351,36 @@
           "version": "repo-file-v1:sha256:18f116207e034ee66e841b668df47e65bf18b4d8c72ee7a82711a6eccd38afa6"
         }
       ]
+    },
+    {
+      "id": "claim_eef17f9507d74933aac420387ca0564c",
+      "statement": "제안기가 HTTP 429로 답하면 SuggestionRateLimitedError가 발생하며 실패 시도로 세지 않는다. ProposeLabel은 별도 트랜잭션에서 제안 행 잠금만으로 시도를 돌려주고(횟수 1 감소, 임대 해제) 오류를 다시 던지며, SweepLabelProposals는 경고만 남기고 그 실행을 멈춘다. 그 밖의 오류는 세 번 시도 한도를 센다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L1063-L1085",
+          "version": "repo-lines-v1:sha256:3297f1bd9190f34feacec49b74ae9d205964624d1d2273e367e0e55f2e03fc48:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYTkwYTI5OTBjODMxYjNkNWU4NzhkNjE4YTZiMjk2ZjMxOTU1NmZjYWNkOGUwYTQ5M2NhMGZkZWU5NmQ2NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMjMxNzQ5NWZiMzE5ZDdjODQ4YTA4ZjFmMDE1NWNiNmYxZWRiOTVjMDViNWYxNmY0NDM4OGUwYWU3YmQ4OTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MzI3MjdjYmQ2M2U5NjVkM2Y3ZWQxOTBkNzhhZDE0NmYxOWZlNDM3NmI3NWM3MDA2NTc0MjgzZjJkMmFiMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMTkwMWU2NDFhYmRiYmNjOTUzNWIzZjY2ZmZmN2IzYmUxNGQ1YTkyZjkzNDRhNDAzOTA1NGQ1NDAxMjQyYzkifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L651-L666",
+          "version": "repo-lines-v1:sha256:2b5732614ead09fa599c39853f30aba90d8749e080b02df256c930c513ed34f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1YTNkZjFmYTQ0MjczYzQ1ZDFjYWE0MTQ5NzlkODZlZGZlMTBkMDk0MzhmYmMwNTQ5MjljZTM0OTE0ODU0ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmYmUwMTQxNTgwYmFmNWI4YTVmNDk5OGRhZGZjNDM1ODAyMmQwMWFiMDU3MDQ1ZmEzYjVlZmQyMTdiNjQ0NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkOWI1MzlkMDQyZjcxYzQ0ZDAzOGRkYzcyMWNmMTQzNjQ2NTk5MTRlMmJlNTBmM2E2OWMxNzc2MTE4OWU0ZjQifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/labeling/application/proposals.py#L794-L801",
+          "version": "repo-lines-v1:sha256:152db064639b75f96c15d69f2846a47bff4d943c2829a39299a0d780d094669c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjI5YzUyNDQzNGMwMDlhYWYwZDdmZTllMmZmZTcyMmIxNzBjZjhlYjFjOGMxNTc1ZTRlM2JkNTFlOTI2YzcxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBhNjc1NWE1Y2RkNzk2MzE2NTU5NDc1MTkwMGY0MGU4MWQwZWFjZTU0MDdiMTQ4MDkzZGI2OWVkODcxYWQwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGYxZDE1NmQyYzAyYzI5YjU4N2YyZWUyZTQxMWY0MGJhZjczNmUzYjhiNzRjNmIxMTkzYzRmZTVjZDZiYTkwZSJ9"
+        },
+        {
+          "resource": "repo://src/mosemo/labeling/domain/proposals.py#L166-L174",
+          "version": "repo-lines-v1:sha256:05ae6398c2261dc235ab47e47bf720d4fa1adb2c12b9e9c71a67c604cf69e2db:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDAzMTA4Y2Y1MjM4ZDk3NGU0N2EyZDgzNzNkNTFiYTY5YzhkZGNlZDkxYTU5NDZhN2M3MjBjYzlhNTFhZGZkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTZiZDFjNjNiMzI2ZmRhZjRmODgwNjM3MjJhZjU2NTMyODI2OGQ2ZTIxOWY4NTA4NjA4NmRiNjRmMjQzZjE4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2MwNmY2NjVlYzMyMjNlNTg5NDE2NTJiYTliNjQ5NjkyZmQ3MWU3NDNhODcxMjRhM2ZlZjhmZjFkYjc0MTU3MCJ9"
+        },
+        {
+          "resource": "repo://src/mosemo/labeling/infrastructure/suggestions.py#L261-L267",
+          "version": "repo-lines-v1:sha256:6f087b03f738d6b7dd0951c434626215a7fd09e48eadf8a798a1bc599a5f23a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQ0MTM5ZmZhNWQzMzFkODZmZTlkOGQwZDI3ODE2ZDMyYThiZDkzYmY0NTMyMWMzZWEyNDkwMDQ0NWY3MDZhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzE1N2I0MDViZTBkMTczZjY5ZDczZTYxYTc2M2QyMDAzZWYyN2VlYjQ5YzE4YTZhNzA4MDI2OTc2ODVlOTFkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjRlYTUxMDczYmEzMjFjOGE1N2EyMWQzY2M1MzFmYjAyNmQ3MGEyYTVmOTU3OWRlODBiMzVlYTk1ZWMwNzUwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGU0YTkyNDY2YWQwMjI0MjdiNDExZTZjOTU3YmE4MDhmNTc4NWRiYzRiMDQwZTZlOWVkMjJlZjM0ODUxMzAxZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T14:14:00.855Z"
+    "at": "2026-12-22T14:53:27.838Z"
   }
 }
