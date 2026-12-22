@@ -5,7 +5,7 @@ description: 삭제 표시를 받은 계정의 데이터를 retention BC의 매�
 tags: [retention, account-deletion, batch-job, purge]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T10:53:03.631Z
+    at: 2026-12-22T14:14:00.855Z
 sources:
   - id: openwiki-source-6584408941e87d55802553ce
     resource: repo://src/mosemo/retention/application/purge.py

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d93c02251a10ae4f10581042056e91e17d03e839b6ca9a28de809ec1caddc866",
+  "pageVersion": "sha256:945139ad5459b88a6f4c5eb17ceda5a1f5bc769ab71efb3a3adc79c17fd24e84",
   "claims": [
     {
       "id": "claim_28b03ceb00064c7c92a5a9f450193c5f",
@@ -125,10 +125,20 @@
           "version": "repo-lines-v1:sha256:c77d66e056bfd04e7b808a71792bdad8347fb0ee4db2caa0621128a731c0261f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBlNjVlZWYxNjYwN2I0NWU4YjMxMDFlYTZkMGUzZGI4ZmZlMTk4NDc5NGFlODU1YjI0NDBiOTI2NGFjZGViNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdiZjFiMmRkYTZlNmJkNzVmOGU4NDFhMzViMWQ1NjRmMzNkNzVlNDhhNzBkNjlmMzAwZGI3NjNlZDE1NjA1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjAwMGMxYWRiYjdmNjA3ZjNlMGUyMWRlMjIxMjE0MWQ0YTZmNDU2YjkzOGUyMzg5ZjQ0NTM2NDcxNmFhZjMzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d936e962eca243308d8d344356601edf",
+      "statement": "The AWS placement of Redis (ElastiCache Multi-AZ, single ElastiCache node, or in-EKS) is undecided and must be chosen before relaunching the AWS lab; deploying Redis-using code to AWS earlier would break authenticated APIs and label proposals.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md#L50-L70",
+          "version": "repo-lines-v1:sha256:0fa3705a8a2253a1f693d29603f4ee7819b17de5553f8ddbd80c3d9dc2bc7471:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3MGFhZjQ1MzJkMmUwYWRiMzRkZWQxZWJjMTk4ZjQxM2ZhMDYzYzFmZTBiMTU1NzRkYmU3OTY0MWYyN2ZlOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NjU2MzVjMmY0ZDllYjliNGQ1OGUzNzJmNzIwMWMxODE3N2Q2OWMyZDQ2ZDczNTAyMWRkYjQ3NzZjMDY2NjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1NDM4MTcyMTA1MDY4OWZlODA5MzM0Y2VkYWNiMDk5YTlkZGZhNGJjOGFhYmY4Y2FiMWM5OThjMzE5NjUxZGMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T07:18:49.908Z"
+    "at": "2026-12-22T14:14:00.855Z"
   }
 }

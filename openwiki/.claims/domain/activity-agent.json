@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:892079693fc3fafab28fea20d698a77d9a4647b63461be32fd3729b1f48e5299",
+  "pageVersion": "sha256:1b7ad49c73ea0ce8974154ba6c2b75fc6a6682f7b8ab14da170e39159a567efc",
   "claims": [
     {
       "id": "claim_d59d421553df4570b6e86d5f9fe3b75a",
@@ -301,10 +301,24 @@
           "version": "repo-lines-v1:sha256:5b8acaca61e2c1a32884408dc9ce86f7af7f0c8682022b5cece512ec2d52f57b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZjA2ZjM1N2U5OWRlMmIxZDgyZWE1NzYyNzdlY2I0OTdiN2NjZDNjNjI5NmVjODI0ZDUzNmZhMGYxNzhjZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4MjkwY2Y0NWM4MDBlYWFlOTI2ZjFiMTkzMzEzNmI0MWQyN2MwNGYwZTIyYjI2Y2U4Mzc4NmE5MDA3OTg2NjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4NWIxMDdkYzlmMjUxNjZmMzQ2OTdjOTNkOWI0ZDVlYTNmNWE5NTk0ZTg0OGZlNDRiYWNjOTc2NzQ5ZjQyNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmYzM3Y2M0ZTllMjU2MjMxNzAyYmZmODhlOTJiNmJjMTc2NTU3MWNkOGQ1YWNhMzgyMzVmYTMxNjBlN2Y4MzUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ca5b79a363f449aeb310b65aedccea27",
+      "statement": "The agent question request text uses the shared RequestText type (rejecting NUL and lone surrogates) with min length 1, max length 2000 and a not-blank check.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/agent/presentation/schemas.py#L12-L40",
+          "version": "repo-lines-v1:sha256:65516302bca0bd2d02da32c3f50ef935ea9cf23ae2a520b3dc6926e61a2ee415:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyY2YxZWVhYzFhOGY5M2FmMGFlMjU3OTE1ZjgyYzI5MmU5ZmE5MjMxYTIxNzM4ZDNjZWEzZWMzOTg4ZTZmNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkYWJkMDY0YmU3ZjUyOTk5NTAxNGI4ZDk5Y2RmYTQ5YTY0Njg3ZDllYWVjZjMxNzQ3ZmMxOTRlZjU5OGU3MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxYTRmYzczMzhjMDUwMmU4MDkzNThlNzU0NmE0MTg2NDc5OGEwNjllZmEyMGMzMmI1ZGIzMzAwN2U2MjI3ZTMifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/shared/presentation/schemas.py#L82-L87",
+          "version": "repo-lines-v1:sha256:407e6c5989fbe7d0fa13e1d785723d8c32472e04124d499c7bbf889696d3e606:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWQxZmU4YTdkMDQ4YzAxZDkwZWM5MTYyMTdlNjEzYmI3MmM4YzAwMzJjNDYwMDAxY2EzN2IzN2Y4MjZjOWM0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNkMTcxZGU3NTQzMWEwMjFhMGQ5NGZhNzZmYWJmMGQ3MTM5Yzg5OGMxYTBiNDRiNDNjYTYwOTAzZmExYjg0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRmNzRmNjI4YzA5YmY4YTY2YThjMGJhMzY4OWNkOGY2ZGFhM2VkYzdiM2MyYjZhNDM3N2Y1YmI0NTA1ZWQzOSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T15:06:46.110Z"
+    "at": "2026-12-22T14:14:00.855Z"
   }
 }

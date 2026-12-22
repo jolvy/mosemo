@@ -5,7 +5,7 @@ description: docs/prd의 PRD 중 앞부분 status가 accepted인 유효한 기�
 tags: [prd, planning, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T15:06:46.110Z
+    at: 2026-12-22T14:14:00.855Z
 sources:
   - id: openwiki-source-fb4b9ae1c4cd229650dbdc2f
     resource: repo://.codex/skills/specification/SKILL.md
@@ -27,7 +27,7 @@ sources:
     resource: repo://docs/prd/observation-timeline.md
   - id: openwiki-source-d02d7452468eeaa18c9c150f
     resource: repo://docs/requirements/activity-analytics.md
-generated: { by: "claude-code", at: "2026-12-06T04:32:41.591Z" }
+generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 ---
 
 # 유효한 기획
@@ -44,8 +44,8 @@ generated: { by: "claude-code", at: "2026-12-06T04:32:41.591Z" }
 | [개인화 활동 라벨링](../../docs/prd/activity-labeling.md) | 관찰 사실과 별도로 사용자별 라벨 목록, AI 라벨 제안, 사용자 확정값을 관리한다. 대시보드 합계에는 사용자 확정값만 넣는다. 2026-12-04 제안 개인화 결정(AC-2015~AC-2022)을 더했다: AI는 라벨 하나 또는 미분류와 답의 확률을 내고, 확률이 계정별 제안 문턱(0.70에서 시작, 0.50~0.99) 이상이면 일반 제안·미만이면 약한 제안이다(강도는 제안 때 고정). 문턱은 계정 시간대 04:00 경계로 하루 한 번, 확정된 일반 제안 최근 100개 중 틀린 비율이 5% 초과면 0.03 올리고 3% 미만이면 0.01 내린다(20개 미만이면 유지). 같은 활동의 유효한 확정이 3건 이상이고 모두 같으면 AI 없이 그 선택을 제안하고, 확정 이력이 없는 첫날에도 제안하며, 제안마다 근거 종류(복사·개인·일반)를 기록한다. 앱은 약한 제안도 일괄 승인에 포함하고(2026-12-05 변경, 이전에는 제외) 남은 검토 대기를 한 번에 미분류로 확정할 수 있다. 이전 "근거 부족은 미분류" 문구는 이 규칙으로 대체됐다. |
 | [활동 라벨 모듈의 패키지 재배치](../../docs/prd/activity-label-package-structure.md) | 관찰·라벨 목록·확정·AI 제안 흐름을 책임별 패키지로 재배치한다. 관찰 사실은 `activities`, 라벨 기능은 `activity_labels`에 둔다. |
 | [Device 등록 API](../../docs/prd/device-registration.md) | `Device`를 계정에 귀속된 등록된 앱 설치로 정의한다. UUID `Idempotency-Key`와 함께 `POST /api/v1/devices`를 호출하면 UUIDv7 `deviceId`를 발급한다. |
-| [집중 세션 API](../../docs/prd/focus-sessions.md) | 의도한 집중 작업을 관찰 활동과 구분해 생성·완료·날짜별 조회하고, 관찰 시점에 진행 중인 세션을 활동 레코드와 연결한다. 완료 후 늦게 도착한 관찰은 수락 기간(24시간) 안에서만 받는다. |
-| [활동 에이전트](../../docs/prd/activity-agent.md) | 사용자의 질문(`POST /api/v1/agent/questions`)에 계정의 활동 기록을 조회해 문장과 답변 근거(이탈 패턴·이탈 직전 문맥·기간 사용 시간·기간 전환)로 답하고, 대화 목록·조회·삭제 API를 둔다. 스트리밍 질문(`POST /api/v1/agent/questions/stream`, SSE 이벤트 일곱 종류)과 답변 중단(`POST /api/v1/agent/questions/{question_id}/stop`)도 정한다. 중단하면 그때까지 낸 문장을 `stopped`가 true인 답변으로 저장하고, 문장이 없으면 질문을 저장하지 않는다(204). 같은 질문 `id`의 재전송은 저장된 답을 돌려주고, 한 대화에 생성 중인 질문은 하나다. 오류 코드는 `AGENT_` 다섯 개이며 사용량 정책은 베타에서 항상 허용이다. 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고(최근 30일은 조회의 기간 종류이며 날짜는 조회가 계산한다), 대상 기간에 완료 세션이 없으면 집중 세션 사용을 안내하며, 이탈 직전 문맥이 5건 미만이면 사실만 말한다. 동작은 [활동 에이전트](../domain/activity-agent.md)를 본다. |
+| [집중 세션 API](../../docs/prd/focus-sessions.md) | 의도한 집중 작업을 관찰 활동과 구분해 생성·완료·날짜별 조회하고, 관찰 시점에 진행 중인 세션을 활동 레코드와 연결한다. 완료 후 늦게 도착한 관찰은 수락 기간(24시간) 안에서만 받는다. 2026-12-13 Issue #523으로 시각 범위를 더했다(AC-4009~AC-4011): 새 세션의 `startedAt`은 서버 처리 시각 24시간 전부터 처리 시각까지, 첫 완료의 `endedAt`은 `startedAt`부터 처리 시각까지(양 끝 포함, 시계 오차 허용 없음)만 받고 벗어나면 422 `INVALID_ARGUMENT`다. 완료 설명(`description`)의 NUL·짝 없는 surrogate도 422다. 같은 ID·내용의 재시도는 범위 검사 없이 저장된 결과를 돌려준다. |
+| [활동 에이전트](../../docs/prd/activity-agent.md) | 사용자의 질문(`POST /api/v1/agent/questions`)에 계정의 활동 기록을 조회해 문장과 답변 근거(이탈 패턴·이탈 직전 문맥·기간 사용 시간·기간 전환)로 답하고, 대화 목록·조회·삭제 API를 둔다. 스트리밍 질문(`POST /api/v1/agent/questions/stream`, SSE 이벤트 일곱 종류)과 답변 중단(`POST /api/v1/agent/questions/{question_id}/stop`)도 정한다. 중단하면 그때까지 낸 문장을 `stopped`가 true인 답변으로 저장하고, 문장이 없으면 질문을 저장하지 않는다(204). 같은 질문 `id`의 재전송은 저장된 답을 돌려주고, 한 대화에 생성 중인 질문은 하나다. 오류 코드는 `AGENT_` 다섯 개이며 사용량 정책은 베타에서 항상 허용이다. 질문 본문 `text`에 NUL이나 짝 없는 surrogate가 있으면 422 `INVALID_ARGUMENT`로 거절한다. 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고(최근 30일은 조회의 기간 종류이며 날짜는 조회가 계산한다), 대상 기간에 완료 세션이 없으면 집중 세션 사용을 안내하며, 이탈 직전 문맥이 5건 미만이면 사실만 말한다. 동작은 [활동 에이전트](../domain/activity-agent.md)를 본다. |
 
 ## 확정되지 않은 기획 (`status: draft`)
 

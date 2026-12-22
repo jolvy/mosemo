@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T07:18:49.908Z
+    at: 2026-12-22T14:14:00.855Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -19,6 +19,8 @@ sources:
     resource: repo://docs/adr/0008-order-observations-and-transition-existing-timelines.md
   - id: openwiki-source-25b125fb2afb2eea7aaaf3a1
     resource: repo://docs/adr/0017-delete-account-data-in-a-retention-context.md
+  - id: openwiki-source-1e21e3da9c491d01e53412e7
+    resource: repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md
   - id: openwiki-source-a41ded727f97fd17b9db4917
     resource: repo://migrations/env.py
   - id: openwiki-source-9f8f1a4a29c395f1cf125a86
@@ -91,7 +93,7 @@ sources:
     resource: repo://src/mosemo/shared/presentation/schemas.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-22T07:18:49.908Z" }
+generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -239,6 +241,14 @@ sequenceDiagram
 - job은 `JobReport`(로그에 붙일 카운터 `fields`, 예외 없이 실패한 실행을 알리는 `failed`)를 돌려줄 수 있다. 카운터는 결과 로그 한 줄(`batch job completed`/`batch job failed`)에 더해지고, `failed=True`면 실패 로그를 남기고 실패로 판정한다.
 - 스케줄러는 UTC `AsyncIOScheduler`이며 모든 job에 `max_instances=1`, `coalesce=True`, `misfire_grace_time=None`을 적용한다. 종료할 때는 실행 중 job을 취소하고 최대 10초 기다린다.
 - 상시 프로세스는 단일 인스턴스를 가정하며 분산 잠금이 없다.
+
+## Redis(결정만 있고 아직 쓰지 않음)
+
+근거: [ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md), [docker-compose.yml](../../docker-compose.yml)
+
+- 업무 데이터의 원본은 PostgreSQL이다. ADR 0020은 잃어도 다시 만들 수 있는 값(로그인 세션 30일, 일회용 인증 코드 60초, 분 단위 모델 호출 한도)만 Redis에 두기로 했다. 모든 키에 만료를 두고 `maxmemory-policy noeviction`으로 세션이 조용히 밀려나지 않게 한다.
+- Redis를 쓸 수 없으면 인증이 필요한 API·로그인·토큰 갱신은 503으로 거절하고, 라벨 제안 job은 모델을 호출하지 않고 다음 실행으로 넘기며 시도 횟수는 늘리지 않는다.
+- 현재 반영된 것은 로컬 개발용 `docker-compose.yml`의 `redis` 서비스(`redis:7.0-alpine`, 루프백 6379, `redis-cli ping` healthcheck)뿐이다. 애플리케이션 코드·설정·AWS 배포는 뒤따르는 작업이며 AWS 위치는 정하지 않았다. 지금의 batch job과 인증 동작은 위 설명 그대로다.
 
 ## 관련 페이지
 

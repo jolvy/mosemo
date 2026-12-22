@@ -5,10 +5,12 @@ description: 운영 복제 AWS 환경(Terraform root 3개, EKS·RDS·ALB, Kubern
 tags: [operations, aws, eks, terraform, kubernetes, deployment, measurement]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T07:18:49.908Z
+    at: 2026-12-22T14:14:00.855Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
+  - id: openwiki-source-1e21e3da9c491d01e53412e7
+    resource: repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md
   - id: openwiki-source-7b59c8a3b46cd6f5a5872a42
     resource: repo://infra/deployment/README.md
   - id: openwiki-source-0ae89e0a083e2819c2401aa6
@@ -23,7 +25,7 @@ sources:
     resource: repo://infra/terraform/infrastructure/variables.tf
   - id: openwiki-source-a399ef57993632bd3c3ad8b3
     resource: repo://infra/terraform/README.md
-generated: { by: "claude-code", at: "2026-12-22T07:18:49.908Z" }
+generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 ---
 
 # AWS EKS 랩과 측정 세션
@@ -96,6 +98,10 @@ RDS 저장 공간은 terraform 변수 `db_allocated_storage`(기본 20GB, gp3, 2
 | `session-cost.sh` | 다음 날 Cost Explorer 비용 조회 |
 
 측정 운영자 권한은 `measurement-rbac.yaml`의 ServiceAccount `step5-operator`(Pod 생성·삭제·exec·logs, consumer scale)이며 기대 매트릭스는 `measurement-rbac-matrix.txt`다.
+
+## Redis 위치 미정(ADR 0020)
+
+[ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)은 로그인 세션·일회용 인증 코드·모델 호출 한도를 Redis에 두기로 했지만 AWS의 Redis 위치는 정하지 않았다. AWS 랩을 다시 띄우기 전에 정한다. 후보는 ElastiCache primary 1개+복제본 1개(Multi-AZ, 비용과 admin IAM 정책 추가), ElastiCache 노드 1개(노드가 죽으면 인증이 필요한 API가 모두 멈춤), EKS 안에 직접 띄우기(Kafka 방식, 데이터를 남기려면 EBS 볼륨·세션 종료 스크립트·볼륨 삭제 IAM 정책을 함께 바꾸고 장애 조치를 직접 만들어야 함)다. 지금은 로컬 `docker-compose.yml`의 `redis` 서비스만 있고 애플리케이션 코드가 Redis를 쓰지 않으므로 현재 배포 매니페스트와 절차에는 Redis가 없다. Redis를 쓰는 코드를 위치를 정하기 전에 AWS에 배포하면 인증이 필요한 API와 라벨 제안이 동작하지 않는다.
 
 ## 로컬 검증
 

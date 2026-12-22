@@ -5,7 +5,7 @@ description: agent BC가 사용자의 질문에 계정의 활동 기록을 조�
 tags: [agent, domain, pydantic-ai, conversation, adr-0018]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T15:06:46.110Z
+    at: 2026-12-22T14:14:00.855Z
 sources:
   - id: openwiki-source-b775c59236c693d8c81da25a
     resource: repo://docs/requirements/activity-agent.md
@@ -39,11 +39,15 @@ sources:
     resource: repo://src/mosemo/agent/infrastructure/tables.py
   - id: openwiki-source-9fe6ddb6350145ed4bb87635
     resource: repo://src/mosemo/agent/presentation/router.py
+  - id: openwiki-source-b4918fa33cbd87cac6505528
+    resource: repo://src/mosemo/agent/presentation/schemas.py
   - id: openwiki-source-dc474aa9e915a73b11ead181
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-generated: { by: "claude-code", at: "2026-12-06T04:32:41.591Z" }
+  - id: openwiki-source-ee69523f0e0f910ff7b12481
+    resource: repo://src/mosemo/shared/presentation/schemas.py
+generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 ---
 
 # 활동 에이전트
@@ -144,6 +148,8 @@ PRD·요구사항이 정한 아래 규칙은 `answer_model.py`의 지침(`PROMPT
 ## 공개 API
 
 `/api/v1/agent` 아래에 질문 `POST /questions`, 스트리밍 질문 `POST /questions/stream`, 답변 중단 `POST /questions/{question_id}/stop`(200 또는 204), 대화 목록 `GET /conversations`, 조회 `GET /conversations/{id}`, 삭제 `DELETE /conversations/{id}`(204)가 있고 모든 응답(오류 포함)에 `Cache-Control: no-store`가 붙는다. 오류 코드는 `AGENT_CONVERSATION_NOT_FOUND`(404), `AGENT_QUESTION_CONFLICT`(409), `AGENT_CONVERSATION_BUSY`(409), `AGENT_USAGE_DENIED`(402), `AGENT_ANSWER_UNAVAILABLE`(503)다. 질문 받기를 끈 경우도 `AGENT_ANSWER_UNAVAILABLE`이다. 답변 중인 대화의 삭제는 busy로 거절한다.
+
+질문 본문 `text`는 길이 1~2000자이고 공백뿐이면 거절하며, 공통 `RequestText`([schemas.py](../../src/mosemo/shared/presentation/schemas.py))에 따라 NUL(`\x00`)이나 짝 없는 surrogate가 있어도 422 `INVALID_ARGUMENT`로 거절한다. PostgreSQL의 text·jsonb가 NUL을 받지 않고 짝 없는 surrogate는 UTF-8로 인코딩할 수 없어 저장 단계의 5xx로 이어지기 때문이다([PRD](../../docs/prd/activity-agent.md)).
 
 ## 설정
 
