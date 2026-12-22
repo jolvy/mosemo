@@ -59,6 +59,7 @@ SETTINGS_PREFIXES = (
     "ANALYTICS_",
     "AGENT_",
     "GOOGLE_",
+    "LABEL_",
 )
 
 
@@ -182,6 +183,30 @@ def test_batch_jobs_config_needs_no_label_model_and_hides_the_key(
     assert not hasattr(config, "label_model")
     assert "ts-fake-key" not in repr(config)
     assert "google-fake-key" not in repr(config)
+
+
+def test_label_provider_defaults_to_jev(environment) -> None:
+    """AC-1."""
+    environment(BATCH_JOBS_ENVIRONMENT)
+
+    assert BatchJobsConfig().label_provider == "jev"
+
+
+@pytest.mark.parametrize("provider", ["jev", "gemini"])
+def test_label_provider_accepts_jev_and_gemini(environment, provider: str) -> None:
+    """AC-1."""
+    environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": provider})
+
+    assert BatchJobsConfig().label_provider == provider
+
+
+@pytest.mark.parametrize("provider", ["", "openai", "Gemini", "jev "])
+def test_label_provider_rejects_other_values(environment, provider: str) -> None:
+    """AC-1: the process fails at startup."""
+    environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": provider})
+
+    with pytest.raises(ValidationError, match="LABEL_PROVIDER"):
+        BatchJobsConfig()
 
 
 def test_analytics_reprocess_per_run_defaults_to_600(environment) -> None:

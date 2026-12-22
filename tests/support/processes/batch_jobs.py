@@ -30,7 +30,7 @@ async def stubborn() -> None:
 
 
 def build_jobs(
-    session_factory, *, typesafe_api_key, google_api_key, analytics
+    session_factory, *, typesafe_api_key, google_api_key, label_provider, analytics
 ) -> list[BatchJob]:
     return [
         BatchJob("noop", noop),

@@ -38,6 +38,7 @@ SETTING_PREFIXES = (
     "AGENT_",
     "OPENAI_",
     "GOOGLE_",
+    "LABEL_",
 )
 READY_TIMEOUT = 30
 STOP_TIMEOUT = 30

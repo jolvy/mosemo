@@ -2,6 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
+from typing import Literal
 
 from fastapi import APIRouter
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -31,7 +32,10 @@ from mosemo.labeling.infrastructure.embeddings import (
     GeminiActivityEmbedder,
 )
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
-from mosemo.labeling.infrastructure.suggestions import JevLabelSuggester
+from mosemo.labeling.infrastructure.suggestions import (
+    GeminiLabelSuggester,
+    JevLabelSuggester,
+)
 from mosemo.labeling.infrastructure.tables import map_tables
 from mosemo.labeling.infrastructure.thresholds import ThresholdRepository
 from mosemo.labeling.presentation.error_docs import ERROR_DOCS
@@ -46,6 +50,7 @@ __all__ = [
     "ERROR_DOCS",
     "LABEL_PROPOSAL_JOB_NAME",
     "LabelProposals",
+    "LabelProvider",
     "Labeling",
     "create_label_confirmation_directory",
     "create_label_proposal_job",
@@ -56,6 +61,8 @@ __all__ = [
 
 LABEL_PROPOSAL_JOB_NAME = "label-proposals"
 LABEL_PROPOSAL_INTERVAL_MINUTES = 5
+
+type LabelProvider = Literal["jev", "gemini"]
 
 
 def create_label_confirmation_directory() -> LabelConfirmationDirectory:
@@ -209,13 +216,20 @@ def create_label_proposal_job(
     *,
     typesafe_api_key: str,
     google_api_key: str,
+    label_provider: LabelProvider,
     labeling: Labeling,
 ) -> BatchJob:
     """The label proposal job: a full sweep on start and every five minutes,
-    each after filling missing activity embeddings."""
+    each after filling missing activity embeddings. `label_provider` picks the
+    label suggester."""
     # Constructed up front so a malformed key fails before the first run.
     embedder = GeminiActivityEmbedder(google_api_key)
-    proposals = labeling.label_proposals(JevLabelSuggester(typesafe_api_key), embedder)
+    suggester: LabelSuggester = (
+        GeminiLabelSuggester(google_api_key)
+        if label_provider == "gemini"
+        else JevLabelSuggester(typesafe_api_key)
+    )
+    proposals = labeling.label_proposals(suggester, embedder)
     run = label_proposal_run(
         session_factory,
         fill=labeling.fill_activity_embeddings(embedder).execute,

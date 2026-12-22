@@ -5,6 +5,12 @@ import pytest
 
 from mosemo.analytics.bootstrap import AnalyticsBatchConfig
 from mosemo.entrypoints.batch.registry import build_jobs, ensure_unique_names
+from mosemo.labeling import bootstrap as labeling_bootstrap
+from mosemo.labeling.bootstrap import LabelProvider
+from mosemo.labeling.infrastructure.suggestions import (
+    GeminiLabelSuggester,
+    JevLabelSuggester,
+)
 from mosemo.platform.scheduling import BatchJob
 
 ANALYTICS = AnalyticsBatchConfig(reprocess_per_run=600)
@@ -14,11 +20,12 @@ async def noop() -> None:
     pass
 
 
-def jobs_by_name() -> dict[str, BatchJob]:
+def jobs_by_name(label_provider: LabelProvider = "jev") -> dict[str, BatchJob]:
     jobs = build_jobs(
         Mock(),
         typesafe_api_key="ts-fake-key",
         google_api_key="google-fake-key",
+        label_provider=label_provider,
         analytics=ANALYTICS,
     )
     return {job.name: job for job in jobs}
@@ -65,6 +72,7 @@ def test_registry_rejects_a_malformed_key_without_its_value() -> None:
             Mock(),
             typesafe_api_key=" ts-fake-key",
             google_api_key="google-fake-key",
+            label_provider="jev",
             analytics=ANALYTICS,
         )
 
@@ -79,10 +87,48 @@ def test_registry_rejects_a_malformed_google_key_without_its_value(key: str) -> 
             Mock(),
             typesafe_api_key="ts-fake-key",
             google_api_key=key,
+            label_provider="jev",
             analytics=ANALYTICS,
         )
 
     assert "google-fake" not in str(raised.value)
+
+
+@pytest.mark.parametrize(
+    ("label_provider", "suggester_type"),
+    [("jev", JevLabelSuggester), ("gemini", GeminiLabelSuggester)],
+)
+def test_the_label_proposal_job_uses_the_chosen_label_provider(
+    monkeypatch: pytest.MonkeyPatch,
+    label_provider: LabelProvider,
+    suggester_type: type,
+) -> None:
+    """AC-4."""
+    label_proposals = labeling_bootstrap.Labeling.label_proposals
+    suggesters: list[object] = []
+
+    def spy(labeling, suggester, embedder):
+        suggesters.append(suggester)
+        return label_proposals(labeling, suggester, embedder)
+
+    monkeypatch.setattr(labeling_bootstrap.Labeling, "label_proposals", spy)
+
+    assert "label-proposals" in jobs_by_name(label_provider)
+    (suggester,) = suggesters
+    assert type(suggester) is suggester_type
+
+
+def test_the_gemini_provider_does_not_build_the_jev_suggester() -> None:
+    """The TypeSafe key stays required in settings but is not used by Gemini."""
+    jobs = build_jobs(
+        Mock(),
+        typesafe_api_key=" ts-fake-key",
+        google_api_key="google-fake-key",
+        label_provider="gemini",
+        analytics=ANALYTICS,
+    )
+
+    assert "label-proposals" in {job.name for job in jobs}
 
 
 def test_duplicate_job_names_are_rejected() -> None:

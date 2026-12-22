@@ -7,6 +7,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mosemo.analytics.bootstrap import AnalyticsBatchConfig
+from mosemo.labeling.bootstrap import LabelProvider
 
 DEFAULT_REPROCESS_PER_RUN = 600  # an assumption until measured (ADR 0016)
 
@@ -16,6 +17,7 @@ class BatchJobsConfig(BaseSettings):
         min_length=1, validation_alias="TYPESAFE_API_KEY"
     )
     google_api_key: SecretStr = Field(min_length=1, validation_alias="GOOGLE_API_KEY")
+    label_provider: LabelProvider = Field("jev", validation_alias="LABEL_PROVIDER")
     analytics_reprocess_per_run: int = Field(
         DEFAULT_REPROCESS_PER_RUN, ge=0, validation_alias="ANALYTICS_REPROCESS_PER_RUN"
     )

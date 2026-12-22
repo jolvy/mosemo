@@ -39,6 +39,7 @@ def process_environment(
         DB_PASSWORD=DB_PASSWORD,
     )
     environment.pop("LABEL_MODEL", None)
+    environment.pop("LABEL_PROVIDER", None)
     environment.pop("TYPESAFE_API_KEY", None)
     environment.pop("GOOGLE_API_KEY", None)
     if typesafe_api_key is not None:
