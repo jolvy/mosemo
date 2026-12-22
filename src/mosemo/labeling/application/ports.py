@@ -17,7 +17,8 @@ class ActivityEmbedder(Protocol):
 
 
 class LabelSuggester(Protocol):
-    """The AI label suggester; implemented by `JevLabelSuggester`.
+    """The AI label suggester; implemented by `JevLabelSuggester` and
+    `GeminiLabelSuggester`, one picked by the batch jobs' `LABEL_PROVIDER`.
 
     The result holds the chosen answer and that answer's probability.
 

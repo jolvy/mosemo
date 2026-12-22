@@ -506,7 +506,9 @@ class BatchProcess:
         environment = {
             name: value
             for name, value in os.environ.items()
-            if not name.startswith(("DB_", "ANALYTICS_", "TEST_ANALYTICS_"))
+            if not name.startswith(
+                ("DB_", "ANALYTICS_", "TEST_ANALYTICS_", "LABEL_PROVIDER")
+            )
         }
         environment.update(
             MOSEMO_ENV="test",

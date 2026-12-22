@@ -9,6 +9,7 @@ from mosemo.analytics import bootstrap as analytics_bootstrap
 from mosemo.analytics.bootstrap import AnalyticsBatchConfig
 from mosemo.identity import bootstrap as identity_bootstrap
 from mosemo.labeling import bootstrap as labeling_bootstrap
+from mosemo.labeling.bootstrap import LabelProvider
 from mosemo.labels import bootstrap as labels_bootstrap
 from mosemo.observation import bootstrap as observation_bootstrap
 from mosemo.platform.clock import utc_now
@@ -41,6 +42,7 @@ def build_jobs(
     *,
     typesafe_api_key: str,
     google_api_key: str,
+    label_provider: LabelProvider,
     analytics: AnalyticsBatchConfig,
 ) -> list[BatchJob]:
     # Every context that owns tables maps them before a job touches the database.
@@ -57,6 +59,7 @@ def build_jobs(
             session_factory,
             typesafe_api_key=typesafe_api_key,
             google_api_key=google_api_key,
+            label_provider=label_provider,
             labeling=labeling_bootstrap.Labeling(
                 accounts=identity_bootstrap.create_account_directory(),
                 labels=labels_bootstrap.create_label_catalog(),

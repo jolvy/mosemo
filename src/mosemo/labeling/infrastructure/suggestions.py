@@ -1,4 +1,5 @@
 import asyncio
+import json
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -17,6 +18,9 @@ from mosemo.labeling.domain.suggestions import (
 JEV_URL = "https://api.typesafe.ai/v1/systemone"
 JEV_MODEL = "jev-1.14.0"
 JEV_PROVIDER = "typesafe"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
+GEMINI_MODEL = "gemini-decision-2"
+GEMINI_PROVIDER = "google"
 TIMEOUT_SECONDS = 30
 QUESTION = "label"
 UNCLASSIFIED = "미분류"
@@ -110,10 +114,62 @@ class JevSuggestionError(Exception):
     """A failed attempt; the message is fixed and never holds the key."""
 
 
+class GeminiSuggestionError(Exception):
+    """A failed Gemini attempt; the message is fixed and never holds the key."""
+
+
+def _check_key(api_key: str, *, name: str) -> None:
+    # An invalid header value would put the key into the HTTP library's error.
+    if not (api_key and api_key == api_key.strip() and api_key.isascii()) or (
+        not api_key.isprintable()
+    ):
+        raise ValueError(f"{name} must be printable ASCII without surrounding spaces")
+
+
+def _options(request: SuggestionInput) -> tuple[dict[str, UUID | None], str]:
+    """The offered option keys with their labels, and the unclassified key."""
+    options: dict[str, UUID | None] = {
+        label.display_name: label.label_id for label in request.labels
+    }
+    unclassified = UNCLASSIFIED_FALLBACK if UNCLASSIFIED in options else UNCLASSIFIED
+    options[unclassified] = None
+    return options, unclassified
+
+
+def _questions(request: SuggestionInput, *, unclassified: str) -> dict[str, object]:
+    criteria = {label.display_name: label.display_name for label in request.labels}
+    criteria[unclassified] = UNCLASSIFIED_DESCRIPTION
+    return {
+        QUESTION: {
+            "type": "choice",
+            "instructions": instructions(
+                unclassified, seen_app_or_site=request.seen_app_or_site
+            ),
+            "criteria": criteria,
+        }
+    }
+
+
 class _Choice(BaseModel):
     type: Literal["choice"]
     choice: str
     probabilities: dict[str, float] = {}
+
+
+def _chosen(
+    answer: _Choice,
+    options: dict[str, UUID | None],
+    *,
+    engine: str,
+    error: type[Exception],
+) -> tuple[UUID | None, float]:
+    """The chosen option's label and probability, or a failed attempt."""
+    if answer.choice not in options:
+        raise error(f"{engine} chose an option that was not offered")
+    probability = answer.probabilities.get(answer.choice)
+    if probability is None or not 0 <= probability <= 1:
+        raise error(f"{engine} gave no valid probability for its choice")
+    return options[answer.choice], probability
 
 
 class _Refusal(BaseModel):
@@ -130,43 +186,56 @@ class _Response(BaseModel):
     usage: _Usage = _Usage()
 
 
+class _GeminiUsage(BaseModel):
+    total_input_tokens: int | None = None
+    total_output_tokens: int | None = None
+
+
+class _GeminiResponse(BaseModel):
+    answers: dict[str, _Choice]
+    usage: _GeminiUsage = _GeminiUsage()
+
+
+async def _post(
+    url: str,
+    body: dict[str, object],
+    *,
+    headers: dict[str, str],
+    transport: httpx2.AsyncBaseTransport | None,
+) -> httpx2.Response:
+    async with httpx2.AsyncClient(transport=transport) as client:
+        try:
+            async with asyncio.timeout(TIMEOUT_SECONDS):
+                return await client.post(
+                    url, json=body, headers=headers, timeout=TIMEOUT_SECONDS
+                )
+        except httpx2.TimeoutException:
+            raise TimeoutError from None
+
+
 class JevLabelSuggester:
     """The `LabelSuggester` port backed by TypeSafe Jev, one request per segment."""
 
     def __init__(
         self, api_key: str, *, transport: httpx2.AsyncBaseTransport | None = None
     ) -> None:
-        # An invalid header value would put the key into the HTTP library's error.
-        if not (api_key and api_key == api_key.strip() and api_key.isascii()) or (
-            not api_key.isprintable()
-        ):
-            raise ValueError(
-                "TYPESAFE_API_KEY must be printable ASCII without surrounding spaces"
-            )
+        _check_key(api_key, name="TYPESAFE_API_KEY")
         self._api_key = api_key
         self._transport = transport
 
     async def suggest(self, request: SuggestionInput) -> SuggestionResult:
-        options: dict[str, UUID | None] = {
-            label.display_name: label.label_id for label in request.labels
-        }
-        unclassified = (
-            UNCLASSIFIED_FALLBACK if UNCLASSIFIED in options else UNCLASSIFIED
-        )
-        options[unclassified] = None
+        options, unclassified = _options(request)
         response = _Response.model_validate_json(
             await self._post(self.body(request, unclassified=unclassified))
         )
         answer = response.answers.get(QUESTION)
         if not isinstance(answer, _Choice):
             raise JevSuggestionError("Jev did not choose an option")
-        if answer.choice not in options:
-            raise JevSuggestionError("Jev chose an option that was not offered")
-        probability = answer.probabilities.get(answer.choice)
-        if probability is None or not 0 <= probability <= 1:
-            raise JevSuggestionError("Jev gave no valid probability for its choice")
+        label_id, probability = _chosen(
+            answer, options, engine="Jev", error=JevSuggestionError
+        )
         return SuggestionResult(
-            label_id=options[answer.choice],
+            label_id=label_id,
             provider=JEV_PROVIDER,
             model=JEV_MODEL,
             prompt_version=PROMPT_VERSION,
@@ -177,34 +246,68 @@ class JevLabelSuggester:
 
     @staticmethod
     def body(request: SuggestionInput, *, unclassified: str) -> dict[str, object]:
-        criteria = {label.display_name: label.display_name for label in request.labels}
-        criteria[unclassified] = UNCLASSIFIED_DESCRIPTION
         return {
             "model": JEV_MODEL,
             "state": _state(request, unclassified=unclassified),
-            "questions": {
-                QUESTION: {
-                    "type": "choice",
-                    "instructions": instructions(
-                        unclassified, seen_app_or_site=request.seen_app_or_site
-                    ),
-                    "criteria": criteria,
-                }
-            },
+            "questions": _questions(request, unclassified=unclassified),
         }
 
     async def _post(self, body: dict[str, object]) -> bytes:
-        async with httpx2.AsyncClient(transport=self._transport) as client:
-            try:
-                async with asyncio.timeout(TIMEOUT_SECONDS):
-                    response = await client.post(
-                        JEV_URL,
-                        json=body,
-                        headers={"Authorization": f"Bearer {self._api_key}"},
-                        timeout=TIMEOUT_SECONDS,
-                    )
-            except httpx2.TimeoutException:
-                raise TimeoutError from None
+        response = await _post(
+            JEV_URL,
+            body,
+            headers={"Authorization": f"Bearer {self._api_key}"},
+            transport=self._transport,
+        )
         if response.is_error:
             raise JevSuggestionError(f"Jev answered HTTP {response.status_code}")
         return response.content
+
+
+class GeminiLabelSuggester:
+    """The `LabelSuggester` port backed by the Gemini Decisions API, one request
+    per segment; the `v3` state goes as the JSON string `input`."""
+
+    def __init__(
+        self, api_key: str, *, transport: httpx2.AsyncBaseTransport | None = None
+    ) -> None:
+        _check_key(api_key, name="GOOGLE_API_KEY")
+        self._api_key = api_key
+        self._transport = transport
+
+    async def suggest(self, request: SuggestionInput) -> SuggestionResult:
+        options, unclassified = _options(request)
+        response = await _post(
+            GEMINI_URL,
+            self.body(request, unclassified=unclassified),
+            headers={"x-goog-api-key": self._api_key},
+            transport=self._transport,
+        )
+        if response.is_error:
+            raise GeminiSuggestionError(f"Gemini answered HTTP {response.status_code}")
+        parsed = _GeminiResponse.model_validate_json(response.content)
+        answer = parsed.answers.get(QUESTION)
+        if answer is None:
+            raise GeminiSuggestionError("Gemini did not choose an option")
+        label_id, probability = _chosen(
+            answer, options, engine="Gemini", error=GeminiSuggestionError
+        )
+        return SuggestionResult(
+            label_id=label_id,
+            provider=GEMINI_PROVIDER,
+            model=GEMINI_MODEL,
+            prompt_version=PROMPT_VERSION,
+            input_tokens=parsed.usage.total_input_tokens,
+            output_tokens=parsed.usage.total_output_tokens,
+            confidence=probability,
+        )
+
+    @staticmethod
+    def body(request: SuggestionInput, *, unclassified: str) -> dict[str, object]:
+        return {
+            "model": GEMINI_MODEL,
+            "input": json.dumps(
+                _state(request, unclassified=unclassified), ensure_ascii=False
+            ),
+            "questions": _questions(request, unclassified=unclassified),
+        }

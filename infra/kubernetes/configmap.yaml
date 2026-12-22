@@ -24,3 +24,4 @@ data:
   BATCH_GROUP_ID: mosemo.activity-batches
   AGENT_MODEL: google:gemini-3.1-flash-lite
   AGENT_QUESTIONS_ENABLED: "false"
+  LABEL_PROVIDER: jev

@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 import httpx2
 import pytest
+from pydantic import ValidationError
 
 from mosemo.labeling.domain.suggestions import (
     ConfirmedExample,
@@ -14,11 +15,14 @@ from mosemo.labeling.domain.suggestions import (
     SuggestionInput,
 )
 from mosemo.labeling.infrastructure.suggestions import (
+    GeminiLabelSuggester,
+    GeminiSuggestionError,
     JevLabelSuggester,
     JevSuggestionError,
 )
 
 KEY = "ts-test-secret-key"
+GOOGLE_KEY = "google-test-secret-key"
 STUDY = UUID("00000000-0000-0000-0000-000000000001")
 WORK = UUID("00000000-0000-0000-0000-000000000002")
 BASE = (
@@ -426,5 +430,193 @@ async def test_a_timeout_is_a_failed_attempt_without_the_key(
 def test_a_malformed_key_is_refused_without_its_value(key: str) -> None:
     with pytest.raises(ValueError, match="TYPESAFE_API_KEY") as raised:
         JevLabelSuggester(key)
+
+    assert not key.strip() or key.strip() not in str(raised.value)
+
+
+def gemini_answer(label: dict, *, input_tokens: int = 1410) -> dict:
+    return {
+        "answers": {"label": label},
+        "usage": {
+            "total_input_tokens": input_tokens,
+            "total_output_tokens": 0,
+            "total_tokens": input_tokens,
+        },
+    }
+
+
+def gemini_choice(key: str, probability: object = 0.9) -> dict:
+    probabilities = {} if probability is None else {key: probability, "다른": 0.1}
+    return {
+        "type": "choice",
+        "choice": key,
+        "probabilities": probabilities,
+        "confidence": 0.5,
+    }
+
+
+def gemini(recorder: Recorder) -> GeminiLabelSuggester:
+    return GeminiLabelSuggester(GOOGLE_KEY, transport=httpx2.MockTransport(recorder))
+
+
+@pytest.mark.asyncio
+async def test_gemini_sends_the_contract_url_header_and_body() -> None:
+    """AC-2: the `v3` state goes as a JSON string `input`, without `state`."""
+    recorder = Recorder(httpx2.Response(200, json=gemini_answer(gemini_choice("업무"))))
+    seen = SuggestionInput(
+        activity=ACTIVITY,
+        labels=(LabelCandidate(STUDY, "공부"), LabelCandidate(WORK, "업무")),
+        same_app_or_site_label_counts=(LabelCount(WORK, 2),),
+        recent_examples=(ConfirmedExample(uuid4(), "app_name: Mail", STUDY),),
+        preceding_activities=(PrecedingActivity("Browser", "Docs"),),
+    )
+
+    await gemini(recorder).suggest(seen)
+
+    (sent,) = recorder.requests
+    assert sent.method == "POST"
+    assert str(sent.url) == (
+        "https://generativelanguage.googleapis.com/v1beta/decisions"
+    )
+    assert sent.headers["x-goog-api-key"] == GOOGLE_KEY
+    assert "Authorization" not in sent.headers
+    body = sent_body(recorder)
+    assert list(body) == ["model", "input", "questions"]
+    assert body["model"] == "gemini-decision-2"
+    jev_body = JevLabelSuggester.body(seen, unclassified="미분류")
+    assert body["input"] == json.dumps(jev_body["state"], ensure_ascii=False)
+    assert list(json.loads(body["input"])) == [
+        "labels",
+        "same_app_or_site_label_counts",
+        "recent_confirmed_examples",
+        "preceding_activities",
+        "activity",
+    ]
+    assert body["questions"] == jev_body["questions"]
+    assert body["questions"]["label"]["instructions"] == SEEN_INSTRUCTIONS
+
+
+@pytest.mark.asyncio
+async def test_gemini_uses_the_moved_unclassified_key() -> None:
+    named = uuid4()
+    recorder = Recorder(
+        httpx2.Response(200, json=gemini_answer(gemini_choice("미분류(라벨 없음)")))
+    )
+
+    result = await gemini(recorder).suggest(request(LabelCandidate(named, "미분류")))
+
+    criteria = sent_body(recorder)["questions"]["label"]["criteria"]
+    assert list(criteria) == ["미분류", "미분류(라벨 없음)"]
+    assert result.label_id is None
+
+
+@pytest.mark.asyncio
+async def test_a_gemini_choice_becomes_the_label_and_its_probability() -> None:
+    """AC-2: the chosen answer's probability, not `confidence`, is used."""
+    recorder = Recorder(
+        httpx2.Response(200, json=gemini_answer(gemini_choice("업무", 0.9)))
+    )
+
+    result = await gemini(recorder).suggest(request())
+
+    assert result.label_id == WORK
+    assert result.confidence == 0.9
+    assert result.provider == "google"
+    assert result.model == "gemini-decision-2"
+    assert result.prompt_version == "v3"
+    assert (result.input_tokens, result.output_tokens) == (1410, 0)
+
+
+@pytest.mark.asyncio
+async def test_a_gemini_unclassified_choice_is_no_label() -> None:
+    recorder = Recorder(
+        httpx2.Response(200, json=gemini_answer(gemini_choice("미분류", 0.6)))
+    )
+
+    result = await gemini(recorder).suggest(request())
+
+    assert result.label_id is None
+    assert result.confidence == 0.6
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        gemini_choice("쇼핑"),
+        gemini_choice("업무", None),
+        gemini_choice("업무", 1.01),
+        gemini_choice("업무", -0.01),
+    ],
+    ids=["unsent-key", "no-probability", "above-one", "below-zero"],
+)
+@pytest.mark.asyncio
+async def test_unusable_gemini_answers_are_failed_attempts(label: dict) -> None:
+    """AC-3."""
+    recorder = Recorder(httpx2.Response(200, json=gemini_answer(label)))
+
+    with pytest.raises(GeminiSuggestionError) as raised:
+        await gemini(recorder).suggest(request())
+
+    assert GOOGLE_KEY not in "".join(traceback.format_exception(raised.value))
+
+
+@pytest.mark.asyncio
+async def test_a_gemini_answer_without_the_label_question_is_a_failed_attempt() -> None:
+    recorder = Recorder(httpx2.Response(200, json={"answers": {}, "usage": {}}))
+
+    with pytest.raises(GeminiSuggestionError, match="did not choose"):
+        await gemini(recorder).suggest(request())
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"not json", b'{"answers": {"label": {"type": "refusal"}}}', b"{}"],
+    ids=["not-json", "unknown-type", "no-answers"],
+)
+@pytest.mark.asyncio
+async def test_an_unreadable_gemini_answer_is_a_failed_attempt(content: bytes) -> None:
+    recorder = Recorder(httpx2.Response(200, content=content))
+
+    with pytest.raises(ValidationError) as raised:
+        await gemini(recorder).suggest(request())
+
+    assert GOOGLE_KEY not in "".join(traceback.format_exception(raised.value))
+
+
+@pytest.mark.parametrize("status", [400, 401, 429, 500])
+@pytest.mark.asyncio
+async def test_gemini_http_errors_are_failed_attempts_without_the_key(
+    status: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """AC-3: a blocked input comes as HTTP 400 with `error.code`."""
+    caplog.set_level(logging.DEBUG)
+    recorder = Recorder(
+        httpx2.Response(status, json={"error": {"code": status, "message": "no"}})
+    )
+
+    with pytest.raises(GeminiSuggestionError, match=str(status)) as raised:
+        await gemini(recorder).suggest(request())
+
+    logging.getLogger("test").exception("failed", exc_info=raised.value)
+    assert GOOGLE_KEY not in "".join(traceback.format_exception(raised.value))
+    assert GOOGLE_KEY not in caplog.text
+    assert len(recorder.requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_gemini_timeout_is_a_failed_attempt_without_the_key() -> None:
+    recorder = Recorder(httpx2.ReadTimeout("timed out"))
+
+    with pytest.raises(TimeoutError) as raised:
+        await gemini(recorder).suggest(request())
+
+    assert GOOGLE_KEY not in "".join(traceback.format_exception(raised.value))
+
+
+@pytest.mark.parametrize("key", ["", " key", "key\n", "키값"])
+def test_a_malformed_google_key_is_refused_without_its_value(key: str) -> None:
+    """AC-3."""
+    with pytest.raises(ValueError, match="GOOGLE_API_KEY") as raised:
+        GeminiLabelSuggester(key)
 
     assert not key.strip() or key.strip() not in str(raised.value)

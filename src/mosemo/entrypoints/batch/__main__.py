@@ -44,6 +44,7 @@ async def run(args: argparse.Namespace) -> int:
             session_factory,
             typesafe_api_key=config.typesafe_api_key.get_secret_value(),
             google_api_key=config.google_api_key.get_secret_value(),
+            label_provider=config.label_provider,
             analytics=config.analytics(),
         )
         if args.command == "serve":

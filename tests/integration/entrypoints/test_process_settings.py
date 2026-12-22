@@ -25,6 +25,7 @@ SETTINGS_PREFIXES = (
     "TYPESAFE_",
     "AGENT_",
     "GOOGLE_",
+    "LABEL_",
 )
 API_ENVIRONMENT = runpy.run_path(str(ROOT / "scripts/export_openapi.py"))[
     "EXPORT_ENVIRONMENT"
