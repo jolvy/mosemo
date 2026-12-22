@@ -55,5 +55,16 @@ services:
     entrypoint: ["/bin/sh", "/init-kafka-topic.sh"]
     command: ["kafka:29092"]
 
+  redis:
+    image: redis:7.0-alpine
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   kafka-data:
