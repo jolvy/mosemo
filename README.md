@@ -58,7 +58,7 @@ uv run pre-commit run --all-files
 ## Local Redis
 
 `docker-compose.yml` has a `redis` service on loopback port 6379
-([ADR 0020](docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)).
+([ADR 0020](docs/adr/0020-keep-sign-in-sessions-in-postgresql-and-use-redis-for-lossable-data.md)).
 No application process uses it yet.
 
 ```sh
