@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T14:14:00.855Z
+    at: 2026-12-22T15:41:26.359Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -43,6 +43,8 @@ sources:
     resource: repo://src/mosemo/analytics/application/marking.py
   - id: openwiki-source-e650be5fbac67192522ee23b
     resource: repo://src/mosemo/analytics/bootstrap.py
+  - id: openwiki-source-4a1d5eeac90db27fe87300ca
+    resource: repo://src/mosemo/entrypoints/batch/__main__.py
   - id: openwiki-source-3442532cd6f9530cce2c8b79
     resource: repo://src/mosemo/entrypoints/batch/config.py
   - id: openwiki-source-b6bd642164e0d8070a6cc270
@@ -57,6 +59,8 @@ sources:
     resource: repo://src/mosemo/labeling/application/embeddings.py
   - id: openwiki-source-ecc61ca58fb11d2321ca08b6
     resource: repo://src/mosemo/labeling/bootstrap.py
+  - id: openwiki-source-0fd982e63e88ac7d0c67e0a1
+    resource: repo://src/mosemo/labeling/infrastructure/model_call_limits.py
   - id: openwiki-source-487810e68fe6510e469b0a67
     resource: repo://src/mosemo/labeling/infrastructure/tables.py
   - id: openwiki-source-c9cecb972e94c477c68a5801
@@ -81,6 +85,8 @@ sources:
     resource: repo://src/mosemo/platform/messaging/runtime.py
   - id: openwiki-source-b1c2d2c0d537037d7e21734f
     resource: repo://src/mosemo/platform/messaging/transfer.py
+  - id: openwiki-source-fec543e4c1ebab497f4938ba
+    resource: repo://src/mosemo/platform/redis/client.py
   - id: openwiki-source-59034fdec52925e5ec21fdd5
     resource: repo://src/mosemo/platform/scheduling.py
   - id: openwiki-source-59f6be83b429c22ed972c5eb
@@ -93,7 +99,7 @@ sources:
     resource: repo://src/mosemo/shared/presentation/schemas.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
+generated: { by: "claude-code", at: "2026-12-22T15:41:26.359Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -230,25 +236,29 @@ sequenceDiagram
 
 | job | 스케줄 | 하는 일 |
 | --- | --- | --- |
-| 라벨 제안 job(labeling) | 시작 즉시 전체 훑기 후 5분마다 | 먼저 Gemini 임베딩으로 확정한 활동 문맥의 빠진 임베딩을 채우고(한 번에 최대 100건), `LABEL_PROVIDER`가 고른 제안기(`jev` 기본 TypeSafe Jev, `gemini` Gemini Decisions)로 AI 라벨 제안 |
+| 라벨 제안 job(labeling) | 시작 즉시 전체 훑기 후 5분마다 | 먼저 Gemini 임베딩으로 확정한 활동 문맥의 빠진 임베딩을 채우고(한 번에 최대 100건), `LABEL_PROVIDER`가 고른 제안기(`jev` 기본 TypeSafe Jev, `gemini` Gemini Decisions)로 AI 라벨 제안. `gemini`는 Redis의 공유 호출 한도 안에서만 호출한다 |
 | `analytics-daily-stats` | 5분마다, 시작 즉시 1회 | 끝난 날짜의 다시 계산 표시를 선점해 일간 통계를 저장 |
 | `analytics-definition-mark` | 없음(`run`으로 손으로 실행) | 정의 version이 바뀐 뒤 옛 정의로 저장된 날짜에 정의 재처리 표시를 씀 |
 | `retention-account-purge` | 매일 04:00 KST(`daily_at`, UTC 19:00), 시작 즉시 1회 | 삭제된 계정의 데이터를 지움(observation·labeling·agent·analytics·labels purger를 넘겨 받음) |
 
 - [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)에 따라 계정 삭제 job은 analytics가 아니라 `retention` BC가 만들고 `entrypoints/batch/registry.py`에서 등록한다. 삭제는 여러 트랜잭션에 걸쳐 진행하며 중간에 멈추면 다음 실행이 처음 단계부터 다시 한다([계정 데이터 삭제](../domain/account-data-retention.md)). 같은 ADR에 따라 일간 통계 배치는 삭제됨 계정의 다시 계산 표시를 저장 없이 지운다.
 - 실행 방식은 두 가지다: `poe batch-jobs serve`(스케줄 있는 job을 주기 실행하는 상시 프로세스)와 `poe batch-jobs run JOB_NAME`(한 번 실행하고 결과를 exit 코드로 알림).
-- batch 설정([src/mosemo/entrypoints/batch/config.py](../../src/mosemo/entrypoints/batch/config.py))은 필수 비밀값 `TYPESAFE_API_KEY`(라벨 제안기용)와 `GOOGLE_API_KEY`(Gemini 활동 임베딩용)를 둘 다 `SecretStr`로 읽고(엔진과 관계없이 둘 다 필수), `LABEL_PROVIDER`(`jev` 기본·`gemini`, 그 밖의 값은 시작 시 실패)와 함께 `build_jobs`를 통해 라벨 제안 job에 넘기고, `ANALYTICS_REPROCESS_PER_RUN`(기본 600, 0이면 정의 재처리 중지, 음수 거절)을 읽는다. `ANALYTICS_TEST_WAIT_*`는 테스트 전용이다.
+- batch 설정([src/mosemo/entrypoints/batch/config.py](../../src/mosemo/entrypoints/batch/config.py))은 필수 비밀값 `TYPESAFE_API_KEY`(라벨 제안기용)와 `GOOGLE_API_KEY`(Gemini 활동 임베딩용)를 둘 다 `SecretStr`로 읽고(엔진과 관계없이 둘 다 필수), `LABEL_PROVIDER`(`jev` 기본·`gemini`, 그 밖의 값은 시작 시 실패)와 함께 설정 객체째 `build_jobs(session_factory, config=, redis_client=)`에 넘기고(`create_label_proposal_job`이 제안기와 한도를 조립), `ANALYTICS_REPROCESS_PER_RUN`(기본 600, 0이면 정의 재처리 중지, 음수 거절)을 읽는다. `ANALYTICS_TEST_WAIT_*`는 테스트 전용이다. `REDIS_URL`은 `LABEL_PROVIDER=gemini`일 때만 필수여서 없으면 설정 검증이 시작 때 실패하고(`hide_input_in_errors`로 오류에 키가 나오지 않음), `GEMINI_DECISION_REQUESTS_PER_MINUTE`(기본 150, 1 이상)와 `GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE`(기본 40000, 1000 이상)가 분당 한도다. `__main__.py`는 gemini일 때만 `create_redis_client`로 클라이언트를 만들고 종료 때 `aclose()`한다.
 - job은 `JobReport`(로그에 붙일 카운터 `fields`, 예외 없이 실패한 실행을 알리는 `failed`)를 돌려줄 수 있다. 카운터는 결과 로그 한 줄(`batch job completed`/`batch job failed`)에 더해지고, `failed=True`면 실패 로그를 남기고 실패로 판정한다.
 - 스케줄러는 UTC `AsyncIOScheduler`이며 모든 job에 `max_instances=1`, `coalesce=True`, `misfire_grace_time=None`을 적용한다. 종료할 때는 실행 중 job을 취소하고 최대 10초 기다린다.
 - 상시 프로세스는 단일 인스턴스를 가정하며 분산 잠금이 없다.
 
-## Redis(결정만 있고 아직 쓰지 않음)
+## Redis(모델 호출 한도만 사용 중)
 
-근거: [ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md), [docker-compose.yml](../../docker-compose.yml)
+근거: [ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md), [docker-compose.yml](../../docker-compose.yml), [model_call_limits.py](../../src/mosemo/labeling/infrastructure/model_call_limits.py)
 
 - 업무 데이터의 원본은 PostgreSQL이다. ADR 0020은 잃어도 다시 만들 수 있는 값(로그인 세션 30일, 일회용 인증 코드 60초, 분 단위 모델 호출 한도)만 Redis에 두기로 했다. 모든 키에 만료를 두고 `maxmemory-policy noeviction`으로 세션이 조용히 밀려나지 않게 한다.
 - Redis를 쓸 수 없으면 인증이 필요한 API·로그인·토큰 갱신은 503으로 거절하고, 라벨 제안 job은 모델을 호출하지 않고 다음 실행으로 넘기며 시도 횟수는 늘리지 않는다.
-- 현재 반영된 것은 로컬 개발용 `docker-compose.yml`의 `redis` 서비스(`redis:7.0-alpine`, 루프백 6379, `redis-cli ping` healthcheck)뿐이다. 애플리케이션 코드·설정·AWS 배포는 뒤따르는 작업이며 AWS 위치는 정하지 않았다. 지금의 batch job과 인증 동작은 위 설명 그대로다.
+- 반영된 것은 로컬 `docker-compose.yml`의 `redis` 서비스(`redis:7.0-alpine`, 루프백 6379, `redis-cli ping` healthcheck)와 batch의 모델 호출 한도다. 로그인 세션·인증 코드와 AWS 배포는 뒤따르는 작업이며 AWS 위치는 정하지 않았다.
+- 클라이언트(`platform.redis.client.create_redis_client`)는 소켓·연결 타임아웃 2초, 재시도 없음이라 장애가 한 실행을 오래 붙잡지 않는다. 만들 때는 접속하지 않는다.
+- `RedisModelCallLimiter`는 모델별 키 `mosemo:model-rate-limit:{model}`의 sorted set에 슬라이딩 윈도(60초)로 호출을 기록한다. 예약 Lua script(`#!lua`라 Redis 7.0 이상 필요, 메모리가 가득 차면 쓰기를 거절)가 Redis `TIME`을 기준으로 오래된 항목을 지우고 요청 수와 입력 토큰 합이 모두 한도 안일 때만 항목(`{예약 ID}:{토큰}`)을 추가한다. 예약 때는 입력 토큰 1000을 잡고, 답을 받으면 `record`가 같은 점수로 실제 토큰 수로 바꾼다. 한도가 차면 가장 오래된 항목이 빠질 때까지 기다리되 누적 대기가 `max_wait`(60초)를 넘길 것 같으면 `SuggestionRateLimitedError`를 낸다.
+- Redis 오류는 예약에서 `SuggestionRateLimitedError`로 바뀌어(경고 로그에는 예외 타입만) 모델을 부르지 않고 시도를 돌려준 뒤 그 실행을 멈추며, `record` 오류는 로그만 남기고 예약 토큰이 유지된다.
+- 한도 테스트: `tests/integration/labeling/test_model_call_limiter.py`, `test_label_proposal_rate_limit.py`(실제 Redis, `requires_redis`).
 
 ## 관련 페이지
 

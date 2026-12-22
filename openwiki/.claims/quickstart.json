@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:42a0807796c457f1ce1d15cb5903f68ea6a4f178ab953f03401b640fb2920867",
+  "pageVersion": "sha256:9e6e9f21afea3c37d17068c974505559de3876f034f08764037a4086a552dbcf",
   "claims": [
     {
       "id": "claim_3b1d76219d594211bbeb646bee3ba670",
@@ -21,7 +21,7 @@
       "statement": "로컬 Docker Compose는 pgvector/pgvector:pg18 이미지의 PostgreSQL db 서비스와 단일 노드 KRaft Kafka 서비스를 제공한다.",
       "evidence": [
         {
-          "resource": "repo://README.md#L68-L83",
+          "resource": "repo://README.md#L71-L86",
           "version": "repo-lines-v1:sha256:a20bc886b54fa4c4880da5324e04f346beb169228e577de7c2df85a4b146d41d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNzA4Y2M2YzIyOGQ0ZGVlNDRiZGZjYmJmYzU2YTA5YmNiZTJhNjcwODZkNTJkMDU1MWIyZWEwZDg5M2EyYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2ZWM1ZDdjNmVjNjJkYWRhYjdjNDgwMzYyZjhjMTI5ZDNjYTc4ZWVjM2FjMzQ0YjVmMjNkMDk3ZjkwZjYzMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Y2FjNmZiY2IyYWY1MTQ4YjRjMzFjMmQ3OTIyYzkxOTdlNjQyN2E2YjMyODRmN2UxODAzOWNmMjMzZjA1NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3ZDEwNzViYTM0NWNjZGRmYmJmOWNhYjA1ZmI2OWJlMzgyYmM2NGY5ZjZlYWY5OTZhYjY3N2U2ODU1ODBlMTEifQ"
         },
         {
@@ -32,11 +32,11 @@
     },
     {
       "id": "claim_6435f6224e6a4aa09ee635fb767059a2",
-      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증하며, API는 AGENT_MODEL을, 배치 job은 DB_*, TYPESAFE_API_KEY, GOOGLE_API_KEY를 필수로 요구한다.",
+      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증하며, API는 AGENT_MODEL을, 배치 job은 DB_*, TYPESAFE_API_KEY, GOOGLE_API_KEY를 필수로 요구하고 LABEL_PROVIDER=gemini일 때만 REDIS_URL도 요구한다.",
       "evidence": [
         {
           "resource": "repo://README.md#L38-L52",
-          "version": "repo-lines-v1:sha256:2c619633daf0b8956eed05b34b6285eba4469e9654082db01adb57eaae34b278:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NDYyZTI0ODg4Nzc5Y2MyMDlmNGExNjIyZDBkZTllMDNkZDA0NzhhOTJlOTQ0MzNjMzUwODQ0NTBlMzFhMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwY2E5YzEzNmMzMmQ4ZjIwMzU2NWE1NDZiM2NmZDRkZjUwZmFiZmI2ZThkZjAzYmQxMTdmNTA1Nzg3YTQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTUxOTMyMTgyZjIyNGY4NDI2ZGMwMmIwZTI4N2UxZDc0NjA0ZjEzZWI1YjczZDU4OWE5ZDg4MTk3NWE1MjIifQ"
+          "version": "repo-lines-v1:sha256:89b9d5a04a4840a7fe3b0e3c55b022d2d615f3bc1f09225bd89d51a86c1fd365:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NDYyZTI0ODg4Nzc5Y2MyMDlmNGExNjIyZDBkZTllMDNkZDA0NzhhOTJlOTQ0MzNjMzUwODQ0NTBlMzFhMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwY2E5YzEzNmMzMmQ4ZjIwMzU2NWE1NDZiM2NmZDRkZjUwZmFiZmI2ZThkZjAzYmQxMTdmNTA1Nzg3YTQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTUxOTMyMTgyZjIyNGY4NDI2ZGMwMmIwZTI4N2UxZDc0NjA0ZjEzZWI1YjczZDU4OWE5ZDg4MTk3NWE1MjIifQ"
         }
       ]
     },
@@ -55,7 +55,7 @@
       "statement": "배치 Consumer와 배치 job은 poe batch-consumer와 poe batch-jobs로, 마이그레이션은 poe migration-dev로 실행한다.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L1010-L1053",
+          "resource": "repo://pyproject.toml#L1051-L1094",
           "version": "repo-lines-v1:sha256:fab60c51f287ff870feaed0217d59e6ba1b85ff89c077d9a3c81b9679d835dfc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNmQ4OTNlOWRkYmQzZWNkOTFiZjNiYjMyZWRkZWE3NGY0YTFiMDkyOGYwZWMyZTIwZjZmZGFiODBhZmUwZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OWQyODc0YjRhMGFiYTM1ZTBhNDZiYjU2ZjBhNTBmN2U2MWUwYzYxZDBhYWM5ZjJjNzY5MDkwZmMwMzgyZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4Mzk0OTlkZmY0MTM4MTJmOGMwYjIyZmVmODNhMWVhMDgzYmM4MjgzZWM2YzMzODZmMTkwY2NjZTU2NjM2MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -79,7 +79,7 @@
           "version": "repo-lines-v1:sha256:98a95817feea04f5541b8dd36cd405433b6a179ddbdff0aef3856dfe8da86d18:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOThhOTU4MTdmZWVhMDRmNTU0MWI4ZGQzNmNkNDA1NDMzYjZhMTc5ZGRiZGZmMGFlZjM4NTZkZmU4ZGE4NmQxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOThhOTU4MTdmZWVhMDRmNTU0MWI4ZGQzNmNkNDA1NDMzYjZhMTc5ZGRiZGZmMGFlZjM4NTZkZmU4ZGE4NmQxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE2NGNkOTM2MzJkZGIzNjQzODE3ZjZjYWJhZDE1NmFlYTAwNjk5Y2FjMDg4YjUyNzZiZDlhMzBmMDY3MjE0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E1NDk2YTY3YTIzZjk5NDI4NTFkNjljMjIzNGJmNjM2ZTMxNWJkNGFlNDFlZjMyMjVmNjk0MTBhMWRlMDI4NyJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L1020-L1029",
+          "resource": "repo://pyproject.toml#L1061-L1070",
           "version": "repo-lines-v1:sha256:320959c17db51e4c8cb7cd578eca2c2e0ff6f234d96a46dc5a829f11fdc6829b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMDAwMmVkYTM3NTRmYTg3NTZiZDdjNjJhNjhjMjc0OGQ0NDRjMmI1ODljNmY5NjkwODJlMTFhZGI5NTE5M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMDM2MjM2YjkzZDFjYTk4MTg0ZDc1NDU2ZmVjYTE5YzQ1ZTY5OTI0NWY3YzUyOTM0MDQ3M2E3NWYyMjMxNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYWVkZGJmOWY3MDQyMjNmNzUxOGZmY2U3YTBiMjhjNzZkMjk4MTdjZjM4OWY0MjdlYWY1ZTFjYmY1M2RmYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkZTZkNDliMTlmM2RkZGY0NGZiOTRiZGMzNDU3ZDE5NTNkMDIzNGQzZmJjZTQyNzBhNmI3NjhkNzcwNzY2MWQifQ"
         }
       ]
@@ -96,11 +96,11 @@
     },
     {
       "id": "claim_4763f0d9064b4623bbd3276308a99d6b",
-      "statement": "docker-compose.yml defines a local redis service that no application process uses yet, started with `DB_PORT=5432 docker compose up -d --wait redis`.",
+      "statement": "docker-compose.yml defines a local redis service, started with `DB_PORT=5432 docker compose up -d --wait redis`, which only the batch process uses today (for gemini label call limits through REDIS_URL).",
       "evidence": [
         {
-          "resource": "repo://README.md#L58-L66",
-          "version": "repo-lines-v1:sha256:4ad0d30f760defb22845af4d1e1cd7ec26f845d3b3998bd6aba9adf33d0951ba:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhkNDljMGY2MjI5Zjc0YjI3OTZlMDkzMWEzZDBmNDg1ODE4YmFkOGE4YmU4OWU3ZDUzNWJhNWU2NGUyMzRlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhjYWM2ZmJjYjJhZjUxNDhiNGMzMWMyZDc5MjJjOTE5N2U2NDI3YTZiMzI4NGY3ZTE4MDM5Y2YyMzNmMDU1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGYzYmZkZWFlYTAxZGNjZmEyN2VjZmJmNzFjYzJkMGQzY2U2NWYzNjQ0NzBmZmE2ZTg1OTAwZDY4MzUxMjJmMiJ9"
+          "resource": "repo://README.md#L58-L70",
+          "version": "repo-lines-v1:sha256:fc8482fd90204d2249ba2b327c68ec798de42e8ea9abdd9966bfcc51b0af912b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZDQ5YzBmNjIyOWY3NGIyNzk2ZTA5MzFhM2QwZjQ4NTgxOGJhZDhhOGJlODllN2Q1MzViYTVlNjRlMjM0ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Y2FjNmZiY2IyYWY1MTQ4YjRjMzFjMmQ3OTIyYzkxOTdlNjQyN2E2YjMyODRmN2UxODAzOWNmMjMzZjA1NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMDA2MDMzNDNhM2IxOWJmZWM1YmJlY2Q0ODI4ZGM3MjlkOTAwNDE2ZTUxOTVmMzFmMzM4NGU0YjIxMmUxYzEifQ"
         },
         {
           "resource": "repo://docker-compose.yml#L58-L68",
@@ -111,6 +111,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T14:14:00.855Z"
+    "at": "2026-12-22T15:41:26.359Z"
   }
 }

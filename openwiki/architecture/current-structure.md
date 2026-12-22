@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T14:53:27.838Z
+    at: 2026-12-22T15:41:26.359Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -15,8 +15,6 @@ sources:
     resource: repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md
   - id: openwiki-source-25b125fb2afb2eea7aaaf3a1
     resource: repo://docs/adr/0017-delete-account-data-in-a-retention-context.md
-  - id: openwiki-source-1e21e3da9c491d01e53412e7
-    resource: repo://docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
@@ -37,6 +35,8 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/contexts.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
+  - id: openwiki-source-4a1d5eeac90db27fe87300ca
+    resource: repo://src/mosemo/entrypoints/batch/__main__.py
   - id: openwiki-source-b6bd642164e0d8070a6cc270
     resource: repo://src/mosemo/entrypoints/batch/registry.py
   - id: openwiki-source-49edb45749484c6263cb7a12
@@ -61,6 +61,8 @@ sources:
     resource: repo://src/mosemo/labeling/domain/thresholds.py
   - id: openwiki-source-f96417141b72eeb91b0969b7
     resource: repo://src/mosemo/labeling/infrastructure/embeddings.py
+  - id: openwiki-source-0fd982e63e88ac7d0c67e0a1
+    resource: repo://src/mosemo/labeling/infrastructure/model_call_limits.py
   - id: openwiki-source-4e01244d23d25e9004a2cae1
     resource: repo://src/mosemo/labeling/infrastructure/suggestions.py
   - id: openwiki-source-56a4fc793cd320cb0d3cbb20
@@ -75,7 +77,7 @@ sources:
     resource: repo://tests/unit/agent/test_answer_model.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-22T14:53:27.838Z" }
+generated: { by: "claude-code", at: "2026-12-22T15:41:26.359Z" }
 ---
 
 # 현재 구조
@@ -96,7 +98,7 @@ generated: { by: "claude-code", at: "2026-12-22T14:53:27.838Z" }
 | `agent` | BC | 활동 에이전트의 대화·질문 처리, 사용량 정책, 답변 기록, 모델 호출, `/api/v1/agent` API. 동작은 [활동 에이전트](../domain/activity-agent.md) |
 | `retention` | BC | 삭제된 계정의 데이터 삭제 job과 삭제 기록(`presentation` 없음). 동작은 [계정 데이터 삭제](../domain/account-data-retention.md) |
 | `shared` | 공용 커널 | 둘 이상의 BC가 쓰고 업무 의미가 없는 것(domain·application·presentation) |
-| `platform` | 실행 기반 | 로깅·시계·provider·스케줄링, `database/`(설정·엔진·매핑·트랜잭션), `messaging/`(Kafka 어댑터) |
+| `platform` | 실행 기반 | 로깅·시계·provider·스케줄링, `database/`(설정·엔진·매핑·트랜잭션), `messaging/`(Kafka 어댑터), `redis/`(Redis 클라이언트 생성 `create_redis_client`) |
 | `entrypoints` | 조립 루트 | 프로세스마다 하나: `api/`(FastAPI), `consumer/`(활동 배치 Consumer), `batch/`(배치 job) |
 
 프로세스·DB·Postgres 스키마는 하나다. BC 분리는 논리 분리(ADR 0011의 L1)이며, BC 사이 외래키와 한 트랜잭션 안의 BC 간 호출은 허용된다.
@@ -106,8 +108,8 @@ generated: { by: "claude-code", at: "2026-12-22T14:53:27.838Z" }
 - 계정마다 `SuggestionThreshold` aggregate 하나가 있다. 초기값은 0.70이고 0.50~0.99 범위에서 하루에 최대 한 단계 움직인다([thresholds.py](../../src/mosemo/labeling/domain/thresholds.py)).
 - 평가는 계정의 하루(현지 시각 04:00 시작)가 바뀐 뒤 새 확인이 있을 때만 한다. 확인된 강한 제안 최근 100건 중 20건 이상이어야 하며, 틀린 비율이 5%를 넘으면 0.03 올리고 3% 미만이면 0.01 내린다.
 - 제안의 강도는 임계값으로 정한다. 미분류 답은 강도가 없고, 확률이 없는 복사 제안은 강함이며, 그 밖에는 확률이 임계값 이상이면 강함·미만이면 약함이다. 제안에는 `confidence`·`threshold`·`strength`·`basis`(`copy`·`personal`·`general`)가 저장된다([proposals.py](../../src/mosemo/labeling/domain/proposals.py)).
-- 제안 job은 batch 설정의 `LABEL_PROVIDER`(`jev` 기본, `gemini`, 그 밖의 값은 시작 시 실패)로 제안기를 고른다. `jev`는 `TYPESAFE_API_KEY`로 `JevLabelSuggester`를, `gemini`는 `GOOGLE_API_KEY`로 `GeminiLabelSuggester`를 만든다([bootstrap.py](../../src/mosemo/labeling/bootstrap.py)). 예시는 `ConfirmedExampleSelector`가 고른다. 같은 job은 `GOOGLE_API_KEY`로 `GeminiActivityEmbedder`도 만들어, 매 실행 앞에서 `FillActivityEmbeddings`(한 번에 최대 100건, 삭제 요청 계정 제외)로 확정한 활동 문맥의 빠진 임베딩을 `ActivityEmbeddingStore`에 채운 뒤 `SweepLabelProposals`를 돌린다(`label_proposal_run`). 채우기 실패는 로그만 남기고 던지지 않는다. 같은 `GeminiActivityEmbedder`는 제안 쪽에도 넘겨져(`label_proposals(suggester, embedder)`), 처음 보는 앱·사이트(R5)이고 활동 문맥이 기록된 최근 확정이 있으면 `ProposeLabel`이 대상 활동 문맥의 임베딩(저장된 것, 없으면 트랜잭션 밖에서 새로 만들어 저장)으로 `SimilarConfirmationQuery`를 돌려 유사 확정 예시(R8)를 고르고 제안기 입력의 `similar_examples`(최대 6개)로 넘긴다. 후보는 계정의 최근 확정 2000건 안에서 활동 문맥별 최신 확정이며, 문자 겹침(`pg_trgm similarity`) 순위와 임베딩 코사인 거리 순위를 `1/(60+순위)`로 합쳐 상위 20건을 뽑는다. 임베딩 생성이 실패하면 경고만 남기고 문자 겹침 순위만 쓴다([proposals.py](../../src/mosemo/labeling/application/proposals.py)).
-- 제안기(`JevLabelSuggester`·`GeminiLabelSuggester`)가 HTTP 429로 답하면 실패 시도가 아니라 `SuggestionRateLimitedError`를 던진다. `ProposeLabel`은 별도 트랜잭션에서 `ProposalAttempts.release`로 잡았던 시도를 돌려주고(시도 횟수 1 감소, 임대 해제, 타임라인 잠금 없이 제안 행 잠금만 사용) 오류를 다시 던진다. `SweepLabelProposals`는 경고만 남기고 그 실행을 멈추며 다음 예약 실행이 이어 간다. 돌려준 제안은 대기 상태로 보인다. 그 밖의 오류는 기존대로 세 번 시도 한도를 센다([proposals.py](../../src/mosemo/labeling/application/proposals.py), [suggestions.py](../../src/mosemo/labeling/domain/suggestions.py)).
+- 제안 job은 batch 설정의 `LABEL_PROVIDER`(`jev` 기본, `gemini`, 그 밖의 값은 시작 시 실패)로 제안기를 고른다. `jev`는 `TYPESAFE_API_KEY`로 `JevLabelSuggester`를, `gemini`는 `GOOGLE_API_KEY`로 `GeminiLabelSuggester`를 만든다(`create_label_suggester`, [bootstrap.py](../../src/mosemo/labeling/bootstrap.py)). 제안기 호출은 `SuggestionCall`이 감싸며, `gemini`일 때만 Redis로 모든 batch 프로세스가 공유하는 `ModelCallLimiter`(`RedisModelCallLimiter`)를 거친다. 호출 전에 `reserve`, 답을 받은 뒤 실제 입력 토큰으로 `record`하며 트랜잭션 밖에서 부른다. 한도가 막거나 Redis를 쓸 수 없으면 `SuggestionRateLimitedError`가 나 시도를 돌려주고 그 실행을 멈춘다. `jev`는 한도 없이 바로 호출한다. 예시는 `ConfirmedExampleSelector`가 고른다. 같은 job은 `GOOGLE_API_KEY`로 `GeminiActivityEmbedder`도 만들어, 매 실행 앞에서 `FillActivityEmbeddings`(한 번에 최대 100건, 삭제 요청 계정 제외)로 확정한 활동 문맥의 빠진 임베딩을 `ActivityEmbeddingStore`에 채운 뒤 `SweepLabelProposals`를 돌린다(`label_proposal_run`). 채우기 실패는 로그만 남기고 던지지 않는다. 같은 `GeminiActivityEmbedder`는 제안 쪽에도 넘겨져(`label_proposals(suggester, embedder, limiter=...)`), 처음 보는 앱·사이트(R5)이고 활동 문맥이 기록된 최근 확정이 있으면 `ProposeLabel`이 대상 활동 문맥의 임베딩(저장된 것, 없으면 트랜잭션 밖에서 새로 만들어 저장)으로 `SimilarConfirmationQuery`를 돌려 유사 확정 예시(R8)를 고르고 제안기 입력의 `similar_examples`(최대 6개)로 넘긴다. 후보는 계정의 최근 확정 2000건 안에서 활동 문맥별 최신 확정이며, 문자 겹침(`pg_trgm similarity`) 순위와 임베딩 코사인 거리 순위를 `1/(60+순위)`로 합쳐 상위 20건을 뽑는다. 임베딩 생성이 실패하면 경고만 남기고 문자 겹침 순위만 쓴다([proposals.py](../../src/mosemo/labeling/application/proposals.py)).
+- 제안기(`JevLabelSuggester`·`GeminiLabelSuggester`)가 HTTP 429로 답하거나 모델 호출 한도가 호출을 보내지 않으면 실패 시도가 아니라 `SuggestionRateLimitedError`를 던진다. `ProposeLabel`은 별도 트랜잭션에서 `ProposalAttempts.release`로 잡았던 시도를 돌려주고(시도 횟수 1 감소, 임대 해제, 타임라인 잠금 없이 제안 행 잠금만 사용) 오류를 다시 던진다. `SweepLabelProposals`는 경고만 남기고 그 실행을 멈추며 다음 예약 실행이 이어 간다. 돌려준 제안은 대기 상태로 보인다. 그 밖의 오류는 기존대로 세 번 시도 한도를 센다([proposals.py](../../src/mosemo/labeling/application/proposals.py), [suggestions.py](../../src/mosemo/labeling/domain/suggestions.py)).
 - 확정 활동 문맥의 임베딩은 `ActivityEmbeddingStore`가 `label_activity_embeddings`(768차원 pgvector, 계정·활동당 한 행)에 저장·조회한다. 이미 있는 활동은 기존 행을 유지하고, 임베딩이 없는 확정 활동은 `list_missing`이 고른다([embeddings.py](../../src/mosemo/labeling/infrastructure/embeddings.py)).
 
 ## BC 사이 의존 방향
@@ -188,7 +190,7 @@ BC 루트에는 세 파일만 둔다.
 
 ## Redis 도입 결정(ADR 0020)과 현재 상태
 
-[ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)(accepted)은 모델 호출 한도와 로그인 세션·일회용 인증 코드를 Redis에 두기로 했다. PostgreSQL은 업무 데이터의 원본으로 남고 Redis에는 잃어도 다시 만들 수 있는 값만 둔다. 접속은 `mosemo.platform`이 만들고 저장 방식은 각 BC의 infrastructure가 구현하며, domain·application·`shared`는 Redis를 import하지 않는다. 지금 저장소에는 `docker-compose.yml`의 로컬 `redis` 서비스(`redis:7.0-alpine`, `--maxmemory-policy noeviction`, 루프백 6379)만 있고 어떤 애플리케이션 프로세스도 아직 쓰지 않는다([README.md](../../README.md) 「Local Redis」). 인증 구현이 반영되기 전까지 ADR 0011의 "액세스 토큰은 서명과 만료만 검증한다"가 현재 동작이다.
+[ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)(accepted)은 모델 호출 한도와 로그인 세션·일회용 인증 코드를 Redis에 두기로 했다. PostgreSQL은 업무 데이터의 원본으로 남고 Redis에는 잃어도 다시 만들 수 있는 값만 둔다. 접속은 `mosemo.platform.redis`의 `create_redis_client`(타임아웃 2초, 재시도 없음)가 만들고 조립 루트만 쓴다. 조립 루트가 클라이언트를 BC `bootstrap.py`에 넘기고 저장 방식은 각 BC의 infrastructure가 구현하며, domain·application·`shared`는 Redis를 import하지 않는다. 현재 쓰는 곳은 batch 프로세스의 모델 호출 한도 하나다. `LABEL_PROVIDER=gemini`일 때만 `REDIS_URL`로 클라이언트를 만들고(`jev`는 Redis 없이 동작), labeling infrastructure의 `RedisModelCallLimiter`가 `gemini-decision-2`의 분당 요청·입력 토큰 한도를 모든 batch 프로세스가 함께 지키게 한다([README.md](../../README.md) 「Local Redis」). 로컬 `docker-compose.yml`의 `redis` 서비스는 `redis:7.0-alpine`, `--maxmemory-policy noeviction`, 루프백 6379이다. 로그인 세션·일회용 인증 코드는 아직 Redis를 쓰지 않는다. 인증 구현이 반영되기 전까지 ADR 0011의 "액세스 토큰은 서명과 만료만 검증한다"가 현재 동작이다.
 
 ## 강제 방법
 
