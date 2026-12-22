@@ -28,25 +28,26 @@ async def run(args: argparse.Namespace) -> int:
     from mosemo.platform.clock import utc_now
     from mosemo.platform.database.config import get_database_settings
     from mosemo.platform.database.engine import get_engine, get_session_factory
+    from mosemo.platform.redis.client import create_redis_client
     from mosemo.platform.scheduling import run_job_once, serve
 
     get_database_settings()
     config = get_batch_jobs_config()
     engine = get_engine()
     session_factory = get_session_factory()
+    # Only gemini calls are limited; jev runs without Redis.
+    redis_client = (
+        create_redis_client(config.redis_url.get_secret_value())
+        if config.label_provider == "gemini" and config.redis_url is not None
+        else None
+    )
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     signals = (signal.SIGINT, signal.SIGTERM)
     for sig in signals:
         loop.add_signal_handler(sig, stop.set)
     try:
-        jobs = build_jobs(
-            session_factory,
-            typesafe_api_key=config.typesafe_api_key.get_secret_value(),
-            google_api_key=config.google_api_key.get_secret_value(),
-            label_provider=config.label_provider,
-            analytics=config.analytics(),
-        )
+        jobs = build_jobs(session_factory, config=config, redis_client=redis_client)
         if args.command == "serve":
             await serve(jobs, stop, clock=utc_now)
             return 0
@@ -59,7 +60,11 @@ async def run(args: argparse.Namespace) -> int:
     finally:
         for sig in signals:
             loop.remove_signal_handler(sig)
-        await engine.dispose()
+        try:
+            if redis_client is not None:
+                await redis_client.aclose()
+        finally:
+            await engine.dispose()
 
 
 def main() -> None:

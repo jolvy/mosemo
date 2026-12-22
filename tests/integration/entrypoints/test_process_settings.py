@@ -6,7 +6,7 @@ import runpy
 import subprocess
 import sys
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from pydantic import ValidationError
@@ -26,6 +26,8 @@ SETTINGS_PREFIXES = (
     "AGENT_",
     "GOOGLE_",
     "LABEL_",
+    "REDIS_",
+    "GEMINI_",
 )
 API_ENVIRONMENT = runpy.run_path(str(ROOT / "scripts/export_openapi.py"))[
     "EXPORT_ENVIRONMENT"
@@ -187,3 +189,104 @@ async def test_entrypoint_rejects_missing_db_variables_at_startup(
         await start
 
     get_engine.assert_not_called()
+
+
+def use_batch_environment(
+    monkeypatch: pytest.MonkeyPatch, values: dict[str, str]
+) -> None:
+    for name in list(os.environ):
+        if name.startswith(SETTINGS_PREFIXES):
+            monkeypatch.delenv(name)
+    for name, value in (
+        DATABASE_ENVIRONMENT
+        | {"TYPESAFE_API_KEY": "fake-typesafe-api-key"}
+        | {"GOOGLE_API_KEY": "fake-google-api-key"}
+        | values
+    ).items():
+        monkeypatch.setenv(name, value)
+
+
+@pytest.mark.asyncio
+async def test_batch_with_gemini_rejects_a_missing_redis_url_before_building_jobs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """TC-5 (AC-4)."""
+    from mosemo.entrypoints.batch.__main__ import run
+
+    use_batch_environment(monkeypatch, {"LABEL_PROVIDER": "gemini"})
+    build_jobs = Mock()
+    get_engine = Mock()
+    monkeypatch.setattr("mosemo.entrypoints.batch.registry.build_jobs", build_jobs)
+    monkeypatch.setattr("mosemo.platform.database.engine.get_engine", get_engine)
+
+    with pytest.raises(ValidationError, match="REDIS_URL"):
+        await run(argparse.Namespace(command="serve"))
+
+    build_jobs.assert_not_called()
+    get_engine.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("values", "makes_client"),
+    [
+        ({}, False),
+        ({"REDIS_URL": "redis://localhost:6379/0"}, False),
+        ({"LABEL_PROVIDER": "gemini", "REDIS_URL": "redis://localhost:6379/0"}, True),
+    ],
+)
+async def test_batch_makes_a_redis_client_only_for_gemini_and_closes_it(
+    monkeypatch: pytest.MonkeyPatch, values: dict[str, str], *, makes_client: bool
+) -> None:
+    """TC-5 (AC-4): jev runs without Redis."""
+    from mosemo.entrypoints.batch.__main__ import run
+
+    use_batch_environment(monkeypatch, values)
+    build_jobs = Mock(return_value=[])
+    redis_client = Mock(aclose=AsyncMock())
+    create_redis_client = Mock(return_value=redis_client)
+    monkeypatch.setattr("mosemo.entrypoints.batch.registry.build_jobs", build_jobs)
+    monkeypatch.setattr(
+        "mosemo.platform.redis.client.create_redis_client", create_redis_client
+    )
+    monkeypatch.setattr(
+        "mosemo.platform.database.engine.get_engine",
+        Mock(return_value=Mock(dispose=AsyncMock())),
+    )
+    monkeypatch.setattr("mosemo.platform.database.engine.get_session_factory", Mock())
+
+    assert await run(argparse.Namespace(command="run", job_name="missing")) == 2
+
+    passed = build_jobs.call_args.kwargs["redis_client"]
+    if makes_client:
+        create_redis_client.assert_called_once_with("redis://localhost:6379/0")
+        assert passed is redis_client
+        redis_client.aclose.assert_awaited_once()
+    else:
+        create_redis_client.assert_not_called()
+        assert passed is None
+
+
+def test_a_batch_that_fails_to_start_does_not_print_the_redis_url() -> None:
+    """TC-5 (AC-4): a bad limit with a password in `REDIS_URL`."""
+    url = "redis://:redis-url-secret@redis.internal:6379/0"
+    result = run_python(
+        "-m",
+        "mosemo.entrypoints.batch",
+        "run",
+        "label-proposals",
+        environment=only(
+            DATABASE_ENVIRONMENT
+            | {
+                "TYPESAFE_API_KEY": "fake-typesafe-api-key",
+                "GOOGLE_API_KEY": "fake-google-api-key",
+                "LABEL_PROVIDER": "gemini",
+                "REDIS_URL": url,
+                "GEMINI_DECISION_REQUESTS_PER_MINUTE": "0",
+            }
+        ),
+    )
+
+    assert result.returncode != 0
+    assert "Batch job process failed" in result.stderr
+    assert "redis-url-secret" not in result.stdout + result.stderr

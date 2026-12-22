@@ -64,7 +64,7 @@ PYTEST = (
     "-p",
     "no:cacheprovider",
     "-m",
-    "not requires_db and not requires_kafka",
+    "not requires_db and not requires_kafka and not requires_redis",
     "tests/unit",
 )
 INTEGRATION_TESTS = "tests/integration"

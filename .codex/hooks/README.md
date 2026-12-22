@@ -68,7 +68,8 @@ between the tools.
   `ty check --output-format concise`, and `poe lint-imports`. If any fails,
   tests are not run.
 - Tests: `uv run --locked --env-file .env.example pytest -q --tb=short -p
-  no:cacheprovider -m "not requires_db and not requires_kafka" tests/unit`
+  no:cacheprovider -m "not requires_db and not requires_kafka and not requires_redis"
+  tests/unit`
   plus integration tests chosen by path, so tests that need Docker containers
   are deselected: `src/mosemo/` top-level files,
   `src/mosemo/{shared,platform,entrypoints}/`, `tests/` top-level files, files

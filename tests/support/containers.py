@@ -1,4 +1,4 @@
-"""Docker PostgreSQL and Kafka that the integration and E2E fixtures start."""
+"""Docker PostgreSQL, Kafka and Redis that the integration and E2E fixtures start."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -8,6 +8,7 @@ from alembic import command
 from alembic.config import Config
 from testcontainers.community.kafka import KafkaContainer
 from testcontainers.community.postgres import PostgresContainer
+from testcontainers.community.redis import RedisContainer
 
 from tests.support.kafka import KAFKA_IMAGE
 
@@ -41,3 +42,14 @@ def migrated_database() -> Iterator[str]:
         command.upgrade(config, "head")
 
         yield database_url
+
+
+@contextmanager
+def redis_server() -> Iterator[str]:
+    """The URL of a Redis that refuses writes when full, as Compose runs it."""
+    with RedisContainer("redis:7.0-alpine").with_command(
+        "redis-server --maxmemory-policy noeviction"
+    ) as redis:
+        host = redis.get_container_host_ip()
+        port = redis.get_exposed_port(redis.port)
+        yield f"redis://{host}:{port}/0"

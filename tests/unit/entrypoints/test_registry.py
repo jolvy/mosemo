@@ -2,18 +2,43 @@ from datetime import time, timedelta
 from unittest.mock import Mock
 
 import pytest
+from pydantic import SecretStr
 
-from mosemo.analytics.bootstrap import AnalyticsBatchConfig
+from mosemo.entrypoints.batch.config import BatchJobsConfig
 from mosemo.entrypoints.batch.registry import build_jobs, ensure_unique_names
 from mosemo.labeling import bootstrap as labeling_bootstrap
 from mosemo.labeling.bootstrap import LabelProvider
+from mosemo.labeling.infrastructure.model_call_limits import (
+    ModelRateLimit,
+    RedisModelCallLimiter,
+)
 from mosemo.labeling.infrastructure.suggestions import (
     GeminiLabelSuggester,
     JevLabelSuggester,
 )
+from mosemo.platform.redis.client import create_redis_client
 from mosemo.platform.scheduling import BatchJob
 
-ANALYTICS = AnalyticsBatchConfig(reprocess_per_run=600)
+REDIS_URL = "redis://localhost:6379/0"
+
+
+def config(
+    label_provider: LabelProvider = "jev",
+    *,
+    typesafe_api_key: str = "ts-fake-key",
+    google_api_key: str = "google-fake-key",
+    requests_per_minute: int = 150,
+    input_tokens_per_minute: int = 40_000,
+) -> BatchJobsConfig:
+    """Settings built without validation or the environment, so malformed keys
+    reach the registry."""
+    return BatchJobsConfig.model_construct(
+        typesafe_api_key=SecretStr(typesafe_api_key),
+        google_api_key=SecretStr(google_api_key),
+        label_provider=label_provider,
+        gemini_decision_requests_per_minute=requests_per_minute,
+        gemini_decision_input_tokens_per_minute=input_tokens_per_minute,
+    )
 
 
 async def noop() -> None:
@@ -23,10 +48,10 @@ async def noop() -> None:
 def jobs_by_name(label_provider: LabelProvider = "jev") -> dict[str, BatchJob]:
     jobs = build_jobs(
         Mock(),
-        typesafe_api_key="ts-fake-key",
-        google_api_key="google-fake-key",
-        label_provider=label_provider,
-        analytics=ANALYTICS,
+        config=config(label_provider),
+        redis_client=create_redis_client(REDIS_URL)
+        if label_provider == "gemini"
+        else None,
     )
     return {job.name: job for job in jobs}
 
@@ -69,11 +94,7 @@ def test_registry_includes_the_account_purge_job_daily_and_on_start() -> None:
 def test_registry_rejects_a_malformed_key_without_its_value() -> None:
     with pytest.raises(ValueError, match="TYPESAFE_API_KEY") as raised:
         build_jobs(
-            Mock(),
-            typesafe_api_key=" ts-fake-key",
-            google_api_key="google-fake-key",
-            label_provider="jev",
-            analytics=ANALYTICS,
+            Mock(), config=config(typesafe_api_key=" ts-fake-key"), redis_client=None
         )
 
     assert "ts-fake-key" not in str(raised.value)
@@ -83,13 +104,7 @@ def test_registry_rejects_a_malformed_key_without_its_value() -> None:
 def test_registry_rejects_a_malformed_google_key_without_its_value(key: str) -> None:
     """AC-6: the embedder is built with the job, before its first run."""
     with pytest.raises(ValueError, match="GOOGLE_API_KEY") as raised:
-        build_jobs(
-            Mock(),
-            typesafe_api_key="ts-fake-key",
-            google_api_key=key,
-            label_provider="jev",
-            analytics=ANALYTICS,
-        )
+        build_jobs(Mock(), config=config(google_api_key=key), redis_client=None)
 
     assert "google-fake" not in str(raised.value)
 
@@ -104,28 +119,72 @@ def test_the_label_proposal_job_uses_the_chosen_label_provider(
     suggester_type: type,
 ) -> None:
     """AC-4."""
-    label_proposals = labeling_bootstrap.Labeling.label_proposals
-    suggesters: list[object] = []
-
-    def spy(labeling, suggester, embedder):
-        suggesters.append(suggester)
-        return label_proposals(labeling, suggester, embedder)
-
-    monkeypatch.setattr(labeling_bootstrap.Labeling, "label_proposals", spy)
+    suggesters = spy_label_proposals(monkeypatch)
 
     assert "label-proposals" in jobs_by_name(label_provider)
-    (suggester,) = suggesters
+    ((suggester, _),) = suggesters
     assert type(suggester) is suggester_type
+
+
+def spy_label_proposals(monkeypatch: pytest.MonkeyPatch) -> list[tuple[object, object]]:
+    """The suggester and limiter of each `label_proposals` call."""
+    label_proposals = labeling_bootstrap.Labeling.label_proposals
+    calls: list[tuple[object, object]] = []
+
+    def spy(labeling, suggester, embedder, *, limiter=None):
+        calls.append((suggester, limiter))
+        return label_proposals(labeling, suggester, embedder, limiter=limiter)
+
+    monkeypatch.setattr(labeling_bootstrap.Labeling, "label_proposals", spy)
+    return calls
+
+
+def test_gemini_calls_go_through_the_configured_model_call_limits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """TC-5 (AC-4): distinct limit values show which setting went where."""
+    calls = spy_label_proposals(monkeypatch)
+    redis_client = create_redis_client(REDIS_URL)
+
+    build_jobs(
+        Mock(),
+        config=config(
+            "gemini",
+            requests_per_minute=7,
+            input_tokens_per_minute=7000,
+        ),
+        redis_client=redis_client,
+    )
+
+    ((_, limiter),) = calls
+    assert isinstance(limiter, RedisModelCallLimiter)
+    assert limiter.model == "gemini-decision-2"
+    assert limiter.limit == ModelRateLimit(requests=7, input_tokens=7000)
+
+
+def test_jev_calls_are_not_limited_and_need_no_redis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """TC-5 (AC-4)."""
+    calls = spy_label_proposals(monkeypatch)
+
+    jobs = build_jobs(Mock(), config=config("jev"), redis_client=None)
+
+    assert "label-proposals" in {job.name for job in jobs}
+    assert [limiter for _, limiter in calls] == [None]
+
+
+def test_gemini_without_a_redis_client_is_rejected() -> None:
+    with pytest.raises(ValueError, match="Redis client"):
+        build_jobs(Mock(), config=config("gemini"), redis_client=None)
 
 
 def test_the_gemini_provider_does_not_build_the_jev_suggester() -> None:
     """The TypeSafe key stays required in settings but is not used by Gemini."""
     jobs = build_jobs(
         Mock(),
-        typesafe_api_key=" ts-fake-key",
-        google_api_key="google-fake-key",
-        label_provider="gemini",
-        analytics=ANALYTICS,
+        config=config("gemini", typesafe_api_key=" ts-fake-key"),
+        redis_client=create_redis_client(REDIS_URL),
     )
 
     assert "label-proposals" in {job.name for job in jobs}

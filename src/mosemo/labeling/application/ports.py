@@ -28,3 +28,28 @@ class LabelSuggester(Protocol):
     """
 
     async def suggest(self, request: SuggestionInput) -> SuggestionResult: ...
+
+
+class ModelCallLimiter(Protocol):
+    """The per-model call limits that every batch process shares; implemented
+    by `RedisModelCallLimiter`.
+
+    Called outside any transaction, around one model call: `reserve` before it
+    and `record` after an answer that tells its input tokens.
+    """
+
+    async def reserve(self) -> str:
+        """Hold room for one call and return the reservation.
+
+        Waits while the limits are full. Raises `SuggestionRateLimitedError`
+        when the wait would pass its bound or the limit store cannot be used;
+        the model is not called then.
+        """
+        ...
+
+    async def record(self, reservation: str, *, input_tokens: int) -> None:
+        """Count the call's actual input tokens instead of the reserved ones.
+
+        A store failure is logged, not raised; the reserved count stays.
+        """
+        ...

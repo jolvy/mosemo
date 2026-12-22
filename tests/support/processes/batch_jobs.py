@@ -29,9 +29,7 @@ async def stubborn() -> None:
             continue
 
 
-def build_jobs(
-    session_factory, *, typesafe_api_key, google_api_key, label_provider, analytics
-) -> list[BatchJob]:
+def build_jobs(session_factory, *, config, redis_client) -> list[BatchJob]:
     return [
         BatchJob("noop", noop),
         BatchJob("stubborn", stubborn, every(timedelta(minutes=5), run_on_start=True)),
