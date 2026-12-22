@@ -55,6 +55,16 @@ Run every pre-commit check manually:
 uv run pre-commit run --all-files
 ```
 
+## Local Redis
+
+`docker-compose.yml` has a `redis` service on loopback port 6379
+([ADR 0020](docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)).
+No application process uses it yet.
+
+```sh
+DB_PORT=5432 docker compose up -d --wait redis
+```
+
 ## Local Kafka
 
 Kafka uses `confluentinc/cp-kafka:7.8.0` in single-node KRaft mode (no
