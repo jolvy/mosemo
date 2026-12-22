@@ -247,6 +247,48 @@ def test_stale_attempt_cannot_fail_or_supersede_the_current_lease() -> None:
     assert proposal.next_attempt_at is None
 
 
+def test_release_gives_back_the_owned_attempt_for_an_immediate_claim() -> None:
+    proposal = make_proposal(
+        status=ActivityLabelProposalStatus.FAILED,
+        attempt_count=2,
+        next_attempt_at=NOW,
+    )
+    token = uuid4()
+    proposal.try_start_attempt(now=NOW, token=token)
+
+    assert proposal.release_attempt(token=token)
+
+    assert proposal.status is ActivityLabelProposalStatus.PROCESSING
+    assert proposal.attempt_count == 2
+    assert proposal.lease_token is None
+    assert proposal.lease_expires_at is None
+    assert proposal.next_attempt_at is None
+    assert proposal.needs_worker_attention(NOW)
+    next_token = uuid4()
+    assert proposal.try_start_attempt(now=NOW, token=next_token) is (
+        ProposalClaimResult.CLAIMED
+    )
+    assert proposal.attempt_count == 3
+    assert proposal.lease_token == next_token
+
+
+def test_release_by_another_token_changes_nothing() -> None:
+    lease_expires_at = NOW + timedelta(minutes=2)
+    proposal = make_proposal(
+        status=ActivityLabelProposalStatus.PROCESSING,
+        attempt_count=1,
+        lease_expires_at=lease_expires_at,
+    )
+    current_token = uuid4()
+    proposal.lease_token = current_token
+
+    assert not proposal.release_attempt(token=uuid4())
+
+    assert proposal.attempt_count == 1
+    assert proposal.lease_token == current_token
+    assert proposal.lease_expires_at == lease_expires_at
+
+
 @pytest.mark.parametrize(
     ("status", "attempt_count", "lease_expires_at", "next_attempt_at", "expected"),
     [
