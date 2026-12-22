@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e4409d7155af3f87a7cffb15f62102e803509468cf2f36160be59f45d677fa60",
+  "pageVersion": "sha256:4e47137ecc91a021925306bfbce9462c556db384319358ec24b4ec35b2279175",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -205,7 +205,7 @@
           "version": "repo-lines-v1:sha256:2ef849318303e8165216695751c70f7ce0df5af8f3b7bdfc3e1be9570e2b9a8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwZDVlMmM1ZWRmNzdmNzIzMDlkYzZlMjljYzM5YjkzNTYyZDE1MDEzMTFiNjljODVmMGM2MDY0NzkxMzExMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhYmU0YmJlYjVhZDY2NTUwYzBkNGFmZjM4NGQzM2MwY2IxMzQwOTg2YjYxYTk3NmZlZDUyZGY2MzdkZTcyZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYTY4ZmMxYTM3YmFkM2UzMzJjMzViMWU2OGM5ZmFjY2NlMmU2ZDEwMTdhNzYyNDFkNDI5MmQ1YzU3NjYwZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5Mzk1NjdiZWUzMmE1ZDA3YzU0YjQxNDcyYWI3MTljOTgwMDQ2NDFmNmE3MmM0ZDIwZDdkOWUwMTM2NWMzN2EifQ"
         },
         {
-          "resource": "repo://src/mosemo/identity/presentation/auth/router.py#L435-L442",
+          "resource": "repo://src/mosemo/identity/presentation/auth/router.py#L445-L452",
           "version": "repo-lines-v1:sha256:997381ce8bd35f758ebfc89fd761a635ebe62035e732687edaf0235ea0949863:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwMzJlOTY0ZDA5MzIzNTFlNWQxODUyNjkyODFiMTcxYTNhMDliMDhiMjg2ZTY2MWVhNDcwMzIzYzgyZWI0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUyNmZlMWUzMjIwYWJhNzJmNmU4OTAzODM2ZTI1ZjJmZDNkZGI1MWZmYzY2MWVhZDE2NjhkNzJmM2ZlOGJhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg3NjNkYzQ2NDhiYmJlMWJlZTQ3MGZhZDAwMDAyMjc2ZjczNWIwOWY4MTE1ZDdlMzU0YjIxZWM3NDhkNjYxYiJ9"
         }
       ]
@@ -215,7 +215,7 @@
       "statement": "retention BC는 batch 프로세스의 registry.py에서만 조립되어 retention-account-purge job을 등록하고 agent·analytics 등 하류 BC의 purger를 넘긴다. 다른 BC에 공개하는 public 심볼은 없다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/batch/registry.py#L86-L103",
+          "resource": "repo://src/mosemo/entrypoints/batch/registry.py#L89-L106",
           "version": "repo-lines-v1:sha256:88bef55418ecb68eca175e2d630417ec1c63fe71103f3d46a85354311059ebb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ODM1YWMyNDA2NjYyYzE5ZDcyYjNiNTIzYmEwY2Y2YTA5NDUzN2E5NTdjYmNlMjdjNzM3Nzc1OWMzYjNlNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZDI0NDU4MmI2ZmIwM2QyM2I4NDE1YWJlY2QzNDZiMGM5ZjQ2NmI2Zjc1MmIwNjgxODljZTdlOWEyZGMzNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4NGEyYmIxZTUwM2VlYzZkMzYxZDhjZWFkMzcyNmU3OTg2MTY2NjY4OTYzNTI4YTM5MzgxM2I5YzA1MGEyMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyZGYxNDQ0ZTM5MDdjN2UyYTliMjNiOGYxMjg5MTU2MWQzZDAyNWYyYjIyYWM5NzY3ZmJkMjE1YzY4ZDc5NmIifQ"
         },
         {
@@ -270,15 +270,15 @@
     },
     {
       "id": "claim_de5d5c79ab664e0dbb3d8df325814071",
-      "statement": "라벨 제안 job은 TYPESAFE_API_KEY로 JevLabelSuggester를, GOOGLE_API_KEY로 GeminiActivityEmbedder를 만들어 embedder를 빠진 임베딩 채우기와 제안 use case 양쪽에 넘기며, 매 실행 앞에서 빠진 활동 임베딩을 채운 뒤 제안 sweep을 돌린다. LabelingPurger는 임계값 저장소와 활동 임베딩 저장소도 지운다.",
+      "statement": "라벨 제안 job은 LABEL_PROVIDER에 따라 TYPESAFE_API_KEY의 JevLabelSuggester 또는 GOOGLE_API_KEY의 GeminiLabelSuggester를 고르고, GOOGLE_API_KEY로 GeminiActivityEmbedder를 만들어 embedder를 빠진 임베딩 채우기와 제안 use case 양쪽에 넘기며, 매 실행 앞에서 빠진 활동 임베딩을 채운 뒤 제안 sweep을 돌린다. LabelingPurger는 임계값 저장소와 활동 임베딩 저장소도 지운다.",
       "evidence": [
         {
           "resource": "repo://src/mosemo/labeling/application/purge.py#L14-L59",
           "version": "repo-lines-v1:sha256:87f1faf1c19490b64e982d52489b0f48c2e4f5e61fcb4390ba5e424a9eabaa62:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5NGY0NjcxNjAzOTAzNTUwODYwNDMxNmZkZmExZGY5ZDVmZDkwMTUzNDQwYjc0ODg2NjkxMGZmZTc2M2VmZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkOGJkNWI0ZDljZjYzMGMzYTZmZGU1NjZjMWNlMWY1ZmI5N2QyZWU1ZWViMmFkMGI4ZTk1NTlmZjUzYmM1OWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/mosemo/labeling/bootstrap.py#L140-L224",
-          "version": "repo-lines-v1:sha256:f85b83483e0f616070dd31a1c130009e8c863045b0acd32019d4e9c539502dcf:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZmU5OWZjZTMyODJlN2Y0YzIzYTgzZjFjOWMzYzYzMmM0YWU5YTkxMzI2YTdkZDcxMjY4ZjM4NGIzYTc2NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZDk4MzVjMTI3YzU3NDVkYjkwZDkyNDE2Y2VlZmY1MGU5ZmQyYmQ1YWM2ODM2YjEwMmUzOGYwMzBjMmJhZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmNmY0NzcxNTViZjNiOTZkMzZjODkzOGUzZTcwMjQ3YWJkNGJmYTgyODZjNDk5ZDY0NWIxODU4ZTkwOGNkZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzM2ViZDMzODRmZGFkNGNiYjZiOWNmZmJlOTIzOGI5ZDdjMTMwY2MyMDBlNDZiNjI5MThlODc3MTU1ZDliNjYifQ"
+          "resource": "repo://src/mosemo/labeling/bootstrap.py#L214-L242",
+          "version": "repo-lines-v1:sha256:6a6880de2fa8cfe081d90191d6497bcb3ef73cbaa5d4d8ded380b5a95ba6344e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMmM3ZWY2NmU1NzkzZjY2NDFiNWJkNDZjNzM5NDAyMmI5ODE0YzYzOWFiYTJlMGU1YjlmOTk0MWVmYzU0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3NGRlNjBlNmIxYzBkNjA1OTlmMWI3NTU5YzA0M2ZiODBlOTFkYTdlZGNlODdjZjM1Y2JmM2U1NzNkY2FlYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -337,6 +337,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T04:32:41.591Z"
+    "at": "2026-12-22T07:18:49.908Z"
   }
 }

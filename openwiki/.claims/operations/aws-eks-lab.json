@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:619343584f5e1433f8ad0a014d5c25fc1b08bf1dd30374e40855a6c89c3a8be6",
+  "pageVersion": "sha256:d93c02251a10ae4f10581042056e91e17d03e839b6ca9a28de809ec1caddc866",
   "claims": [
     {
       "id": "claim_28b03ceb00064c7c92a5a9f450193c5f",
@@ -17,8 +17,8 @@
       "statement": "API·consumer·batch·migration은 같은 이미지 digest를 쓰고, batch는 중복 실행을 막기 위해 replicas=1·maxSurge=0이며 consumer에는 HTTP Service·probe가 없다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L7-L43",
-          "version": "repo-lines-v1:sha256:5873d7b4beb8068f40369ab4b6da7a2189bec2c51c7ffc58281fda1e23598be1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNGU3MmE0NDFjYTZjOTM0ZmQ5ZmUzM2UzMDE1M2EzYzBhNWU5ZjA1ZmExOWNjZTBhYTkyMzY2YWYzYmFkNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNzdhMmU5ZjhjNTZmNjEwYWUxZThkNzc4ZGVkOTExZTNkMTQ5YmUyMWRiOGQ1MzE0MjQ5N2I2ZDE1Njg2OTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmMjIxYWUxMDAzOWUzZDVjMGRmZDA1M2IzYjY5YjcxZmUxMjY1ZGVjMzBiM2E5MWI1YmZkZjk1OTI2YzJmYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyZWZiNjA3YzNjMGY3MDQzNjc0MjQyMmFiM2E2NzgxMGI3MzAyYzk5NTg2MzdhMTQ0NWFlN2ZlNTRhNmJjZmEifQ"
+          "resource": "repo://infra/deployment/README.md#L7-L45",
+          "version": "repo-lines-v1:sha256:b4417f7f0836f2fa95d8409e12e7240b340d8a315ad6c03a194855007372ffe8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNGU3MmE0NDFjYTZjOTM0ZmQ5ZmUzM2UzMDE1M2EzYzBhNWU5ZjA1ZmExOWNjZTBhYTkyMzY2YWYzYmFkNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNzdhMmU5ZjhjNTZmNjEwYWUxZThkNzc4ZGVkOTExZTNkMTQ5YmUyMWRiOGQ1MzE0MjQ5N2I2ZDE1Njg2OTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmMjIxYWUxMDAzOWUzZDVjMGRmZDA1M2IzYjY5YjcxZmUxMjY1ZGVjMzBiM2E5MWI1YmZkZjk1OTI2YzJmYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyZWZiNjA3YzNjMGY3MDQzNjc0MjQyMmFiM2E2NzgxMGI3MzAyYzk5NTg2MzdhMTQ0NWFlN2ZlNTRhNmJjZmEifQ"
         }
       ]
     },
@@ -27,11 +27,11 @@
       "statement": "세션 사이 데이터는 보존하지 않으며 session-down.sh는 destroy 전에 Kafka StatefulSet·PVC와 Retain EBS 볼륨을 지운다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L126-L213",
+          "resource": "repo://infra/deployment/README.md#L128-L215",
           "version": "repo-lines-v1:sha256:227ebf477bde41340899447e4643b5383b0c1933be5166b08e9d1cc5818ef40a:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjY2NiZmNiZDAzZGM4ODQ3MTRjNzQ5MjdmOTY1OWU1ZDMyNjI3YzdlZjhmMDhlMTRlYzJmODI5YzEyMjUwMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzMTc0YjllYWNmNjQ5MGJhZmRjMzgwN2Y0Zjg2MjdiMTg3MTRlZDliOWFlYWViZDhjNjU5ZTA1ODA1MjIyZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4MjBiMmIwNDliZTY5YWFmYzJlZTg5YTk4ZmRlYTYyYzY1NzMzNzcxYjRiY2Y3ZjY3YzM0MzNmNTRjYzZjMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3ZDIzMDc3YWM4NTZlZGRjOWZlNTQxOWM2ZDk0NGFhMDNjZjQ4MDQxZDcwZDk3ZGNmOGNiMTVjMTcxNzhiOTUifQ"
         },
         {
-          "resource": "repo://infra/deployment/README.md#L78-L88",
+          "resource": "repo://infra/deployment/README.md#L80-L90",
           "version": "repo-lines-v1:sha256:0d6f99f782d6583f1dd5d405cce57895b33f6befdf682952babf283b0d2c086f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMDc4OGY2ZWJkNGFmODU3MmE5MWQ0ZTIyYWJhOTQ0ZTI1NjEwOGZkMmI5ZjNiZGY2NDY0ZjEwN2Y0ZjRhMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxZTVlNWE1MjFlY2M4MGExZWFhMTkwODYzMTU2ZTk4ZjI1MGNjNDNlZTE4NzM5OTFiZTUzN2FkMzI5MjRhYWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5OTNlNzRmYjc2MzNlYTlhZTgwNjNkMTRhYjhiNjYxNTczN2E4ZjVjZWUwMTE3ODI3MTA2NTk2YmRiYzQ5NTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0MTQyMmZkNjIyOWY4NWM4NmY1ZWRkYmVlNzU3YjY1ZjM5OWYzNzhhNDkxZDUzYjE4ZWUxYWU3NGMyMDQ4M2QifQ"
         }
       ]
@@ -41,7 +41,7 @@
       "statement": "측정 프로필 세션은 loadgen 노드 그룹을 더하고 batch를 빼며 m7i.large 노드, app 4대, 토픽 파티션 8개, API·consumer 4 replica를 쓴다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L215-L228",
+          "resource": "repo://infra/deployment/README.md#L217-L230",
           "version": "repo-lines-v1:sha256:1f68d6c92b088d1d75adcf249bd266e91b5733c61510039fbc6d9d3e7dbab913:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwZTE0Y2RjNjEzMWVlZjRmZjg3MGIxZjE0OWQyOWUyYzI2YTdlYmYwMDkwNmUzOTkxZTljY2U3ZDlhZjVmYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNDRlMjcwNTcyZGRkYTdjODMwMGY2ZmFjMDAyMGFjZWUzODI2MzQ3NjBjNzMxOTIzNWRlMGUyNzVlMDRkMWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZDU3ZTdmN2EzMGI0ZWY1NmVhZmZkMDE4NmIzN2MwYjFhNzJlNGM5MTU3OGIwM2QyMjIyZjVmODA0NzQ2YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyY2M4ZDcwNTE3YjNjOTI4NmRlMjA0YzE0ZDIzNzg0NGY1NGZjNDIxNWQ0NzYxMmRhOTNkZjU2ZDMzNTYzZjkifQ"
         }
       ]
@@ -51,7 +51,7 @@
       "statement": "measurement.lock이 있으면 session-up·deploy·session-down·measurement-ready는 AWS·kubectl·terraform 호출 전에 멈춘다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L170-L173",
+          "resource": "repo://infra/deployment/README.md#L172-L175",
           "version": "repo-lines-v1:sha256:83b54f8cdf2e1459f665824c75c2d8cbbbef37d41725e573969aa3ad1427403e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY2YjE4ZjQ3NTA4ZTQ4YjhjN2U1OGE3ZmEzODY1NTM4NTljYThmODNhOGIwMjJiODliNTljOWI4NzZjZTUyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWNlOTFlZTAyOGFkNmRmMDc4OGM3OGUzYzAwYjUxMGRkN2U5OWVlMWJjZDlkZGY1ZDAwNGJjYzE1MjY2ODU3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjU5NGIwYjIxOTc4ZTg2N2MxNzVjMGRlMWQyMTc0Mjg3MjAxNjQ3MmYwNzVhY2VkMTVlYjAzMmU4YjFmZGNiOCJ9"
         }
       ]
@@ -89,11 +89,11 @@
       "statement": "consumer는 건너뛴 배치를 Pod 신호 없이 로그로만 드러내고, 일시 실패를 5회 다 쓰면 ACK 없이 종료해 Kubernetes가 재시작한다(마지막 예외가 SQLSTATE 22·23이면 건너뜀). 업무 규칙 거절을 뺀 건너뛴 배치는 kafka-init Job이 만드는 별도 토픽 BATCH_SKIPPED_TOPIC(파티션 1, 보관 30일)에 먼저 넣는다. 원인을 고친 뒤 운영자는 consumer 컨테이너에서 kubectl exec로 replay-skipped를 실행해 그 배치를 원래 토픽에 다시 넣는다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L171-L208",
+          "resource": "repo://infra/deployment/README.md#L173-L210",
           "version": "repo-lines-v1:sha256:f19f5217a1d2d0992263af6ca829fe6eaf91f1d07b0f5f47e8dec3255185273c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YTRjOTU1YzYyMTQ3ZmRiMGZkMzBiMzYwZmZhMDI2YzJjZjZkY2QyYzlhMWEwZDU5YzA0YTEyMDQyM2IyZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OTZjYjhjODM1OWM0NDc0YjZhOWFmYjRmYmUwYjE5ZDE4MmZjM2QxYzM3ODg0MzU1Mzg2ODgzNzljOTNlZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4ZWY1MDIyMjlmODVhZDk3NWIzNzE5NjQ0NGVhNjE3NjJiOTEwY2U2ZTc5YjZiYTM5YWI4NmFhYmY4MjM2MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhNmQwMmNkM2NhNWRhMDBjNzg1ZDFmZWMxYWIzOWI4NDVlNTkyMGRmNzQ2YmIwMWNhZTdmZmVlMmZmZGI4OGYifQ"
         },
         {
-          "resource": "repo://infra/deployment/README.md#L30-L39",
+          "resource": "repo://infra/deployment/README.md#L32-L41",
           "version": "repo-lines-v1:sha256:e59c8833afd95531c5ff21f3c3e51595e36f41986f2940cb436ef764a282addb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzM4ZmI3YTVjMTI2N2MxZjUzOGQ1ZjIzOWFmZTliMWZiMDk2NWUyN2VjNmJmYzVjNDcxNzQ0MmQ1YTlkYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhNzI4Y2UxM2VkMGZkNWNlMzc5OTVkNTU1YjA2M2IyYzIxZGI4YTBlNGNiMGI5NWYzYzdhMTIwZjU5NGY0ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliNGY3YzQxYTI2NTdkMWMwYWIyY2ZlYjNhY2MxNTM2Nzk3ZTExNDZjOWVlOWFhZjQxNjI2NmJkMDVlYTBlNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMzRjNzZkNGQyMjgxYTM0MDExZjNiNzZmZDExZTVhMTg0YzliNjEyNWU1Mzc2NDI2NGUzZWMxMjVlZDE5ZjYifQ"
         },
         {
@@ -114,25 +114,21 @@
     },
     {
       "id": "claim_abdb9436a71344c995198ea7ddf894f3",
-      "statement": "랩의 batch는 라벨 제안에 Secret의 TYPESAFE_API_KEY를, 매 실행 앞의 활동 임베딩 채우기에 Secret의 GOOGLE_API_KEY를 쓰며 ConfigMap에는 LABEL_MODEL이 없고, 세션 secrets.env에도 두 키를 둔다.",
+      "statement": "랩의 batch는 ConfigMap의 LABEL_PROVIDER(기본 jev)로 라벨 제안 엔진을 고르고, jev면 Secret의 TYPESAFE_API_KEY를, gemini면 GOOGLE_API_KEY를 쓴다. 활동 임베딩 채우기에는 항상 GOOGLE_API_KEY를 쓰며 ConfigMap에는 LABEL_MODEL이 없고, 세션 secrets.env에도 두 키를 둔다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L134-L138",
-          "version": "repo-lines-v1:sha256:0ad184ba8e56eb9adf65b4fe78ab87e503ee7f227e86c031cb83a9d83badc177:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg2MDI3ZDMzYTJiNmZhMDQ3NDAwYWFiYmRiNGRlNTUwMWQwZWNhNjNhOGU2ZTdlYmFlMDMzODc1YjI2NzVlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJiNmU4YmM0OTFmZWEyM2Q3OWRlZDQ3NDljY2UzMDYwNDk5OWY2YjM4ODlhOTg5MzllNmE5YzUyNTc2ZmI5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM5YTk1MjcxZDAzMTc0Y2ZhMmUxMDM3Yjg0ZDA3Mjk3NGI3Y2U2YWQxYjEzY2U0YjNhN2E1YTczY2U2OWYzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjU2MDU3NzNlMTYxM2M1MjNlZGIxYTVkZmEzZDcwNzJjNmE0MTA0MzQ3MzA1YzMzOGViOWQ0ZDVkYzc2Y2U3OSJ9"
+          "resource": "repo://infra/deployment/README.md#L23-L31",
+          "version": "repo-lines-v1:sha256:4ccc0f9aa3c63077abf114e672bb8c6980441c308489ccc954ef1c924a9f7a2f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc3Yjg0NjRiODkwMWU3NGRhMDg0N2MzZTM3MzY2ZTY1ZTI0MDZjY2E1MWMxMDBmNGJiYmJiZjU4NzA5YzdiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWRmYWYxMTYwM2I1MzcwNjQ2N2U0MGUwNzUwMTFkZTcyYmY1ODQ0YjllNDg0YzI1ZDJkOTFkMWQ2MDEyNWE0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY4NGMyZWZlOTU5ODZhYTRlNDk3ZGYyZTc2ZmQxNjYyYjk0NTkwZTQxYmQxMzhmNWFmYWYxZjkzNjAxNjMxNSJ9"
         },
         {
-          "resource": "repo://infra/deployment/README.md#L23-L29",
-          "version": "repo-lines-v1:sha256:97d2e9883d56ef2a7e213abda82388b6332a8cec0d6860f9c73d0090ef7a8bbb:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc3Yjg0NjRiODkwMWU3NGRhMDg0N2MzZTM3MzY2ZTY1ZTI0MDZjY2E1MWMxMDBmNGJiYmJiZjU4NzA5YzdiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWRmYWYxMTYwM2I1MzcwNjQ2N2U0MGUwNzUwMTFkZTcyYmY1ODQ0YjllNDg0YzI1ZDJkOTFkMWQ2MDEyNWE0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY4NGMyZWZlOTU5ODZhYTRlNDk3ZGYyZTc2ZmQxNjYyYjk0NTkwZTQxYmQxMzhmNWFmYWYxZjkzNjAxNjMxNSJ9"
-        },
-        {
-          "resource": "repo://infra/kubernetes/configmap.yaml#L22-L26",
-          "version": "repo-lines-v1:sha256:9de2d836eb1bcd3c14cdd4bbb093b13d3ed3ee795ef551390aa565345138fd21:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBlNjVlZWYxNjYwN2I0NWU4YjMxMDFlYTZkMGUzZGI4ZmZlMTk4NDc5NGFlODU1YjI0NDBiOTI2NGFjZGViNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWExMDY1YjljYTVmNWIzMDE2ZWRlZTQyYjlkYmI5NmQ4NTE5MDJhZjc1MjM1MjI5MzUzNGE1YTAwZjA3N2ZkOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjAwMGMxYWRiYjdmNjA3ZjNlMGUyMWRlMjIxMjE0MWQ0YTZmNDU2YjkzOGUyMzg5ZjQ0NTM2NDcxNmFhZjMzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://infra/kubernetes/configmap.yaml#L22-L27",
+          "version": "repo-lines-v1:sha256:c77d66e056bfd04e7b808a71792bdad8347fb0ee4db2caa0621128a731c0261f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBlNjVlZWYxNjYwN2I0NWU4YjMxMDFlYTZkMGUzZGI4ZmZlMTk4NDc5NGFlODU1YjI0NDBiOTI2NGFjZGViNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdiZjFiMmRkYTZlNmJkNzVmOGU4NDFhMzViMWQ1NjRmMzNkNzVlNDhhNzBkNjlmMzAwZGI3NjNlZDE1NjA1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjAwMGMxYWRiYjdmNjA3ZjNlMGUyMWRlMjIxMjE0MWQ0YTZmNDU2YjkzOGUyMzg5ZjQ0NTM2NDcxNmFhZjMzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T10:53:03.631Z"
+    "at": "2026-12-22T07:18:49.908Z"
   }
 }
