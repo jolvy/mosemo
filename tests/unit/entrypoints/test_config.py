@@ -60,6 +60,8 @@ SETTINGS_PREFIXES = (
     "AGENT_",
     "GOOGLE_",
     "LABEL_",
+    "REDIS_",
+    "GEMINI_",
 )
 
 
@@ -195,7 +197,10 @@ def test_label_provider_defaults_to_jev(environment) -> None:
 @pytest.mark.parametrize("provider", ["jev", "gemini"])
 def test_label_provider_accepts_jev_and_gemini(environment, provider: str) -> None:
     """AC-1."""
-    environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": provider})
+    environment(
+        BATCH_JOBS_ENVIRONMENT
+        | {"LABEL_PROVIDER": provider, "REDIS_URL": "redis://localhost:6379/0"}
+    )
 
     assert BatchJobsConfig().label_provider == provider
 
@@ -206,6 +211,78 @@ def test_label_provider_rejects_other_values(environment, provider: str) -> None
     environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": provider})
 
     with pytest.raises(ValidationError, match="LABEL_PROVIDER"):
+        BatchJobsConfig()
+
+
+def test_jev_needs_no_redis_url(environment) -> None:
+    """TC-5 (AC-4)."""
+    environment(BATCH_JOBS_ENVIRONMENT)
+
+    assert BatchJobsConfig().redis_url is None
+
+
+def test_gemini_requires_a_redis_url(environment) -> None:
+    """TC-5 (AC-4): the process fails at startup."""
+    environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": "gemini"})
+
+    with pytest.raises(ValidationError, match="REDIS_URL") as raised:
+        BatchJobsConfig()
+
+    assert "google-fake-key" not in str(raised.value)
+
+
+def test_gemini_reads_a_secret_redis_url(environment) -> None:
+    url = "redis://:redis-secret@redis.internal:6379/0"
+    environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": "gemini", "REDIS_URL": url})
+
+    config = BatchJobsConfig()
+
+    assert config.redis_url is not None
+    assert config.redis_url.get_secret_value() == url
+    assert "redis-secret" not in repr(config)
+
+
+def test_gemini_decision_limits_default_to_150_requests_and_40000_tokens(
+    environment,
+) -> None:
+    """TC-5 (AC-4)."""
+    environment(BATCH_JOBS_ENVIRONMENT)
+
+    limit = BatchJobsConfig().gemini_decision_limit()
+
+    assert (limit.requests, limit.input_tokens) == (150, 40_000)
+
+
+def test_gemini_decision_limits_read_their_variables(environment) -> None:
+    environment(
+        BATCH_JOBS_ENVIRONMENT
+        | {
+            "GEMINI_DECISION_REQUESTS_PER_MINUTE": "1",
+            "GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE": "1000",
+        }
+    )
+
+    limit = BatchJobsConfig().gemini_decision_limit()
+
+    assert (limit.requests, limit.input_tokens) == (1, 1000)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("GEMINI_DECISION_REQUESTS_PER_MINUTE", "0"),
+        ("GEMINI_DECISION_REQUESTS_PER_MINUTE", "many"),
+        ("GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE", "999"),
+        ("GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE", "many"),
+    ],
+)
+def test_gemini_decision_limits_reject_invalid_values(
+    environment, name: str, value: str
+) -> None:
+    """TC-5 (AC-4)."""
+    environment(BATCH_JOBS_ENVIRONMENT | {name: value})
+
+    with pytest.raises(ValidationError, match=name):
         BatchJobsConfig()
 
 

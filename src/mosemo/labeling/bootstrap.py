@@ -5,6 +5,7 @@ from datetime import timedelta
 from typing import Literal
 
 from fastapi import APIRouter
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from mosemo.identity.public import AccountDirectory
@@ -14,12 +15,17 @@ from mosemo.labeling.application.confirmations import (
     LabelConfirmationDirectory,
 )
 from mosemo.labeling.application.embeddings import FillActivityEmbeddings
-from mosemo.labeling.application.ports import ActivityEmbedder, LabelSuggester
+from mosemo.labeling.application.ports import (
+    ActivityEmbedder,
+    LabelSuggester,
+    ModelCallLimiter,
+)
 from mosemo.labeling.application.proposals import (
     ConfirmedExampleSelector,
     ProposalAttempts,
     ProposeLabel,
     ScanLabelProposals,
+    SuggestionCall,
     SuggestionInputs,
     SweepLabelProposals,
 )
@@ -31,8 +37,13 @@ from mosemo.labeling.infrastructure.embeddings import (
     ActivityEmbeddingStore,
     GeminiActivityEmbedder,
 )
+from mosemo.labeling.infrastructure.model_call_limits import (
+    ModelRateLimit,
+    RedisModelCallLimiter,
+)
 from mosemo.labeling.infrastructure.proposals import ProposalRepository
 from mosemo.labeling.infrastructure.suggestions import (
+    GEMINI_MODEL,
     GeminiLabelSuggester,
     JevLabelSuggester,
 )
@@ -51,10 +62,15 @@ __all__ = [
     "LABEL_PROPOSAL_JOB_NAME",
     "LabelProposals",
     "LabelProvider",
+    "LabelSuggester",
     "Labeling",
+    "ModelCallLimiter",
+    "ModelRateLimit",
     "create_label_confirmation_directory",
     "create_label_proposal_job",
+    "create_label_suggester",
     "create_labeling_purger",
+    "create_model_call_limiter",
     "label_proposal_run",
     "map_tables",
 ]
@@ -145,9 +161,14 @@ class Labeling:
         )
 
     def label_proposals(
-        self, suggester: LabelSuggester, embedder: ActivityEmbedder
+        self,
+        suggester: LabelSuggester,
+        embedder: ActivityEmbedder,
+        *,
+        limiter: ModelCallLimiter | None = None,
     ) -> LabelProposals:
-        """The batch proposal use cases over the same collaborators."""
+        """The batch proposal use cases over the same collaborators; the
+        suggester is called within `limiter`'s limits when one is given."""
         confirmations = ConfirmationRepository()
         proposals = ProposalRepository()
         propose = ProposeLabel(
@@ -166,7 +187,7 @@ class Labeling:
                 embeddings=ActivityEmbeddingStore(),
                 embedder=embedder,
             ),
-            suggester=suggester,
+            suggestion_call=SuggestionCall(suggester=suggester, limiter=limiter),
             dispatcher=self._dispatcher,
             clock=self._clock,
         )
@@ -211,25 +232,36 @@ def label_proposal_run(
     return run
 
 
+def create_label_suggester(
+    label_provider: LabelProvider, *, typesafe_api_key: str, google_api_key: str
+) -> LabelSuggester:
+    """The label suggester `label_provider` picks; a malformed key fails here."""
+    if label_provider == "gemini":
+        return GeminiLabelSuggester(google_api_key)
+    return JevLabelSuggester(typesafe_api_key)
+
+
+def create_model_call_limiter(
+    redis_client: Redis, limit: ModelRateLimit
+) -> ModelCallLimiter:
+    """The shared call limits of the Gemini label suggester's model."""
+    return RedisModelCallLimiter(redis_client, model=GEMINI_MODEL, limit=limit)
+
+
 def create_label_proposal_job(
     session_factory: async_sessionmaker[AsyncSession],
     *,
-    typesafe_api_key: str,
+    suggester: LabelSuggester,
     google_api_key: str,
-    label_provider: LabelProvider,
     labeling: Labeling,
+    limiter: ModelCallLimiter | None,
 ) -> BatchJob:
     """The label proposal job: a full sweep on start and every five minutes,
-    each after filling missing activity embeddings. `label_provider` picks the
-    label suggester."""
+    each after filling missing activity embeddings. The suggester is called
+    within `limiter`'s limits when one is given."""
     # Constructed up front so a malformed key fails before the first run.
     embedder = GeminiActivityEmbedder(google_api_key)
-    suggester: LabelSuggester = (
-        GeminiLabelSuggester(google_api_key)
-        if label_provider == "gemini"
-        else JevLabelSuggester(typesafe_api_key)
-    )
-    proposals = labeling.label_proposals(suggester, embedder)
+    proposals = labeling.label_proposals(suggester, embedder, limiter=limiter)
     run = label_proposal_run(
         session_factory,
         fill=labeling.fill_activity_embeddings(embedder).execute,

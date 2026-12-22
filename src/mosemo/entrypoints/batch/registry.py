@@ -2,14 +2,14 @@
 
 from collections.abc import Sequence
 
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from mosemo.agent import bootstrap as agent_bootstrap
 from mosemo.analytics import bootstrap as analytics_bootstrap
-from mosemo.analytics.bootstrap import AnalyticsBatchConfig
+from mosemo.entrypoints.batch.config import BatchJobsConfig
 from mosemo.identity import bootstrap as identity_bootstrap
 from mosemo.labeling import bootstrap as labeling_bootstrap
-from mosemo.labeling.bootstrap import LabelProvider
 from mosemo.labels import bootstrap as labels_bootstrap
 from mosemo.observation import bootstrap as observation_bootstrap
 from mosemo.platform.clock import utc_now
@@ -37,13 +37,45 @@ def register_analytics_handlers(dispatcher: EventDispatcher) -> None:
     )
 
 
+def create_label_proposal_job(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    config: BatchJobsConfig,
+    redis_client: Redis | None,
+) -> BatchJob:
+    """Only gemini calls are limited, through `redis_client`."""
+    suggester = labeling_bootstrap.create_label_suggester(
+        config.label_provider,
+        typesafe_api_key=config.typesafe_api_key.get_secret_value(),
+        google_api_key=config.google_api_key.get_secret_value(),
+    )
+    limiter = None
+    if config.label_provider == "gemini":
+        if redis_client is None:
+            raise ValueError("The gemini label provider needs a Redis client")
+        limiter = labeling_bootstrap.create_model_call_limiter(
+            redis_client, config.gemini_decision_limit()
+        )
+    return labeling_bootstrap.create_label_proposal_job(
+        session_factory,
+        suggester=suggester,
+        google_api_key=config.google_api_key.get_secret_value(),
+        labeling=labeling_bootstrap.Labeling(
+            accounts=identity_bootstrap.create_account_directory(),
+            labels=labels_bootstrap.create_label_catalog(),
+            timeline=observation_bootstrap.create_observation_timeline(),
+            dispatcher=get_event_dispatcher(),
+            clock=utc_now,
+        ),
+        limiter=limiter,
+    )
+
+
 def build_jobs(
     session_factory: async_sessionmaker[AsyncSession],
     *,
-    typesafe_api_key: str,
-    google_api_key: str,
-    label_provider: LabelProvider,
-    analytics: AnalyticsBatchConfig,
+    config: BatchJobsConfig,
+    redis_client: Redis | None,
 ) -> list[BatchJob]:
     # Every context that owns tables maps them before a job touches the database.
     identity_bootstrap.map_tables()
@@ -55,22 +87,12 @@ def build_jobs(
     retention_bootstrap.map_tables()
     register_analytics_handlers(get_event_dispatcher())
     jobs = [
-        labeling_bootstrap.create_label_proposal_job(
-            session_factory,
-            typesafe_api_key=typesafe_api_key,
-            google_api_key=google_api_key,
-            label_provider=label_provider,
-            labeling=labeling_bootstrap.Labeling(
-                accounts=identity_bootstrap.create_account_directory(),
-                labels=labels_bootstrap.create_label_catalog(),
-                timeline=observation_bootstrap.create_observation_timeline(),
-                dispatcher=get_event_dispatcher(),
-                clock=utc_now,
-            ),
+        create_label_proposal_job(
+            session_factory, config=config, redis_client=redis_client
         ),
         analytics_bootstrap.create_daily_stats_job(
             session_factory,
-            config=analytics,
+            config=config.analytics(),
             analytics=analytics_bootstrap.Analytics(
                 accounts=identity_bootstrap.create_account_directory(),
                 timeline=observation_bootstrap.create_observation_timeline(),

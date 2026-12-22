@@ -3,10 +3,12 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from mosemo.platform.messaging.config import BatchDeliveryConfig
-from tests.support.containers import kafka_broker, migrated_database
+from mosemo.platform.redis.client import create_redis_client
+from tests.support.containers import kafka_broker, migrated_database, redis_server
 from tests.support.kafka import KafkaResources, KafkaTestAdmin
 
 
@@ -68,3 +70,20 @@ async def integration_session(
                     await transaction.rollback()
     finally:
         await engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def integration_redis_url():
+    with redis_server() as redis_url:
+        yield redis_url
+
+
+@pytest_asyncio.fixture
+async def integration_redis(integration_redis_url: str) -> AsyncIterator[Redis]:
+    """A client of an emptied Redis, so tests do not see each other's keys."""
+    client = create_redis_client(integration_redis_url)
+    try:
+        await client.flushdb()
+        yield client
+    finally:
+        await client.aclose()

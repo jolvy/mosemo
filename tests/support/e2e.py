@@ -39,6 +39,8 @@ SETTING_PREFIXES = (
     "OPENAI_",
     "GOOGLE_",
     "LABEL_",
+    "REDIS_",
+    "GEMINI_",
 )
 READY_TIMEOUT = 30
 STOP_TIMEOUT = 30

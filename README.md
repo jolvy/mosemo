@@ -46,7 +46,7 @@ Each process reads and validates only the variables it uses when it starts.
 | --- | --- | --- |
 | API (`mosemo.entrypoints.api`) | `DB_*`, `MOSEMO_ENV`, `KAKAO_*`, `AUTH_JWT_SECRET_KEY`, `AUTH_MACOS_CALLBACK_URI`, `AGENT_MODEL` | `BATCH_*`, other `AUTH_*`, other `AGENT_*`, the `AGENT_MODEL` provider key (needed to answer questions) |
 | Activity Consumer (`mosemo.entrypoints.consumer`) | `DB_*` | `BATCH_*` |
-| Batch jobs (`mosemo.entrypoints.batch`) | `DB_*`, `TYPESAFE_API_KEY`, `GOOGLE_API_KEY` (Gemini activity embeddings) | `LABEL_PROVIDER` (label proposal engine: `jev` (default, TypeSafe Jev) or `gemini` (Gemini Decisions API `gemini-decision-2`); any other value fails at startup) |
+| Batch jobs (`mosemo.entrypoints.batch`) | `DB_*`, `TYPESAFE_API_KEY`, `GOOGLE_API_KEY` (Gemini activity embeddings) | `LABEL_PROVIDER` (label proposal engine: `jev` (default, TypeSafe Jev) or `gemini` (Gemini Decisions API `gemini-decision-2`); any other value fails at startup), `REDIS_URL` (required when `LABEL_PROVIDER=gemini`; every batch process shares the `gemini-decision-2` call limits through it; unused for `jev`), `GEMINI_DECISION_REQUESTS_PER_MINUTE` (default 150, at least 1), `GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE` (default 40000, at least 1000) |
 | Migrations (`alembic`) | `DB_*` | — |
 
 Run every pre-commit check manually:
@@ -59,7 +59,10 @@ uv run pre-commit run --all-files
 
 `docker-compose.yml` has a `redis` service on loopback port 6379
 ([ADR 0020](docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)).
-No application process uses it yet.
+The batch jobs process uses it through `REDIS_URL` only when
+`LABEL_PROVIDER=gemini`: every batch process shares the per-minute request and
+input token limits of `gemini-decision-2` there. While Redis cannot be used,
+label proposals call no model and keep their attempt count until a later run.
 
 ```sh
 DB_PORT=5432 docker compose up -d --wait redis

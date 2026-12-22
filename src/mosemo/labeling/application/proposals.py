@@ -10,7 +10,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.identity.public import AccountDirectory, AccountNotFoundError
-from mosemo.labeling.application.ports import ActivityEmbedder, LabelSuggester
+from mosemo.labeling.application.ports import (
+    ActivityEmbedder,
+    LabelSuggester,
+    ModelCallLimiter,
+)
 from mosemo.labeling.domain.confirmations import ActivityLabelConfirmation
 from mosemo.labeling.domain.embeddings import ActivityEmbeddingError
 from mosemo.labeling.domain.proposals import (
@@ -174,6 +178,43 @@ class SuggesterAnswer:
     request: SuggestionInput
     result: SuggestionResult
     latency_ms: int
+
+
+class SuggestionCall:
+    """Asks the suggester within the shared model call limits, when it has any.
+
+    Without a limiter the suggester is asked at once. Called outside any
+    transaction.
+    """
+
+    def __init__(
+        self, *, suggester: LabelSuggester, limiter: ModelCallLimiter | None
+    ) -> None:
+        self._suggester = suggester
+        self._limiter = limiter
+
+    async def ask(self, request: SuggestionInput) -> SuggesterAnswer:
+        """The answer; its latency leaves out the wait for the limits.
+
+        Raises `SuggestionRateLimitedError` when the limiter refuses the call.
+        """
+        limiter = self._limiter
+        if limiter is None:
+            return await self._suggest(request)
+        reservation = await limiter.reserve()
+        answer = await self._suggest(request)
+        if answer.result.input_tokens is not None:
+            await limiter.record(reservation, input_tokens=answer.result.input_tokens)
+        return answer
+
+    async def _suggest(self, request: SuggestionInput) -> SuggesterAnswer:
+        model_started = perf_counter()
+        result = await self._suggester.suggest(request)
+        return SuggesterAnswer(
+            request=request,
+            result=result,
+            latency_ms=round((perf_counter() - model_started) * 1000),
+        )
 
 
 @dataclass(frozen=True)
@@ -764,13 +805,13 @@ class ProposeLabel(UseCase):
         *,
         attempts: ProposalAttempts,
         inputs: SuggestionInputs,
-        suggester: LabelSuggester,
+        suggestion_call: SuggestionCall,
         dispatcher: EventDispatcher,
         clock: Clock,
     ) -> None:
         self._attempts = attempts
         self._inputs = inputs
-        self._suggester = suggester
+        self._suggestion_call = suggestion_call
         self._dispatcher = dispatcher
         self._clock = clock
 
@@ -783,7 +824,7 @@ class ProposeLabel(UseCase):
         Returns whether an attempt was made. Raises observation's
         `ActivityTimelineBusyError` when the timeline lock is not acquired, and
         `SuggestionRateLimitedError` after giving back an attempt the suggester
-        refused with HTTP 429.
+        refused with HTTP 429 or the model call limits did not let through.
         """
         try:
             claim = await self._claim(
@@ -849,13 +890,7 @@ class ProposeLabel(UseCase):
                 )
         if isinstance(built, RepeatedSelection):
             return built
-        model_started = perf_counter()
-        result = await self._suggester.suggest(built)
-        return SuggesterAnswer(
-            request=built,
-            result=result,
-            latency_ms=round((perf_counter() - model_started) * 1000),
-        )
+        return await self._suggestion_call.ask(built)
 
     async def _new_embedding(
         self, db_session: AsyncSession, *, claim: ProposalClaim

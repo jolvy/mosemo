@@ -32,6 +32,7 @@ retention_bootstrap.map_tables()
 CONTAINER_MARKERS = {
     "integration_database_url": "requires_db",
     "integration_kafka_broker": "requires_kafka",
+    "integration_redis_url": "requires_redis",
     # FI-7 restarts a PostgreSQL container of its own.
     "restartable_database": "requires_db",
     "e2e_database_url": "requires_db",
