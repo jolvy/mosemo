@@ -34,9 +34,14 @@ from mosemo.observation.presentation.activities.mappers import (
 from mosemo.observation.presentation.activities.schemas import ActivityBatchRequest
 from mosemo.platform.clock import utc_now
 from mosemo.shared.application.events import EventDispatcher
+from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.acceptance import FIXED_ACCEPTED_AT
 from tests.support.clock import FakeClock
-from tests.support.identity import delete_accounts
+from tests.support.identity import (
+    current_account_provider,
+    delete_accounts,
+    issue_access_token,
+)
 from tests.support.observation import batch, record
 
 
@@ -54,7 +59,7 @@ async def real_batch_app(
 ) -> AsyncIterator:
     # Exercise the direct-processing route against isolated PostgreSQL. Kafka
     # publication is tested independently; Consumer execution belongs to #65.
-    from mosemo.entrypoints.api.contexts import IDENTITY
+    from mosemo.entrypoints.api.config import get_api_config
     from mosemo.entrypoints.api.main import create_app
     from mosemo.platform.database import engine as database
 
@@ -79,6 +84,11 @@ async def real_batch_app(
     from mosemo.platform.providers import get_clock
 
     app.dependency_overrides[get_clock] = lambda: fake_clock
+    # Without Redis: the token's session ID is its account ID.
+    identity_config = get_api_config().identity()
+    app.dependency_overrides[get_current_account] = current_account_provider(
+        identity_config
+    )
     accounts = []
     devices = []
     async with factory() as session:
@@ -108,7 +118,7 @@ async def real_batch_app(
             headers = [
                 {
                     "Authorization": "Bearer "
-                    + IDENTITY.token_service.issue_access_token(owner, now=utc_now())
+                    + issue_access_token(identity_config, owner, utc_now())
                 }
                 for owner in accounts
             ]
@@ -348,6 +358,10 @@ async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
     second.state.batch_runtime.config = second.state.batch_runtime.config.model_copy(
         update={"enabled": False}
     )
+    # The same session-free provider as the first app (no Redis).
+    second.dependency_overrides[get_current_account] = _app.dependency_overrides[
+        get_current_account
+    ]
     entered = asyncio.Event()
     release = asyncio.Event()
     arrivals = 0

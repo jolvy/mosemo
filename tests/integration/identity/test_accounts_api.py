@@ -22,7 +22,7 @@ from mosemo.identity.domain.accounts import (
 from mosemo.identity.presentation.accounts.router import create_router
 from mosemo.platform.clock import utc_now
 from mosemo.shared.domain.timezones import Timezone
-from tests.support.identity import token_service
+from tests.support.identity import issue_access_token
 from tests.support.identity_app import make_identity_app
 
 
@@ -86,9 +86,7 @@ def test_accounts_me_returns_authenticated_account(
     account_service = create_autospec(GetAccount, instance=True)
     account_service.execute.return_value = account
     app = make_app(identity_config=identity_config, account_service=account_service)
-    access_token = token_service(identity_config).issue_access_token(
-        account.id, now=utc_now()
-    )
+    access_token = issue_access_token(identity_config, account.id, utc_now())
 
     with TestClient(app) as client:
         response = client.get(
@@ -141,9 +139,7 @@ def test_accounts_me_rejects_deleted_account(identity_config: IdentityConfig) ->
     account_service = create_autospec(GetAccount, instance=True)
     account_service.execute.side_effect = AccountNotFoundError()
     app = make_app(identity_config=identity_config, account_service=account_service)
-    access_token = token_service(identity_config).issue_access_token(
-        account_id, now=utc_now()
-    )
+    access_token = issue_access_token(identity_config, account_id, utc_now())
 
     with TestClient(app) as client:
         response = client.get(
@@ -172,9 +168,7 @@ def delete_me(
         account_service=create_autospec(GetAccount, instance=True),
         request_account_deletion=deletion,
     )
-    access_token = token_service(identity_config).issue_access_token(
-        account_id, now=utc_now()
-    )
+    access_token = issue_access_token(identity_config, account_id, utc_now())
     with TestClient(app) as client:
         return client.delete(
             "/api/v1/accounts/me",

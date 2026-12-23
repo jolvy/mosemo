@@ -37,9 +37,14 @@ class AuthSettings(BaseModel):
         validation_alias="JWT_AUDIENCE",
     )
     access_token_ttl_seconds: int = Field(
-        default=86_400,
+        default=900,
         gt=0,
         validation_alias="ACCESS_TOKEN_TTL_SECONDS",
+    )
+    refresh_token_ttl_seconds: int = Field(
+        default=2_592_000,
+        gt=0,
+        validation_alias="REFRESH_TOKEN_TTL_SECONDS",
     )
     authorization_code_ttl_seconds: int = Field(
         default=60,
@@ -110,12 +115,16 @@ class ApiConfig(BaseSettings):
     batch_delivery: BatchDeliveryConfig = Field(
         default_factory=BatchDeliveryConfig, validation_alias="BATCH"
     )
+    # Login sessions and authorization codes (ADR 0020); not connected at startup.
+    redis_url: SecretStr = Field(min_length=1, validation_alias="REDIS_URL")
 
     model_config = SettingsConfigDict(
         env_file_encoding="utf-8",
         env_nested_delimiter="_",
         env_nested_max_split=1,
         populate_by_name=True,
+        # A whole-model check would otherwise show the raw input, secrets included.
+        hide_input_in_errors=True,
     )
 
     @model_validator(mode="after")
@@ -144,6 +153,7 @@ class ApiConfig(BaseSettings):
             jwt_issuer=self.auth.jwt_issuer,
             jwt_audience=self.auth.jwt_audience,
             access_token_ttl_seconds=self.auth.access_token_ttl_seconds,
+            refresh_token_ttl_seconds=self.auth.refresh_token_ttl_seconds,
             authorization_code_ttl_seconds=self.auth.authorization_code_ttl_seconds,
             macos_callback_uri=self.auth.macos_callback_uri,
             secure_cookies=self.app_env == "prod",

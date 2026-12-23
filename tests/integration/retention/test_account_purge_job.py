@@ -12,6 +12,7 @@ import httpx2
 import pytest
 import pytest_asyncio
 from fastapi import FastAPI
+from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -30,7 +31,7 @@ from mosemo.identity.domain.accounts import AccountProvider
 from mosemo.identity.domain.pkce import create_code_challenge
 from mosemo.identity.infrastructure.accounts import AccountRepository
 from mosemo.identity.infrastructure.authorization_codes import (
-    NativeAuthCodeRepository,
+    AuthorizationCodeStore,
 )
 from mosemo.identity.infrastructure.queries import AccountQuery
 from mosemo.labeling.bootstrap import create_labeling_purger
@@ -54,6 +55,8 @@ from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.clock import FakeClock
 from tests.support.identity import (
     current_account_provider,
+    issue_access_token,
+    login_session_store,
     sign_up_dispatcher,
     token_service,
 )
@@ -216,7 +219,7 @@ async def api(
 
 
 def bearer(identity_config: IdentityConfig, account_id: UUID) -> dict[str, str]:
-    token = token_service(identity_config).issue_access_token(account_id, now=utc_now())
+    token = issue_access_token(identity_config, account_id, utc_now())
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -412,16 +415,17 @@ class FixedKakao:
 
 
 async def sign_in_again(
-    factory: Factory, identity_config: IdentityConfig, subject: str
+    factory: Factory, redis_client: Redis, identity_config: IdentityConfig, subject: str
 ) -> str:
-    """Sign in with Kakao user `subject` and exchange the code for a token."""
+    """Sign in with Kakao user `subject`, exchange the code, and return an
+    access token of the signed-in account that the `api` provider accepts."""
+    auth_codes = AuthorizationCodeStore(redis_client, ttl=timedelta(minutes=5))
     async with factory() as session:
         code = await LogIn(
             accounts=AccountRepository(),
-            auth_codes=NativeAuthCodeRepository(),
+            auth_codes=auth_codes,
             dispatcher=sign_up_dispatcher(),
             clock=utc_now,
-            authorization_code_ttl=timedelta(minutes=5),
         ).execute(
             session,
             oauth_clients=lambda _: FixedKakao(subject),
@@ -430,21 +434,26 @@ async def sign_in_again(
             code_challenge=create_code_challenge(CODE_VERIFIER),
         )
     async with factory() as session:
-        return await ExchangeAuthorizationCode(
+        tokens = await ExchangeAuthorizationCode(
             accounts=AccountQuery(),
-            auth_codes=NativeAuthCodeRepository(),
-            dispatcher=EventDispatcher(),
+            auth_codes=auth_codes,
+            sessions=login_session_store(redis_client, identity_config),
+            token_service=token_service(identity_config),
             clock=utc_now,
         ).execute(
             session,
             authorization_code=code,
             code_verifier=CODE_VERIFIER,
-            token_service=token_service(identity_config),
         )
+    claims = token_service(identity_config).decode_access_token(tokens.access_token)
+    return issue_access_token(identity_config, claims.account_id, utc_now())
 
 
 async def test_signing_in_again_after_the_purge_creates_a_new_account(
-    factory: Factory, api: httpx2.AsyncClient, identity_config: IdentityConfig
+    factory: Factory,
+    api: httpx2.AsyncClient,
+    integration_redis: Redis,
+    identity_config: IdentityConfig,
 ) -> None:
     """TC-7."""
     deleted, _ = await seed_pair(factory)
@@ -453,7 +462,9 @@ async def test_signing_in_again_after_the_purge_creates_a_new_account(
     assert report is not None
     assert not report.failed
 
-    token = await sign_in_again(factory, identity_config, deleted.provider_subject)
+    token = await sign_in_again(
+        factory, integration_redis, identity_config, deleted.provider_subject
+    )
     me = await api.get(
         "/api/v1/accounts/me", headers={"Authorization": f"Bearer {token}"}
     )

@@ -14,6 +14,10 @@ date: 2026-11-04
 >
 > [ADR 0018](0018-run-the-activity-agent-in-an-agent-context.md)이 이 ADR을 부분 대체한다. BC 목록에
 > `agent`를 더하고, BC 사이 방향에서 `retention`과 `analytics` 사이에 `agent`를 둔다.
+>
+> [ADR 0020](0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)이 이 ADR을 부분 대체한다. "현재 계정
+> provider는 액세스 토큰의 서명과 만료만 검증한다"에 Redis의 로그인 세션 확인이 더해진다. DB를 조회하지 않는
+> 것은 그대로다.
 
 ## 맥락
 

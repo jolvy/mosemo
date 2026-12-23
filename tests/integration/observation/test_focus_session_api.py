@@ -29,7 +29,7 @@ from tests.support.clock import FakeClock
 from tests.support.identity import (
     current_account_provider,
     delete_accounts,
-    token_service,
+    issue_access_token,
 )
 
 # Accepts the activities these tests observe on 2026-10-07; tests observing on
@@ -74,13 +74,11 @@ async def focus_client(
         await session.commit()
         headers = {
             "Authorization": "Bearer "
-            + token_service(identity_config).issue_access_token(
-                account.id, now=utc_now()
-            )
+            + issue_access_token(identity_config, account.id, utc_now())
         }
         other_headers = {
             "Authorization": "Bearer "
-            + token_service(identity_config).issue_access_token(other.id, now=utc_now())
+            + issue_access_token(identity_config, other.id, utc_now())
         }
     async with batch_client(app, factory) as client:
         yield (

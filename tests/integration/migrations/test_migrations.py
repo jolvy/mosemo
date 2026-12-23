@@ -33,6 +33,7 @@ CONFIRMATION_ACTIVITY_REVISION = "c1d2e3f4a5b6"
 THRESHOLD_REVISION = "d2e3f4a5b6c7"
 EMBEDDING_REVISION = "e3f4a5b6c7d8"
 ANSWER_STOP_REVISION = "f4a5b6c7d8e9"
+DROP_AUTH_CODES_REVISION = "a5b6c7d8e9f0"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -263,7 +264,7 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [ANSWER_STOP_REVISION]
+    assert ScriptDirectory.from_config(config).get_heads() == [DROP_AUTH_CODES_REVISION]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -962,7 +963,6 @@ async def metadata_drift(database_url: str) -> list[tuple[str, ...]]:
         labels_tables.labels,
         labeling_tables.activity_label_confirmations,
         labeling_tables.activity_label_proposals,
-        identity_tables.native_auth_codes,
         identity_tables.devices,
         observation_tables.focus_sessions,
         analytics_tables.analytics_definitions,
@@ -1915,3 +1915,74 @@ def test_answer_stop_migration_fills_answered_rows_and_drops_stopped_records(
         "stopped": [("answered", None), ("pending", None)],
         "outcomes": ["answered"],
     }
+
+
+async def native_auth_codes_schema(database_url: str) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            columns = (
+                await connection.execute(
+                    text(
+                        "SELECT column_name, data_type, is_nullable, "
+                        "character_maximum_length, column_default "
+                        "FROM information_schema.columns "
+                        "WHERE table_name = 'native_auth_codes' "
+                        "ORDER BY ordinal_position"
+                    )
+                )
+            ).all()
+            constraints = (
+                await connection.execute(
+                    text(
+                        "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint "
+                        "WHERE conrelid = to_regclass('native_auth_codes') "
+                        "AND contype <> 'n' ORDER BY conname"
+                    )
+                )
+            ).all()
+            indexes = (
+                await connection.execute(
+                    text(
+                        "SELECT indexdef FROM pg_indexes "
+                        "WHERE tablename = 'native_auth_codes' ORDER BY indexname"
+                    )
+                )
+            ).all()
+    finally:
+        await engine.dispose()
+    return {
+        "columns": [tuple(column) for column in columns],
+        "constraints": [tuple(constraint) for constraint in constraints],
+        "indexes": [index for (index,) in indexes],
+    }
+
+
+def test_auth_code_drop_migration_drops_the_table_and_downgrade_recreates_it(
+    integration_database_url: str,
+) -> None:
+    """AC-8: the table is gone at head; the downgrade recreates it unchanged."""
+    config = alembic_config(integration_database_url)
+    try:
+        command.downgrade(config, ANSWER_STOP_REVISION)
+        before = asyncio.run(native_auth_codes_schema(integration_database_url))
+        command.upgrade(config, DROP_AUTH_CODES_REVISION)
+        dropped = asyncio.run(native_auth_codes_schema(integration_database_url))
+        command.downgrade(config, ANSWER_STOP_REVISION)
+        recreated = asyncio.run(native_auth_codes_schema(integration_database_url))
+    finally:
+        command.upgrade(config, "head")
+
+    assert dropped == {"columns": [], "constraints": [], "indexes": []}
+    assert recreated == before
+    assert [name for name, *_ in before["columns"]] == [
+        "code_digest",
+        "account_id",
+        "code_challenge",
+        "expires_at",
+        "created_at",
+    ]
+    assert [name for name, _ in before["constraints"]] == [
+        "native_auth_codes_account_id_fkey",
+        "native_auth_codes_pkey",
+    ]

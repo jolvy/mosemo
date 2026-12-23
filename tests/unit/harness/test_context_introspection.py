@@ -42,7 +42,6 @@ COMPOSITE_PK_TABLES = {
 }
 NATURAL_PRIMARY_KEYS = {
     ("activity_records", "event_id"),  # 클라이언트가 만든 식별자
-    ("native_auth_codes", "code_digest"),  # 인가 코드 해시인 자연 키
     ("account_purges", "account_id"),  # 계정당 한 줄, 계정 줄이 사라진 뒤에도 남는다
     ("label_suggestion_thresholds", "account_id"),  # 계정당 한 줄(Plan #309 T6)
 }
@@ -61,6 +60,7 @@ PUBLIC_ENDPOINTS = {
     ("GET", "/api/v1/auth/kakao/login"),
     ("GET", "/api/v1/auth/kakao/callback"),
     ("POST", "/api/v1/auth/token"),
+    ("POST", "/api/v1/auth/refresh"),
 }
 # 선언만 있고 조립 루트가 `dependency_overrides`로 구현을 넣어야 하는 provider.
 REQUIRED_OVERRIDES = (get_current_account,)
@@ -481,10 +481,9 @@ def identifier_tables() -> MetaData:
         Column("activity_batch_id", ForeignKey("activity_batches.id")),
     )
     Table(
-        "native_auth_codes",
+        "label_suggestion_thresholds",
         metadata,
-        Column("code_digest", String, primary_key=True),
-        Column("account_id", ForeignKey("accounts.id")),
+        Column("account_id", ForeignKey("accounts.id"), primary_key=True),
     )
     Table(
         "activity_batch_receipts",

@@ -36,6 +36,8 @@ def test_identity_error_codes_keep_their_public_specs() -> None:
             403,
             "Account deletion is in progress",
         ),
+        ("AUTH_INVALID_REFRESH_TOKEN", 401, "Invalid or expired refresh token"),
+        ("AUTH_SESSION_UNAVAILABLE", 503, "Login session store is unavailable"),
     ]
 
 

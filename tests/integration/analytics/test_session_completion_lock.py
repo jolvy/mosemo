@@ -46,7 +46,7 @@ from tests.support.batches import batch_client
 from tests.support.identity import (
     current_account_provider,
     delete_accounts,
-    token_service,
+    issue_access_token,
 )
 from tests.support.observation import batch, record
 
@@ -90,7 +90,7 @@ async def test_completion_is_busy_while_another_connection_holds_the_lock(
         await session.commit()
     headers = {
         "Authorization": "Bearer "
-        + token_service(identity_config).issue_access_token(account.id, now=utc_now())
+        + issue_access_token(identity_config, account.id, utc_now())
     }
     url = f"/api/v1/focus-sessions/{focus.id}/completion"
     body = {

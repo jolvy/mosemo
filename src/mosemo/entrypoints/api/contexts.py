@@ -10,6 +10,7 @@ from mosemo.observation import bootstrap as observation_bootstrap
 from mosemo.platform.clock import utc_now
 from mosemo.platform.database.engine import get_session_factory
 from mosemo.platform.providers import get_event_dispatcher
+from mosemo.platform.redis.client import create_redis_client
 from mosemo.shared.application.events import EventDispatcher
 
 
@@ -33,10 +34,13 @@ agent_bootstrap.map_tables()
 labels_bootstrap.register_handlers(get_event_dispatcher())
 register_analytics_handlers(get_event_dispatcher())
 
+# Closed by the app lifespan; creating it does not connect.
+REDIS = create_redis_client(get_api_config().redis_url.get_secret_value())
 IDENTITY = identity_bootstrap.Identity(
     dispatcher=get_event_dispatcher(),
     clock=utc_now,
     config=get_api_config().identity(),
+    redis_client=REDIS,
 )
 LABELS = labels_bootstrap.Labels(accounts=IDENTITY.account_directory)
 OBSERVATION = observation_bootstrap.Observation(

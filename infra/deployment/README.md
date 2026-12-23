@@ -19,6 +19,10 @@ Terraform state·plan, 로컬 handoff·Secret은 이미지에 복사하지 않�
 | Lab Kafka | kafka.yaml | StatefulSet 1개, cp-kafka 7.8.0, KRaft broker/controller |
 | Topic 초기화 | kafka-init-job.yaml | 목표 파티션 `KAFKA_TOPIC_PARTITIONS`(일반 4, 측정 프로필 8; 기존 토픽이 더 적으면 목표까지 늘리고 줄이지 않음), replication factor 1. 이어서 건너뛴 배치를 보관할 별도 토픽 `BATCH_SKIPPED_TOPIC`을 파티션 1, 보관 30일(`retention.ms=2592000000`)로 만든다(이미 있으면 그대로 둔다) |
 
+API는 로그인 세션과 일회용 인증 코드를 Redis에 두므로 `REDIS_URL`이 항상 필수이고, 없으면 시작할 때
+실패한다(시작할 때 접속은 확인하지 않는다). 지금 AWS에는 Redis가 없으므로([ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md),
+위치 미정) Redis를 구성하고 API에 `REDIS_URL`을 넣기 전에는 이 버전을 AWS에 배포하지 않는다.
+
 이미 떠 있는 클러스터에 별도 토픽 설정을 올릴 때는 kafka-init Job을 다시 실행해 별도 토픽을 만든다. `deploy.sh`는 kafka-init Job을 실행하지 않는다.
 
 API·consumer·batch·migration은 **같은 새 이미지 digest**를 사용한다. 기존 삭제한 ECR
@@ -98,7 +102,7 @@ CSI가 붙인 `kubernetes.io/created-for/pvc/namespace=mosemo` 태그의 볼륨�
 bash infra/deployment/check-local.sh
 ```
 
-Docker에서 linux/amd64 이미지를 빌드하고 임시 PostgreSQL 18.6·Kafka·API·별도 consumer를
+Docker에서 linux/amd64 이미지를 빌드하고 임시 PostgreSQL 18.6·Kafka·Redis·API·별도 consumer를
 실행한다. migration·재실행·head, 앱 DB 쿼리, consumer group Stable, OpenAPI HTTP 200,
 비인증 API 401, 비루트 실행·정상 종료를 확인한다. 테스트 종료 시 생성한 컨테이너·볼륨·
 네트워크·환경 파일을 정리하며 기존 Docker 리소스를 건드리지 않는다.

@@ -1,7 +1,7 @@
 -- 7B 계정 삭제 후보(실험용, delete-scale-steps.sh delete가 부른다)
 --  'one': 명시 순서, 한 트랜잭션
 --  'day': 명시 순서, 레코드를 현지 날짜별로 나눠 커밋(D-58 채택안)
--- 순서: 구간 → 확정·제안 → 레코드 → 일시중지·세션 → 영수증 → 일간 행·표시 → 라벨 → 장치 → 인증 코드 → 계정
+-- 순서: 구간 → 확정·제안 → 레코드 → 일시중지·세션 → 영수증 → 일간 행·표시 → 라벨 → 장치 → 계정
 -- 단계별 경과(ms)를 NOTICE로 낸다.
 CREATE OR REPLACE PROCEDURE x7b_account_delete(p_account uuid, p_mode text)
 LANGUAGE plpgsql AS $$
@@ -46,7 +46,6 @@ BEGIN
   RAISE NOTICE 'labels % rows % ms', n, round(extract(epoch FROM clock_timestamp() - t)::numeric * 1000); t := clock_timestamp();
   DELETE FROM devices WHERE account_id = p_account; GET DIAGNOSTICS n = ROW_COUNT;
   RAISE NOTICE 'devices % rows % ms', n, round(extract(epoch FROM clock_timestamp() - t)::numeric * 1000); t := clock_timestamp();
-  DELETE FROM native_auth_codes WHERE account_id = p_account;
   DELETE FROM accounts WHERE id = p_account;
   RAISE NOTICE 'account % ms', round(extract(epoch FROM clock_timestamp() - t)::numeric * 1000);
   IF p_mode = 'day' THEN

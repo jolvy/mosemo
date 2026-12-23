@@ -13,7 +13,6 @@ from mosemo.analytics.domain.stored_stats import StoredDailyStats
 from mosemo.analytics.infrastructure.daily_stats import DailyStatsRepository
 from mosemo.analytics.infrastructure.markers import RecomputeMarkerRepository
 from mosemo.identity.domain.accounts import Account, AccountProvider
-from mosemo.identity.domain.authorization_codes import NativeAuthCode
 from mosemo.identity.infrastructure.tables import accounts
 from mosemo.labeling.domain.proposals import ActivityLabelProposalStatus
 from mosemo.labeling.infrastructure.tables import (
@@ -57,7 +56,7 @@ TABLE_OF_STEP = {
 # Deleted with their focus session by the FOCUS_SESSIONS step (FK CASCADE).
 CASCADED_TABLES = ("focus_session_pauses",)
 # The finishing transaction's identity rows.
-FINISHING_TABLES = ("devices", "native_auth_codes", "accounts")
+FINISHING_TABLES = ("devices", "accounts")
 PURGED_TABLES = (*TABLE_OF_STEP.values(), *CASCADED_TABLES, *FINISHING_TABLES)
 
 # Two and a half purge batches of size 2 (TC-5 stops between two of them).
@@ -200,14 +199,6 @@ async def seed_account(
         session.add(account)
         await session.flush()
         account_id = account.id
-        session.add(
-            NativeAuthCode(
-                code_digest=uuid4().hex * 2,
-                account_id=account_id,
-                code_challenge="c" * 43,
-                expires_at=START,
-            )
-        )
         device_id = await new_device(session, account_id)
         label_id = await _seed_label(session, account_id)
         session_id = await _seed_focus_session(session, account_id, device_id, label_id)

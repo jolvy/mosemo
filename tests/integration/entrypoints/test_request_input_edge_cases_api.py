@@ -32,6 +32,7 @@ import pytest
 import pytest_asyncio
 from asgi_lifespan import LifespanManager
 from fastapi import FastAPI
+from redis.asyncio import Redis
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -49,7 +50,7 @@ from mosemo.entrypoints.api.config import ApiConfig
 from mosemo.entrypoints.api.contexts import ANALYTICS
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.routes import v1_api_router
-from mosemo.identity.bootstrap import create_account_directory
+from mosemo.identity.bootstrap import Identity, create_account_directory
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
 from mosemo.labels.bootstrap import create_label_catalog
@@ -62,12 +63,13 @@ from mosemo.platform.clock import utc_now
 from mosemo.platform.database.engine import get_session
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 from mosemo.platform.providers import get_event_dispatcher, get_http_client
+from mosemo.platform.redis.client import create_redis_client
 from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.agent import FakeAnswerModel, add_conversation
 from tests.support.identity import (
     current_account_provider,
     delete_accounts,
-    token_service,
+    issue_access_token,
 )
 
 type Operation = tuple[str, str]
@@ -89,8 +91,20 @@ API_CONFIG = ApiConfig(
         "MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
     },
     agent={"MODEL": "openai:fake-model"},
+    redis_url="redis://localhost:6379/0",
 )
 IDENTITY_CONFIG = API_CONFIG.identity()
+# Pointed at the test Redis when the module's world is prepared; creating it
+# does not connect.
+REDIS = Redis()
+# Mounted first, its auth routes answer the auth operations of `v1_api_router`
+# over the test Redis.
+IDENTITY = Identity(
+    dispatcher=get_event_dispatcher(),
+    clock=utc_now,
+    config=IDENTITY_CONFIG,
+    redis_client=REDIS,
+)
 # Bound to the test database's engine when the module's world is prepared.
 SESSIONS = async_sessionmaker[AsyncSession](expire_on_commit=False)
 MODEL = FakeAnswerModel()
@@ -157,6 +171,7 @@ def build_api() -> FastAPI:
         ),
         prefix="/api/v1/agent",
     )
+    api.include_router(IDENTITY.auth_router(), prefix="/api/v1/auth", tags=["auth"])
     api.include_router(v1_api_router)
     api.dependency_overrides[get_session] = session_override
     api.dependency_overrides[get_current_account] = current_account_provider(
@@ -177,8 +192,8 @@ def operations(document: dict[str, Any]) -> set[Operation]:
 
 API = build_api()
 with warnings.catch_warnings():
-    # The stand-in agent routes repeat the operation IDs of the agent routes
-    # in `v1_api_router`, which they answer for.
+    # The stand-in agent and auth routes repeat the operation IDs of the
+    # routes in `v1_api_router`, which they answer for.
     warnings.filterwarnings("ignore", "Duplicate Operation ID", UserWarning)
     OPENAPI = API.openapi()
 SCHEMAS: dict[str, Any] = OPENAPI["components"]["schemas"]
@@ -455,9 +470,7 @@ class World:
     sequences: Iterator[int] = field(default_factory=lambda: count(1))
 
     def bearer(self, account_id: UUID) -> str:
-        token = token_service(IDENTITY_CONFIG).issue_access_token(
-            account_id, now=utc_now()
-        )
+        token = issue_access_token(IDENTITY_CONFIG, account_id, utc_now())
         return f"Bearer {token}"
 
     async def new_account(self) -> UUID:
@@ -782,6 +795,10 @@ async def token_exchange(world: World) -> Call:
     )
 
 
+async def session_refresh(world: World) -> Call:
+    return Call(body={"refreshToken": f"{'a' * 43}.{'b' * 43}"})
+
+
 async def kakao_login(world: World) -> Call:
     return Call(query={"code_challenge": "A" * 43, "code_challenge_method": "S256"})
 
@@ -849,6 +866,21 @@ BASE_REQUESTS: dict[Operation, tuple[BaseRequest, ...]] = {
         BaseRequest(kakao_callback_error),
     ),
     ("GET", "/api/v1/auth/kakao/login"): (BaseRequest(kakao_login),),
+    ("POST", "/api/v1/auth/logout"): (
+        BaseRequest(
+            no_input,
+            (401, "AUTH_INVALID_ACCESS_TOKEN"),
+            "the test provider's session ID is the account ID, which the "
+            "session store does not hold",
+        ),
+    ),
+    ("POST", "/api/v1/auth/refresh"): (
+        BaseRequest(
+            session_refresh,
+            (401, "AUTH_INVALID_REFRESH_TOKEN"),
+            "no login session has the token; the refresh looks it up after validation",
+        ),
+    ),
     ("POST", "/api/v1/auth/token"): (
         BaseRequest(
             token_exchange,
@@ -1000,9 +1032,12 @@ async def prepare(world: World) -> None:
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
-async def world(integration_database_url: str) -> AsyncIterator[World]:
+async def world(
+    integration_database_url: str, integration_redis_url: str
+) -> AsyncIterator[World]:
     engine = create_async_engine(integration_database_url)
     SESSIONS.configure(bind=engine)
+    REDIS.connection_pool = create_redis_client(integration_redis_url).connection_pool
     async with SESSIONS() as session:
         account = Account(provider=AccountProvider.KAKAO, provider_subject=str(uuid4()))
         session.add(account)
@@ -1046,6 +1081,7 @@ async def world(integration_database_url: str) -> AsyncIterator[World]:
             await session.execute(delete_accounts(*accounts))
             await session.commit()
         await KAKAO.aclose()
+        await REDIS.aclose()
         await engine.dispose()
 
 

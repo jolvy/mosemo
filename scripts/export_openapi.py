@@ -19,6 +19,7 @@ EXPORT_ENVIRONMENT = {
     "AUTH_AUTHORIZATION_CODE_TTL_SECONDS": "60",
     "AUTH_MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
     "AGENT_MODEL": "openai:fake-model",
+    "REDIS_URL": "redis://localhost:6379/0",
 }
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]

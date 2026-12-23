@@ -118,6 +118,7 @@ jobs:
           KAKAO_REDIRECT_URI: http://localhost:8000/api/v1/auth/kakao/callback
           AUTH_JWT_SECRET_KEY: test-jwt-secret-key-that-is-at-least-32-bytes
           AUTH_MACOS_CALLBACK_URI: com.example.mosemo:/auth/callback
+          REDIS_URL: redis://localhost:6379/0
           AGENT_MODEL: openai:fake-model
         run: uv run --locked pytest -q tests --cov -m "not fault_injection and not e2e"
 
@@ -179,6 +180,7 @@ jobs:
           KAKAO_REDIRECT_URI: http://localhost:8000/api/v1/auth/kakao/callback
           AUTH_JWT_SECRET_KEY: test-jwt-secret-key-that-is-at-least-32-bytes
           AUTH_MACOS_CALLBACK_URI: com.example.mosemo:/auth/callback
+          REDIS_URL: redis://localhost:6379/0
           AGENT_MODEL: openai:fake-model
         run: uv run --locked pytest -q tests -m fault_injection
 
@@ -218,4 +220,5 @@ jobs:
           KAKAO_REDIRECT_URI: http://localhost:8000/api/v1/auth/kakao/callback
           AUTH_JWT_SECRET_KEY: test-jwt-secret-key-that-is-at-least-32-bytes
           AUTH_MACOS_CALLBACK_URI: com.example.mosemo:/auth/callback
+          REDIS_URL: redis://localhost:6379/0
         run: uv run --locked pytest -q tests/e2e -m e2e

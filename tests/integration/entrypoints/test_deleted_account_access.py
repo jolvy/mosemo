@@ -30,7 +30,7 @@ from tests.support.clock import FakeClock
 from tests.support.identity import (
     current_account_provider,
     delete_accounts,
-    token_service,
+    issue_access_token,
 )
 
 pytestmark = pytest.mark.asyncio
@@ -128,7 +128,7 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
         await session.commit()
     headers = {
         "Authorization": "Bearer "
-        + token_service(identity_config).issue_access_token(account.id, now=utc_now())
+        + issue_access_token(identity_config, account.id, utc_now())
     }
     device_id: UUID | None = None
     try:
@@ -255,6 +255,7 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
                 {"json": {"items": [{"segmentId": segment_id, **confirmation}]}},
             ),
             ("GET", "/api/v1/labels"): lambda: ("/api/v1/labels", {}),
+            ("POST", "/api/v1/auth/logout"): lambda: ("/api/v1/auth/logout", {}),
             ("GET", "/api/v1/focus-sessions"): lambda: (
                 f"/api/v1/focus-sessions?date={DAY}",
                 {},

@@ -168,6 +168,37 @@ def document_no_store(schema: dict[str, Any]) -> None:
                 headers.setdefault("Cache-Control", _NO_STORE_HEADER)
 
 
+_SESSION_UNAVAILABLE = IdentityErrorCode.AUTH_SESSION_UNAVAILABLE
+_RETRY_AFTER_HEADER = {
+    "description": "같은 요청을 재시도하기 전 대기할 초입니다.",
+    "schema": {"type": "string", "const": "1"},
+}
+
+
+def document_session_unavailable(schema: dict[str, Any]) -> None:
+    """Every Bearer operation answers 503 when its login session cannot be
+    checked (ADR 0020); merged into an operation's own 503 if it has one."""
+    for operation in _operations(schema):
+        if "security" not in operation:
+            continue
+        response = operation["responses"].setdefault(
+            "503",
+            {
+                "description": "Service Unavailable",
+                "content": {
+                    "application/json": {"schema": {"$ref": _ERROR_RESPONSE_REF}}
+                },
+            },
+        )
+        response.setdefault("headers", {}).setdefault(
+            "Retry-After", _RETRY_AFTER_HEADER
+        )
+        examples = _json_content(response).setdefault("examples", {})
+        examples[_SESSION_UNAVAILABLE.status] = {
+            "value": error_example(_SESSION_UNAVAILABLE)
+        }
+
+
 def public_openapi(app: FastAPI) -> dict[str, Any]:
     if app.openapi_schema is not None:
         return app.openapi_schema
@@ -181,6 +212,7 @@ def public_openapi(app: FastAPI) -> dict[str, Any]:
     _document_stream_errors_as_json(schema)
     _remove_framework_validation_responses(schema)
     _document_body_limit(schema)
+    document_session_unavailable(schema)
     fill_error_examples(schema, merge_error_docs(REGISTERED_ERROR_DOCS.values()))
     document_no_store(schema)
     app.openapi_schema = schema

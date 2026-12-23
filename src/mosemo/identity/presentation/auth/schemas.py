@@ -48,8 +48,16 @@ class TokenRequest(ApiRequestModel):
     )
 
 
+class RefreshRequest(ApiRequestModel):
+    """refresh token으로 새 토큰 쌍을 발급받는 요청입니다."""
+
+    refresh_token: RequestText = Field(
+        description="토큰 발급 또는 직전 갱신 응답에서 받은 refresh token입니다."
+    )
+
+
 class TokenResponse(ApiResponseModel):
-    """Mosemo API 인증에 사용하는 액세스 토큰 응답입니다."""
+    """Mosemo API 인증에 사용하는 액세스 토큰과 refresh token 응답입니다."""
 
     access_token: str = Field(
         description="Authorization 헤더에 사용할 Mosemo 액세스 토큰입니다."
@@ -60,4 +68,10 @@ class TokenResponse(ApiResponseModel):
     )
     expires_in: int = Field(
         description="액세스 토큰이 발급 시점부터 유효한 시간(초)입니다."
+    )
+    refresh_token: str = Field(
+        description=(
+            "액세스 토큰이 만료되면 새 토큰 쌍을 받는 데 쓰는 불투명 문자열입니다. "
+            "갱신할 때마다 바뀌고, 이전 값을 다시 보내면 로그인 세션이 끝납니다."
+        )
     )

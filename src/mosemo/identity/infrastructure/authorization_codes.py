@@ -1,29 +1,56 @@
-from datetime import datetime
+"""One-time authorization codes in Redis, keyed by the code digest (ADR 0020)."""
 
-from sqlalchemy import delete, select
-from sqlalchemy.ext.asyncio import AsyncSession
+import json
+from datetime import timedelta
+from uuid import UUID
+
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
 from mosemo.identity.domain.authorization_codes import NativeAuthCode
-from mosemo.identity.infrastructure.tables import native_auth_codes
+from mosemo.identity.domain.login_sessions import SessionStoreUnavailableError
+
+KEY_PREFIX = "mosemo:auth-code:"
 
 
-class NativeAuthCodeRepository:
-    def add(self, db_session: AsyncSession, auth_code: NativeAuthCode) -> None:
-        db_session.add(auth_code)
+def _key(code_digest: str) -> str:
+    return KEY_PREFIX + code_digest
 
-    async def find_for_update(
-        self, db_session: AsyncSession, code_digest: str
-    ) -> NativeAuthCode | None:
-        return await db_session.scalar(
-            select(NativeAuthCode)
-            .where(native_auth_codes.c.code_digest == code_digest)
-            .with_for_update()
+
+class AuthorizationCodeStore:
+    """Codes that expire after `ttl`; every Redis failure, a write refused
+    because memory is full included, raises `SessionStoreUnavailableError`."""
+
+    def __init__(self, redis_client: Redis, *, ttl: timedelta) -> None:
+        self._redis = redis_client
+        self._ttl = ttl
+
+    async def save(self, code: NativeAuthCode) -> None:
+        value = json.dumps(
+            {"account_id": str(code.account_id), "code_challenge": code.code_challenge}
+        )
+        try:
+            await self._redis.set(_key(code.code_digest), value, px=self._ttl)
+        except RedisError as exc:
+            raise SessionStoreUnavailableError from exc
+
+    async def find(self, code_digest: str) -> NativeAuthCode | None:
+        try:
+            value = await self._redis.get(_key(code_digest))
+        except RedisError as exc:
+            raise SessionStoreUnavailableError from exc
+        if value is None:
+            return None
+        stored = json.loads(value)
+        return NativeAuthCode(
+            code_digest=code_digest,
+            account_id=UUID(stored["account_id"]),
+            code_challenge=stored["code_challenge"],
         )
 
-    async def delete(self, db_session: AsyncSession, auth_code: NativeAuthCode) -> None:
-        await db_session.delete(auth_code)
-
-    async def delete_expired(self, db_session: AsyncSession, now: datetime) -> None:
-        await db_session.execute(
-            delete(native_auth_codes).where(native_auth_codes.c.expires_at <= now)
-        )
+    async def consume(self, code_digest: str) -> bool:
+        """Delete the code; only the one caller that deleted it gets `True`."""
+        try:
+            return await self._redis.delete(_key(code_digest)) == 1
+        except RedisError as exc:
+            raise SessionStoreUnavailableError from exc

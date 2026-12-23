@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Cookie, Depends, Query, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.security import HTTPAuthorizationCredentials
 
 from mosemo.identity.application.ports import OAuthClient
 from mosemo.identity.application.sign_in import (
@@ -17,16 +18,24 @@ from mosemo.identity.application.sign_in import (
     OAuthClientResolver,
 )
 from mosemo.identity.application.tokens import (
+    AuthenticateAccessToken,
     InvalidAccessTokenError,
-    TokenService,
+    Logout,
+    RefreshSession,
+    TokenPair,
 )
 from mosemo.identity.domain.accounts import AccountProvider
+from mosemo.identity.domain.login_sessions import (
+    InvalidRefreshTokenError,
+    SessionStoreUnavailableError,
+)
 from mosemo.identity.domain.pkce import (
     PKCE_CODE_CHALLENGE_PATTERN,
     is_valid_code_challenge,
 )
 from mosemo.identity.presentation.auth.schemas import (
     KakaoCallback,
+    RefreshRequest,
     TokenRequest,
     TokenResponse,
 )
@@ -37,6 +46,7 @@ from mosemo.shared.openapi import api_error_responses
 from mosemo.shared.presentation.current_account import (
     BearerCredentialsDep,
     CurrentAccount,
+    CurrentAccountDep,
 )
 from mosemo.shared.presentation.responses import error_response
 
@@ -98,6 +108,12 @@ def _invalid_state_response() -> JSONResponse:
     return error_response(IdentityErrorCode.AUTH_INVALID_OAUTH_CONTEXT)
 
 
+def _session_unavailable_response() -> JSONResponse:
+    return error_response(
+        IdentityErrorCode.AUTH_SESSION_UNAVAILABLE, headers={"Retry-After": "1"}
+    )
+
+
 def _finalize_oauth_callback_response(
     response: Response,
     *,
@@ -106,6 +122,23 @@ def _finalize_oauth_callback_response(
     _prevent_caching(response)
     _clear_oauth_cookies(response, secure=secure)
 
+
+_NO_STORE_HEADERS = {
+    "Cache-Control": {
+        "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
+        "schema": {"type": "string", "const": "no-store"},
+    },
+    "Pragma": {
+        "description": "이전 HTTP 캐시와의 호환을 위해 no-cache로 설정됩니다.",
+        "schema": {"type": "string", "const": "no-cache"},
+    },
+}
+_RETRY_AFTER_HEADER = {
+    "Retry-After": {
+        "description": "같은 요청을 재시도하기 전 대기할 초입니다.",
+        "schema": {"type": "string", "const": "1"},
+    }
+}
 
 LOGIN_RESPONSES = {
     status.HTTP_302_FOUND: {
@@ -162,46 +195,51 @@ CALLBACK_RESPONSES = {
     },
     **api_error_responses(
         IdentityErrorCode.AUTH_INVALID_OAUTH_CONTEXT,
+        IdentityErrorCode.AUTH_SESSION_UNAVAILABLE,
         headers={
-            status.HTTP_400_BAD_REQUEST: {
+            status_code: {
                 "Set-Cookie": {
                     "description": "state 및 PKCE challenge 쿠키를 즉시 만료시킵니다.",
                     "schema": {"type": "string"},
                 },
-                "Cache-Control": {
-                    "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
-                    "schema": {"type": "string", "const": "no-store"},
-                },
-                "Pragma": {
-                    "description": (
-                        "이전 HTTP 캐시와의 호환을 위해 no-cache로 설정됩니다."
-                    ),
-                    "schema": {"type": "string", "const": "no-cache"},
-                },
+                **_NO_STORE_HEADERS,
+                **(
+                    _RETRY_AFTER_HEADER
+                    if status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+                    else {}
+                ),
             }
+            for status_code in (
+                status.HTTP_400_BAD_REQUEST,
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         },
     ),
 }
 
 TOKEN_RESPONSES = {
-    status.HTTP_200_OK: {
-        "headers": {
-            "Cache-Control": {
-                "description": "응답을 저장하지 않도록 no-store로 설정됩니다.",
-                "schema": {"type": "string", "const": "no-store"},
-            },
-            "Pragma": {
-                "description": "이전 HTTP 캐시와의 호환을 위해 no-cache로 설정됩니다.",
-                "schema": {"type": "string", "const": "no-cache"},
-            },
-        }
-    },
+    status.HTTP_200_OK: {"headers": _NO_STORE_HEADERS},
     **api_error_responses(
         IdentityErrorCode.AUTH_INVALID_AUTHORIZATION_CODE,
         IdentityErrorCode.AUTH_ACCOUNT_DELETION_PENDING,
         CommonErrorCode.INVALID_ARGUMENT,
+        IdentityErrorCode.AUTH_SESSION_UNAVAILABLE,
+        headers={status.HTTP_503_SERVICE_UNAVAILABLE: _RETRY_AFTER_HEADER},
     ),
 }
+
+REFRESH_RESPONSES = {
+    status.HTTP_200_OK: {"headers": _NO_STORE_HEADERS},
+    **api_error_responses(
+        IdentityErrorCode.AUTH_INVALID_REFRESH_TOKEN,
+        CommonErrorCode.INVALID_ARGUMENT,
+        IdentityErrorCode.AUTH_SESSION_UNAVAILABLE,
+        headers={status.HTTP_503_SERVICE_UNAVAILABLE: _RETRY_AFTER_HEADER},
+    ),
+}
+
+# The 503 of a Bearer operation is added by the assembly root's OpenAPI.
+LOGOUT_RESPONSES = api_error_responses(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN)
 
 
 class OAuthCookies:
@@ -270,22 +308,26 @@ def _checked_callback(
 
 
 def create_current_account_provider(
-    token_service: TokenService,
+    authenticate: AuthenticateAccessToken,
 ) -> Callable[..., Awaitable[CurrentAccount]]:
     async def get_token_current_account(
         credentials: BearerCredentialsDep,
     ) -> CurrentAccount:
-        """Current account provider: verifies only the access token (ADR 0011).
+        """Current account provider: the access token and its login session
+        (ADR 0020).
 
-        It checks the signature and expiry and does not query the database.
+        It checks the signature and expiry, then the login session in Redis,
+        and does not query the database.
         """
         if credentials is None:
             raise ApiException(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN)
 
         try:
-            account_id = token_service.decode_access_token(credentials.credentials)
+            account_id = await authenticate.execute(credentials.credentials)
         except InvalidAccessTokenError as exc:
             raise ApiException(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN) from exc
+        except SessionStoreUnavailableError as exc:
+            raise ApiException(IdentityErrorCode.AUTH_SESSION_UNAVAILABLE) from exc
 
         return CurrentAccount(account_id=account_id)
 
@@ -362,7 +404,9 @@ def create_oauth_router(
         summary="Kakao 로그인 callback 처리",
         description=(
             "Kakao 인증 결과와 로그인 요청의 state 및 PKCE 쿠키를 검증합니다. "
-            "성공하면 일회용 인증 코드를, 실패하면 공개 오류 코드를 macOS 앱에 전달합니다."
+            "성공하면 일회용 인증 코드를, 실패하면 공개 오류 코드를 macOS 앱에 전달합니다. "
+            "로그인 세션 저장소를 사용할 수 없으면 리다이렉트하지 않고 503 JSON을 "
+            "반환합니다."
         ),
         response_description="인증 결과를 macOS 앱에 전달하는 리다이렉트 응답입니다.",
         responses=CALLBACK_RESPONSES,
@@ -394,6 +438,9 @@ def create_oauth_router(
                 response = _app_redirect(
                     macos_callback_uri, error="authentication_failed"
                 )
+            except SessionStoreUnavailableError:
+                logger.warning("Native authorization code could not be stored")
+                response = _session_unavailable_response()
             except Exception:
                 logger.exception("Native authorization code issuance failed")
                 response = _app_redirect(
@@ -408,13 +455,25 @@ def create_oauth_router(
     return router
 
 
+def _token_response(
+    response: Response, tokens: TokenPair, *, expires_in: int
+) -> TokenResponse:
+    _prevent_caching(response)
+    return TokenResponse(
+        access_token=tokens.access_token,
+        expires_in=expires_in,
+        refresh_token=tokens.refresh_token,
+    )
+
+
 def create_token_router(
     *,
     exchange_authorization_code: ExchangeAuthorizationCode,
-    token_service: TokenService,
+    refresh_session: RefreshSession,
+    logout: Logout,
     access_token_ttl_seconds: int,
 ) -> APIRouter:
-    """Build the route that exchanges a one-time code for an access token."""
+    """Build the routes that issue, refresh, and end a login session's tokens."""
     router = APIRouter()
 
     @router.post(
@@ -424,10 +483,11 @@ def create_token_router(
         summary="액세스 토큰 발급",
         description=(
             "Kakao 로그인 callback에서 발급한 일회용 인증 코드와 "
-            "PKCE code verifier를 검증한 뒤 Mosemo 액세스 토큰을 발급합니다. "
+            "PKCE code verifier를 검증한 뒤 로그인 세션을 만들고 "
+            "Mosemo 액세스 토큰과 refresh token을 발급합니다. "
             "인증 코드의 계정이 삭제됨이면 토큰을 발급하지 않고 403을 반환합니다."
         ),
-        response_description="Mosemo Bearer 액세스 토큰입니다.",
+        response_description="Mosemo Bearer 액세스 토큰과 refresh token입니다.",
         responses=TOKEN_RESPONSES,
     )
     async def exchange_token(
@@ -437,11 +497,10 @@ def create_token_router(
         response: Response,
     ) -> TokenResponse:
         try:
-            access_token = await exchange_authorization_code.execute(
+            tokens = await exchange_authorization_code.execute(
                 db_session,
                 authorization_code=request.code,
                 code_verifier=request.code_verifier,
-                token_service=token_service,
             )
         except InvalidAuthorizationCodeError as exc:
             raise ApiException(
@@ -449,11 +508,70 @@ def create_token_router(
             ) from exc
         except AccountDeletionPendingError as exc:
             raise ApiException(IdentityErrorCode.AUTH_ACCOUNT_DELETION_PENDING) from exc
+        except SessionStoreUnavailableError as exc:
+            raise ApiException(IdentityErrorCode.AUTH_SESSION_UNAVAILABLE) from exc
 
-        _prevent_caching(response)
-        return TokenResponse(
-            access_token=access_token,
-            expires_in=access_token_ttl_seconds,
-        )
+        return _token_response(response, tokens, expires_in=access_token_ttl_seconds)
+
+    @router.post(
+        "/refresh",
+        operation_id="authRefresh",
+        response_model=TokenResponse,
+        summary="토큰 갱신",
+        description=(
+            "refresh token으로 로그인 세션의 새 액세스 토큰과 refresh token을 "
+            "발급하고 로그인 세션을 30일 연장합니다. 보낸 refresh token은 더 쓸 수 "
+            "없으며, 이미 교체된 refresh token을 다시 보내면 로그인 세션을 끝내고 "
+            "401을 반환합니다."
+        ),
+        response_description="Mosemo Bearer 액세스 토큰과 새 refresh token입니다.",
+        responses=REFRESH_RESPONSES,
+    )
+    async def refresh(
+        request: RefreshRequest,
+        db_session: SessionDep,
+        *,
+        response: Response,
+    ) -> TokenResponse:
+        try:
+            tokens = await refresh_session.execute(db_session, request.refresh_token)
+        except InvalidRefreshTokenError as exc:
+            raise ApiException(IdentityErrorCode.AUTH_INVALID_REFRESH_TOKEN) from exc
+        except SessionStoreUnavailableError as exc:
+            raise ApiException(IdentityErrorCode.AUTH_SESSION_UNAVAILABLE) from exc
+
+        return _token_response(response, tokens, expires_in=access_token_ttl_seconds)
+
+    @router.post(
+        "/logout",
+        operation_id="authLogout",
+        status_code=status.HTTP_204_NO_CONTENT,
+        response_class=Response,
+        summary="로그아웃",
+        description=(
+            "Bearer 액세스 토큰의 로그인 세션만 끝냅니다. 다음 요청부터 그 "
+            "로그인 세션의 액세스 토큰과 refresh token은 401을 받습니다. "
+            "이미 처리 중인 요청은 끊지 않습니다."
+        ),
+        response_description="로그인 세션을 끝냈습니다. 본문은 없습니다.",
+        responses=LOGOUT_RESPONSES,
+    )
+    async def log_out(
+        _current_account: CurrentAccountDep, credentials: BearerCredentialsDep
+    ) -> None:
+        # The provider has verified the token and its session; the session ID
+        # is read from the same token.
+        try:
+            await logout.execute(_bearer_token(credentials))
+        except InvalidAccessTokenError as exc:
+            raise ApiException(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN) from exc
+        except SessionStoreUnavailableError as exc:
+            raise ApiException(IdentityErrorCode.AUTH_SESSION_UNAVAILABLE) from exc
 
     return router
+
+
+def _bearer_token(credentials: HTTPAuthorizationCredentials | None) -> str:
+    if credentials is None:
+        raise ApiException(CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN)
+    return credentials.credentials

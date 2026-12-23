@@ -38,9 +38,11 @@ API_ENVIRONMENT = {
     "AUTH_JWT_ISSUER": "test-issuer",
     "AUTH_JWT_AUDIENCE": "test-audience",
     "AUTH_ACCESS_TOKEN_TTL_SECONDS": "3600",
+    "AUTH_REFRESH_TOKEN_TTL_SECONDS": "86400",
     "AUTH_AUTHORIZATION_CODE_TTL_SECONDS": "30",
     "AUTH_MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
     "AGENT_MODEL": "openai:fake-model",
+    "REDIS_URL": "redis://:redis-password@redis.internal:6379/0",
 }
 BATCH_JOBS_ENVIRONMENT = {
     "TYPESAFE_API_KEY": "ts-fake-key",
@@ -100,7 +102,13 @@ def test_api_config_reads_api_variables(environment) -> None:
     assert config.auth.jwt_issuer == "test-issuer"
     assert config.auth.jwt_audience == "test-audience"
     assert config.auth.access_token_ttl_seconds == 3600
+    assert config.auth.refresh_token_ttl_seconds == 86400
     assert config.auth.authorization_code_ttl_seconds == 30
+    assert (
+        config.redis_url.get_secret_value()
+        == "redis://:redis-password@redis.internal:6379/0"
+    )
+    assert "redis-password" not in repr(config)
     assert config.batch_delivery == BatchDeliveryConfig(
         enabled=False,
         topic="test.custom.activities",
@@ -143,7 +151,7 @@ def test_each_process_loads_with_only_its_variables(
 
 
 @pytest.mark.parametrize(
-    "missing", ["MOSEMO_ENV", "KAKAO_REST_API_KEY", "AUTH_JWT_SECRET_KEY"]
+    "missing", ["MOSEMO_ENV", "KAKAO_REST_API_KEY", "AUTH_JWT_SECRET_KEY", "REDIS_URL"]
 )
 def test_api_config_requires_its_variables(environment, missing: str) -> None:
     environment({k: v for k, v in API_ENVIRONMENT.items() if k != missing})
@@ -469,7 +477,8 @@ def test_identity_config_carries_api_values(api_config: ApiConfig) -> None:
         jwt_secret_key="test-jwt-secret-key-that-is-at-least-32-bytes",
         jwt_issuer="mosemo",
         jwt_audience="mosemo-api",
-        access_token_ttl_seconds=86_400,
+        access_token_ttl_seconds=900,
+        refresh_token_ttl_seconds=2_592_000,
         authorization_code_ttl_seconds=60,
         macos_callback_uri="com.example.mosemo:/auth/callback",
         secure_cookies=False,
@@ -576,3 +585,13 @@ def test_agent_model_effort_must_be_low_medium_or_high(
 
     with pytest.raises(ValidationError):
         ApiConfig()
+
+
+def test_api_config_errors_do_not_show_the_redis_url(environment) -> None:
+    """A whole-model check failure must not print the raw input (#537)."""
+    environment(API_ENVIRONMENT | {"AGENT_MODEL": "test"})
+
+    with pytest.raises(ValidationError) as raised:
+        ApiConfig()
+
+    assert "redis-password" not in str(raised.value)

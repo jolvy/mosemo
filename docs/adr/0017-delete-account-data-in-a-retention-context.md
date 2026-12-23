@@ -7,6 +7,9 @@ date: 2026-12-02
 > [ADR 0018](0018-run-the-activity-agent-in-an-agent-context.md)이 이 ADR을 부분 대체한다. BC 사이
 > 방향에서 `retention`과 `analytics` 사이에 `agent`가 들어가고, 삭제 순서에 agent의 대화와 답변
 > 기록이 더해진다.
+>
+> [ADR 0020](0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)으로 삭제 순서에서 인증 코드 표
+> (`native_auth_codes`)가 빠진다. 일회용 인증 코드는 Redis에 60초 동안만 남는다.
 
 ## 맥락
 
