@@ -5,7 +5,7 @@ description: docs/prd의 PRD 중 앞부분 status가 accepted인 유효한 기�
 tags: [prd, planning, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T14:14:00.855Z
+    at: 2026-12-23T02:46:54.155Z
 sources:
   - id: openwiki-source-fb4b9ae1c4cd229650dbdc2f
     resource: repo://.codex/skills/specification/SKILL.md
@@ -27,7 +27,7 @@ sources:
     resource: repo://docs/prd/observation-timeline.md
   - id: openwiki-source-d02d7452468eeaa18c9c150f
     resource: repo://docs/requirements/activity-analytics.md
-generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
+generated: { by: "claude-code", at: "2026-12-23T02:46:54.155Z" }
 ---
 
 # 유효한 기획
@@ -57,7 +57,7 @@ generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 
 ## PRD가 아닌 요구사항 문서
 
-[활동 분석 요구사항](../../docs/requirements/activity-analytics.md)은 PRD가 아니라 `docs/requirements/`의 문서다. 2026-12-02에 「비기능 요구사항」의 계정 삭제 항목이 구체화됐다: `DELETE /api/v1/accounts/me`(204), 삭제됨 계정의 401·403 `AUTH_ACCOUNT_DELETION_PENDING` 거절, 새벽 4시(KST)와 배치 프로세스 시작 시 도는 삭제 배치, 삭제 뒤 재가입 시 새 계정 생성(AC-8032, AC-8036~AC-8040). S3 이관본 삭제는 원본 저장 구조가 정해질 때까지 구현 대상이 아니다. 결정은 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)이 기록한다.
+[활동 분석 요구사항](../../docs/requirements/activity-analytics.md)은 PRD가 아니라 `docs/requirements/`의 문서다. 2026-12-02에 「비기능 요구사항」의 계정 삭제 항목이 구체화됐다: `DELETE /api/v1/accounts/me`(204), 삭제됨 계정의 401·403 `AUTH_ACCOUNT_DELETION_PENDING` 거절, 새벽 4시(KST)와 배치 프로세스 시작 시 도는 삭제 배치, 삭제 뒤 재가입 시 새 계정 생성(AC-8032, AC-8036~AC-8040). 삭제를 요청하면 그 계정의 로그인 세션을 모두 지우고, 삭제됨 계정의 refresh token 갱신은 401 `AUTH_INVALID_REFRESH_TOKEN`으로 거절한다. 일회용 인증 코드는 Redis에 60초만 있으므로 삭제 순서에 없다([ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)). S3 이관본 삭제는 원본 저장 구조가 정해질 때까지 구현 대상이 아니다. 결정은 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)이 기록한다.
 
 ## 관련 페이지
 

@@ -5,12 +5,10 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T01:43:57.176Z
+    at: 2026-12-23T02:46:54.155Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
-  - id: openwiki-source-b79fbbd921df689b4bbdc82f
-    resource: repo://docker-compose.yml
   - id: openwiki-source-92b226f1fc2791fa3f0e90f2
     resource: repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md
   - id: openwiki-source-25b125fb2afb2eea7aaaf3a1
@@ -41,8 +39,6 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/openapi.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
-  - id: openwiki-source-4a1d5eeac90db27fe87300ca
-    resource: repo://src/mosemo/entrypoints/batch/__main__.py
   - id: openwiki-source-b6bd642164e0d8070a6cc270
     resource: repo://src/mosemo/entrypoints/batch/registry.py
   - id: openwiki-source-49edb45749484c6263cb7a12
@@ -83,7 +79,7 @@ sources:
     resource: repo://tests/unit/agent/test_answer_model.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-23T01:43:57.176Z" }
+generated: { by: "claude-code", at: "2026-12-23T02:46:54.155Z" }
 ---
 
 # 현재 구조
@@ -143,7 +139,7 @@ graph LR
 삭제 표시를 받은 계정은 retention이 지우기 전에도 이미 차단된다.
 
 - `AccountDirectory`의 모든 메서드(`ensure_active`, `get_timezone` 등)와 기기 조회는 삭제된 계정을 없는 계정처럼 보고 `AccountNotFoundError`를 낸다. 다른 BC의 UseCase는 계정 확인을 거쳐 같은 오류를 받는다.
-- `POST /auth/token`은 삭제된 계정의 인가 코드에 `AUTH_ACCOUNT_DELETION_PENDING`(403)을 돌려준다. 계정이 없으면 코드 행도 함께 지워지므로 활성 계정이 없는 코드를 삭제 대기로 해석하며, 롤백으로 그 코드는 남는다.
+- `POST /auth/token`은 삭제된 계정의 인가 코드에 `AUTH_ACCOUNT_DELETION_PENDING`(403)을 돌려준다. Redis에서 코드를 찾아 검증자가 맞아도 활성 계정이 없으면 `AccountDeletionPendingError`를 내며, 코드를 소비하기 전이므로 그 코드는 남는다.
 
 ## analytics BC의 조립
 
@@ -190,7 +186,7 @@ BC 루트에는 세 파일만 둔다.
 
 ## 조립 루트와 설정
 
-`entrypoints/{api,consumer,batch}`는 BC의 `bootstrap.py`·`public.py`만 import해서 객체 그래프를 만든다. retention은 batch 프로세스([registry.py](../../src/mosemo/entrypoints/batch/registry.py))만 조립하며, 거기서 `retention-account-purge` job에 agent·analytics 등 BC의 purger를 넘긴다. 예를 들어 API 프로세스는 [src/mosemo/entrypoints/api/contexts.py](../../src/mosemo/entrypoints/api/contexts.py)에서 여섯 BC(identity·labels·observation·labeling·analytics·agent)의 테이블을 매핑하고 labels·analytics의 이벤트 handler를 등록한 뒤, `Identity` → `Labels` → `Observation` → `Labeling` → `Analytics` → `AgentQuestions` 순서로 하류 BC의 공개 객체(`account_directory`, `label_catalog`, `observation_timeline` 등)를 상류 BC 생성자에 넘긴다. `AgentQuestions`에는 analytics의 `period_lapses`·`period_stats`로 만든 활동 조회와 `get_session_factory()`도 넘긴다. 라우터는 [src/mosemo/entrypoints/api/routes.py](../../src/mosemo/entrypoints/api/routes.py)에서 `/api/v1` 아래에 묶이며, analytics 라우터는 `/api/v1/analytics`, agent 라우터는 `/api/v1/agent` 아래에 붙는다.
+`entrypoints/{api,consumer,batch}`는 BC의 `bootstrap.py`·`public.py`만 import해서 객체 그래프를 만든다. retention은 batch 프로세스([registry.py](../../src/mosemo/entrypoints/batch/registry.py))만 조립하며, 거기서 `retention-account-purge` job에 agent·analytics 등 BC의 purger를 넘긴다. 예를 들어 API 프로세스는 [src/mosemo/entrypoints/api/contexts.py](../../src/mosemo/entrypoints/api/contexts.py)에서 여섯 BC(identity·labels·observation·labeling·analytics·agent)의 테이블을 매핑하고 labels·analytics의 이벤트 handler를 등록한 뒤, 연결하지 않고 만들기만 하는 Redis 클라이언트 `REDIS`(`REDIS_URL`, 앱 lifespan 종료 시 닫음)를 `Identity`에 넘기고 `Identity` → `Labels` → `Observation` → `Labeling` → `Analytics` → `AgentQuestions` 순서로 하류 BC의 공개 객체(`account_directory`, `label_catalog`, `observation_timeline` 등)를 상류 BC 생성자에 넘긴다. `AgentQuestions`에는 analytics의 `period_lapses`·`period_stats`로 만든 활동 조회와 `get_session_factory()`도 넘긴다. 라우터는 [src/mosemo/entrypoints/api/routes.py](../../src/mosemo/entrypoints/api/routes.py)에서 `/api/v1` 아래에 묶이며, analytics 라우터는 `/api/v1/analytics`, agent 라우터는 `/api/v1/agent` 아래에 붙는다.
 
 설정은 ADR 0015 「설정 소유 규칙」을 따른다. 각 진입점의 `config.py`가 자기 프로세스의 환경 변수만 읽고, BC는 설정 모듈(`platform.database.config`, `platform.messaging.config`)을 import하지 않는다. 필요한 값은 BC `bootstrap.py`가 정의한 순수 타입(예: identity의 `IdentityConfig`, agent의 `AgentConfig`)으로 조립 루트가 넘긴다. agent 설정(`AGENT_MODEL` 등)은 API 진입점 `config.py`의 `AgentSettings`가 읽고, `MOSEMO_ENV=prod`에서는 모델 `test`를 거부한다. 답변 모델 제공자 SDK 중 `anthropic`은 `pyproject.toml`에서 `>=1.8.0,<2`로 직접 고정한다. `pydantic-ai-slim` 2.48.0이 `BetaMessageParam`을 TypedDict로 호출하는데 anthropic 2.0.0부터는 Union 별칭이라 모든 Anthropic 요청이 실패하기 때문이다. `tests/unit/agent/test_answer_model.py`가 mock transport(`httpx2.MockTransport`)로 Anthropic 요청 매핑과 답변 초안·중단 동작을 검증한다.
 
@@ -200,8 +196,7 @@ API 프로세스는 [middleware.py](../../src/mosemo/entrypoints/api/middleware.
 
 ## Redis 도입 결정(ADR 0020)과 현재 상태
 
-[ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)(accepted)은 모델 호출 한도와 로그인 세션·일회용 인증 코드를 Redis에 두기로 했다. PostgreSQL은 업무 데이터의 원본으로 남고 Redis에는 잃어도 다시 만들 수 있는 값만 둔다. 접속은 `mosemo.platform.redis`의 `create_redis_client`(타임아웃 2초, 재시도 없음)가 만들고 조립 루트만 쓴다. 조립 루트가 클라이언트를 BC `bootstrap.py`에 넘기고 저장 방식은 각 BC의 infrastructure가 구현하며, domain·application·`shared`는 Redis를 import하지 않는다. 현재 쓰는 곳은 batch 프로세스의 모델 호출 한도 하나다. `LABEL_PROVIDER=gemini`일 때만 `REDIS_URL`로 클라이언트를 만들고(`jev`는 Redis 없이 동작), labeling infrastructure의 `RedisModelCallLimiter`가 `gemini-decision-2`의 분당 요청·입력 토큰 한도를 모든 batch 프로세스가 함께 지키게 한다([README.md](../../README.md) 「Local Redis」). 로컬 `docker-compose.yml`의 `redis` 서비스는 `redis:7.0-alpine`, `--maxmemory-policy noeviction`, 루프백 6379이다. 로그인 세션·일회용 인증 코드는 아직 Redis를 쓰지 않는다. 인증 구현이 반영되기 전까지 ADR 0011의 "액세스 토큰은 서명과 만료만 검증한다"가 현재 동작이다.
-
+[ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)(accepted)은 모델 호출 한도와 로그인 세션·일회용 인증 코드를 Redis에 두기로 했다. PostgreSQL은 업무 데이터의 원본으로 남고 Redis에는 잃어도 다시 만들 수 있는 값만 둔다. 접속은 `mosemo.platform.redis`의 `create_redis_client`(타임아웃 2초, 재시도 없음)가 만들고 조립 루트만 쓴다. 조립 루트가 클라이언트를 BC `bootstrap.py`에 넘기고 저장 방식은 각 BC의 infrastructure가 구현하며, domain·application·`shared`는 Redis를 import하지 않는다. 현재 쓰는 곳은 둘이다. 첫째, API 프로세스는 항상 `REDIS_URL`로 클라이언트를 만들며 이 값이 없으면 시작하지 않는다. 로그인 때 일회용 인증 코드를 Redis에 두고, `POST /auth/token`이 코드를 15분 액세스 토큰과 30일 refresh token으로 바꾸며 refresh token이 Redis의 로그인 세션 하나를 가리킨다. `POST /auth/refresh`는 refresh token을 교체하고(이미 교체된 토큰을 다시 보내면 세션을 끝내고 401), `POST /auth/logout`은 Bearer 액세스 토큰의 로그인 세션만 끝낸다. Redis를 쓸 수 없으면 이 경로와 인증이 필요한 모든 API가 503 `AUTH_SESSION_UNAVAILABLE`을 돌려준다. 둘째, batch 프로세스는 `LABEL_PROVIDER=gemini`일 때만 `REDIS_URL`로 클라이언트를 만들고(`jev`는 Redis 없이 동작), labeling infrastructure의 `RedisModelCallLimiter`가 `gemini-decision-2`의 분당 요청·입력 토큰 한도를 모든 batch 프로세스가 함께 지키게 한다([README.md](../../README.md) 「Local Redis」). 로컬 `docker-compose.yml`의 `redis` 서비스는 `redis:7.0-alpine`, `--maxmemory-policy noeviction`, 루프백 6379이다.
 ## 강제 방법
 
 규칙은 문서만이 아니라 도구로 강제된다.

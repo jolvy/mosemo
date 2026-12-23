@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2e480cc1b42e33b59d47245af5f8b3e219caad7c5e3fd894f3141184d571c3e7",
+  "pageVersion": "sha256:83748bcbb587d313db56b58700fdbc249a53860fe0e5067bcdf471f0084497ac",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -31,7 +31,7 @@
       "statement": "BC 분리는 논리 분리로, 프로세스·DB·Postgres 스키마는 하나이고 BC 사이 외래키와 한 트랜잭션 안의 BC 간 호출을 유지한다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L53-L62",
+          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L57-L66",
           "version": "repo-lines-v1:sha256:dcd8a40b05d0d99fffc062805f17c35c00ba6f23f629e89361a38bbbae77f566:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0Yjg4ZGJjMmQyNDlkZjZmYWExMGE3NDMyODlhNWU1YzIxYjIyM2IxNWIxZDIzZjNiNjEyOTEyZmU0YTg2MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExY2JmNDFiZGM1MWRlYTVkOTZmODk2NTlkZGE2MDdlYWUxODgxMjM3YjcxZTMxM2ZlZDZlMWFmYjNkNDUzZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlODZjZjFiMDJhYzMxMDA1ZDBhMWJlMGRkZmMyMTExMWIwODM3ZTQ2NzdjN2IwYTY0NGI1ODFlMzc1NGU2MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlMDY0MDFmZmI2OTE3MWIyMmM0ZDZjZWVmMDdkOTgzYzY0ZWYyMjVlMzJhNWUzMjM5MzdlMjYzMWIyZjA1MTgifQ"
         }
       ]
@@ -52,11 +52,11 @@
     },
     {
       "id": "claim_73906dfe263b425caac77248c4c71da6",
-      "statement": "API 조립 루트는 여섯 BC의 테이블을 매핑하고 labels·analytics handler를 등록한 뒤 Identity, Labels, Observation, Labeling, Analytics, AgentQuestions 순서로 하류 BC의 공개 객체를 상류 BC 생성자에 넘겨 객체 그래프를 만든다.",
+      "statement": "API 조립 루트는 여섯 BC의 테이블을 매핑하고 handler를 등록한 뒤 연결하지 않는 Redis 클라이언트를 만들어 Identity에 넘기고, Identity, Labels, Observation, Labeling, Analytics, AgentQuestions 순서로 하류 BC의 공개 객체를 상류 BC 생성자에 넘겨 객체 그래프를 만든다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/contexts.py#L1-L75",
-          "version": "repo-lines-v1:sha256:3c810b02f6bccf7a60388d1aca296ec2e8b69341d862f104b6910387c534192c:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjYjE5ZjNmYzg0YmEwM2NlMmE0NTAwYmJkY2U1N2ZkNTMwNzU2MjY3YzkyNWY2YmM0MGUyMGFlYzdmMzEwNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmNjc4MmVlZjdlOWFhNjdkNzE0MTJkYWJjYTFkMzg1OGVlMTE1ZGFkYzUzN2M5NmQxNWYwMzY4NzkzNDNmZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/mosemo/entrypoints/api/contexts.py#L28-L75",
+          "version": "repo-lines-v1:sha256:49a6a93ce77fcd59a7be10e350085719120433de0803829e95f05846712ede3c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjN2U5MjczNGRkOGM3YTE2ZDQ1MDVhY2E4ZTUxMGYwNWQ1NjZmNTFlMDg2ZThmMGVlZDM0YThmMGNlMzQxM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmM0MTRiNTRjZjg2ZGZiNGY5MGRmZTdkN2JkYmZhNjY2YjdkZGRkMzJmMTI4NmYyMzBhNWI1MzI0MTgxOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkZmQ0NTJiZWYxMDExOGQ0MGZkZmJkNzE3Yzk2MmQ0ZDlkMjZlNDYzNDczMzE2YWJiNjA4NDBhMzg5ZWQ0ZWMifQ"
         }
       ]
     },
@@ -113,7 +113,7 @@
           "version": "repo-lines-v1:sha256:72814153900b3b3eddc68eefe5dbd9bdb55c7acf55770355ffeaec951ac16c86:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzM5NjVmZmRkNDUzNzFmNTA3MzBlMTllZTZmOTMzNDYyMWRhNjIwYzJmMWUzZjdkZWE4ZjkyYjM1OWYwNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZGYyYWNmMDZlOGMzZjAzYzcxMzVjNmU4YWM1YTljYTU0MzJhYmUwNmE3NGFjYTBmZGQ5YTUzYTAwOGY5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZWI2OTEyMTIyODRjNjk4YjlhNDhlYjgxNWNkYjIxYTk1ZGMxZjM4M2EzMDZkNGFiNWJiNzk5NzM2MmQ4MzcifQ"
         },
         {
-          "resource": "repo://src/mosemo/entrypoints/api/contexts.py#L16-L24",
+          "resource": "repo://src/mosemo/entrypoints/api/contexts.py#L17-L25",
           "version": "repo-lines-v1:sha256:9dc05ce80259a3673936ff334ca79366dd7b043be290bc12d0aabbb75adab9fa:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzY3YTZhNGMxYmM3Y2EzYzZhYWUzNmM0OGExZGM2NmMyYmUyN2MyZDRjNjM1NzM0NDUzMzk3NGNkMjE1YzhlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDUwZTJkNWEwMDY0ZGE0M2ZhNTI4ZjExMWUwYTIyYmM2Yzk2YTU2ZmNmMzAxYTI4NTNkMzQ3NTEwY2ZmOTE4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIyMjE1MTAxNzhlOTg2YTllMThlNTFkNjA3YjZlNDIzYWJmN2QyMDM5NTYyNTk0YWY4ZDEwYzM2NDU2MmQ1NCJ9"
         }
       ]
@@ -143,7 +143,7 @@
       "statement": "ADR 0017은 계정 데이터 삭제를 맡는 retention BC를 analytics 위에 두기로 결정했고, 각 BC는 삭제 순서를 모른 채 자기 표의 삭제 협력자만 public.py로 내놓는다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L32-L49",
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L35-L52",
           "version": "repo-lines-v1:sha256:4f1a0bb56950107c804a69e375a979c8f181275820867d7ebdd1c996bf36d7bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwM2NiMDllOWRmMjhhZWJiMjQyNTA4ZTFhZjExODNmZDk1OTUxZWFhYTFmZmM2ZDM5NDQ4YzM2OTlhOTllNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5YTk3YWVhODE5MDU2YmRhN2Q5OGJjM2M4NDkzMTFlZTliZmJiNWE2NGVlOWJkMTNlYTdkMGFlYjJiMGRiMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmNDQ5ZTBmYThkYTU0YjhjMDc0MDhhZTA1MjBhODZhOWEzNDJmYmVmYWU5ZjIxZDE3ZTZjOTdkZmFhMzkyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkYzQyYjRkMDI4YjU3YjBmZDhkNmM5YzJlZTQ2MzU0Y2RhNzIyNDBiNWE5OTZiN2MyYjhhOWEwODUyZGE5NWMifQ"
         }
       ]
@@ -191,22 +191,22 @@
       "statement": "삭제된 계정은 AccountDirectory에서 없는 계정처럼 취급되어 모든 메서드가 AccountNotFoundError를 낸다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/identity/application/accounts.py#L80-L112",
+          "resource": "repo://src/mosemo/identity/application/accounts.py#L104-L136",
           "version": "repo-lines-v1:sha256:5d441bee7fdf78bbbb01a0cb39617d2f467ca9924f471bfcb9c91760fb126ec7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmZWNhYjY4ZmM4YjUwZjhjMWViYzAyODE4NTk3ZWI3YjliNDI1MTE4ZDBmYjFhMjJjMTQyNDRhMDgyMzUxYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZDk5ZDAyODZhZDIwZWVmNGUxNmQ2ODBkYjQ1N2QwZWZmMWViYmE0ZGE1YmM3Y2JlOTI2MTA4NTMyNjM5MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NTc5MmViODFjNTE4ODI4ZjkwYTU2OTU4NzNmZjYwNjUwMGZkYzI4OWUzYjE2NGZlODA4NWEwZjliM2Q3MzYifQ"
         }
       ]
     },
     {
       "id": "claim_4e7f6b5f00da49dd82bedaeb2bd5cc09",
-      "statement": "POST /auth/token은 삭제된 계정의 인가 코드에 AccountDeletionPendingError를 내고 이는 AUTH_ACCOUNT_DELETION_PENDING 오류로 응답된다. 코드는 롤백으로 남는다.",
+      "statement": "POST /auth/token은 Redis의 인가 코드가 유효해도 활성 계정이 없으면 AccountDeletionPendingError를 내고 AUTH_ACCOUNT_DELETION_PENDING으로 응답하며, 코드를 소비하기 전에 거절하므로 코드는 남는다.",
       "evidence": [
         {
           "resource": "repo://src/mosemo/identity/application/sign_in.py#L120-L152",
-          "version": "repo-lines-v1:sha256:2ef849318303e8165216695751c70f7ce0df5af8f3b7bdfc3e1be9570e2b9a8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwZDVlMmM1ZWRmNzdmNzIzMDlkYzZlMjljYzM5YjkzNTYyZDE1MDEzMTFiNjljODVmMGM2MDY0NzkxMzExMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhYmU0YmJlYjVhZDY2NTUwYzBkNGFmZjM4NGQzM2MwY2IxMzQwOTg2YjYxYTk3NmZlZDUyZGY2MzdkZTcyZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYTY4ZmMxYTM3YmFkM2UzMzJjMzViMWU2OGM5ZmFjY2NlMmU2ZDEwMTdhNzYyNDFkNDI5MmQ1YzU3NjYwZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5Mzk1NjdiZWUzMmE1ZDA3YzU0YjQxNDcyYWI3MTljOTgwMDQ2NDFmNmE3MmM0ZDIwZDdkOWUwMTM2NWMzN2EifQ"
+          "version": "repo-lines-v1:sha256:a45d5ddbaff6e4894d41fbdc409ffa94f50dcdb16ceb4ad7bfbfd6b3879482c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzMjg3MTI4Mjg5NWJmM2Q5YTA2NDI0ZDA4MmM4N2Y1YjU0MTI0NjgxNjc4Yzk1NjdkNDA5YzQ2ZGRjZjBjM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhNjBlYjE5YTg5MWU1NTg3NjdlYzk5ZGFiODQ4MTU0Nzc5ZTE4OWYwZWMzZjczNDUxMDJlOTY3Y2RjOTRlMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4ZmQ3YzZmNTgxMTUxNTExOTNmOTM1Zjk2MzI2YTg4NmNiNjFjZDkxMjdkNzYzNDdkYjc5NTY2N2NhNzZiMmIifQ"
         },
         {
-          "resource": "repo://src/mosemo/identity/presentation/auth/router.py#L445-L452",
-          "version": "repo-lines-v1:sha256:997381ce8bd35f758ebfc89fd761a635ebe62035e732687edaf0235ea0949863:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwMzJlOTY0ZDA5MzIzNTFlNWQxODUyNjkyODFiMTcxYTNhMDliMDhiMjg2ZTY2MWVhNDcwMzIzYzgyZWI0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUyNmZlMWUzMjIwYWJhNzJmNmU4OTAzODM2ZTI1ZjJmZDNkZGI1MWZmYzY2MWVhZDE2NjhkNzJmM2ZlOGJhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg3NjNkYzQ2NDhiYmJlMWJlZTQ3MGZhZDAwMDAyMjc2ZjczNWIwOWY4MTE1ZDdlMzU0YjIxZWM3NDhkNjYxYiJ9"
+          "resource": "repo://src/mosemo/identity/presentation/auth/router.py#L505-L512",
+          "version": "repo-lines-v1:sha256:2c71279589d186bc39a8522f5ae0626afea4e5abbe77743a59bc0baab299520b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDhmNTc3NmRlMDdiNTU0OTI1Y2ExNDY0OTU3YTM2Y2Y4ZTkzZDg1YTg1ZTcyZmVmNDA2MWM3ZmNkNmQ3NjAzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2UyMzk0NjE0MDg3N2YwNmY5ZjM4YzMyMzcxODU3YjllYzM2YjUzYzRkMDE3Njg1YjhmN2Y5ZjU3ZTgyNTNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTgwOGI2NzUxMGJkM2VlOTZiMDQxZjU5YjJjMTNkODk0N2U0YjY1YzQyNmJkNTc2NDA1ZThiYzQxMzVkNzVkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFmY2E0ZjNjZWMwZmUxYTdjMGZhMGZiNzg2MTMwNzQwZjJjNjc2ZWVmOWI1ODc5YjkyYzcwODhlMjAxNjM0MiJ9"
         }
       ]
     },
@@ -243,8 +243,8 @@
       "statement": "AGENT_MODEL 설정은 API 진입점 config.py의 AgentSettings가 읽으며 provider:model 형식이어야 하고, MOSEMO_ENV가 prod이면 test 모델을 거부한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/config.py#L79-L125",
-          "version": "repo-lines-v1:sha256:b4a993d6583404b8596e975e575b6529d6e799a7de8b7d9cc4ce69361e77f859:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZDFiNzY4MDRhMWNiZjg2ZGI2Zjg5MzllOWZlNWJkZWYwMTBkYmE0NzM4YjE3M2M1N2JjYWQ2ZjRjNzUxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYWIwOTBiY2QxNjIwZmE2MmVhZWUxNTdhNzRmY2E2MzVhYTI5ZTEyY2JmZmQ2MThiNTc5MmQ4N2JjMDNhM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2QzNjg0MmEyZDAwZGE3MzRhYmVkMWU5ZTMxODRhYWVlYjQzNGRmNTU1MzBmZjUxMTE4NGQxZWFlMDdhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxOTdjYTg2ZjFhZmNiNDI2OGQyZWI4NzEyNWI0YjY4Y2JjODk4M2EwMmM2YmNiYWY0ZjQwMjVjNDU2NDM4NmIifQ"
+          "resource": "repo://src/mosemo/entrypoints/api/config.py#L84-L134",
+          "version": "repo-lines-v1:sha256:6667d6304061ec9dbc38be2e227ae2241b90d987290e137489d2acfa6349d13c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZDFiNzY4MDRhMWNiZjg2ZGI2Zjg5MzllOWZlNWJkZWYwMTBkYmE0NzM4YjE3M2M1N2JjYWQ2ZjRjNzUxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYWIwOTBiY2QxNjIwZmE2MmVhZWUxNTdhNzRmY2E2MzVhYTI5ZTEyY2JmZmQ2MThiNTc5MmQ4N2JjMDNhM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2QzNjg0MmEyZDAwZGE3MzRhYmVkMWU5ZTMxODRhYWVlYjQzNGRmNTU1MzBmZjUxMTE4NGQxZWFlMDdhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxOTdjYTg2ZjFhZmNiNDI2OGQyZWI4NzEyNWI0YjY4Y2JjODk4M2EwMmM2YmNiYWY0ZjQwMjVjNDU2NDM4NmIifQ"
         }
       ]
     },
@@ -335,24 +335,6 @@
       ]
     },
     {
-      "id": "claim_962999065a3340ababef80bcd607f8df",
-      "statement": "ADR 0020 decided to keep model rate limits and sign-in sessions in Redis; currently only the batch process uses Redis, through REDIS_URL when LABEL_PROVIDER=gemini, to share gemini-decision-2 call limits, while sign-in sessions do not use it yet.",
-      "evidence": [
-        {
-          "resource": "repo://README.md#L58-L70",
-          "version": "repo-lines-v1:sha256:fc8482fd90204d2249ba2b327c68ec798de42e8ea9abdd9966bfcc51b0af912b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZDQ5YzBmNjIyOWY3NGIyNzk2ZTA5MzFhM2QwZjQ4NTgxOGJhZDhhOGJlODllN2Q1MzViYTVlNjRlMjM0ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Y2FjNmZiY2IyYWY1MTQ4YjRjMzFjMmQ3OTIyYzkxOTdlNjQyN2E2YjMyODRmN2UxODAzOWNmMjMzZjA1NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMDA2MDMzNDNhM2IxOWJmZWM1YmJlY2Q0ODI4ZGM3MjlkOTAwNDE2ZTUxOTVmMzFmMzM4NGU0YjIxMmUxYzEifQ"
-        },
-        {
-          "resource": "repo://docker-compose.yml#L58-L68",
-          "version": "repo-lines-v1:sha256:94d6939ec9163731326cff1117566c888d15129c16edc3923a9221ade17fe7df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzY2JhNmZmNmJlYzc1YjM4MDM4Y2I3ZTZiZTIxYmFiMThmYmMyYTJlMWI1NmI0ODNkMDg2MjZkMWFiNjhiMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1MzI3NzlkMTVjN2RlMTAzMzBjYmQ2NzY2ODljODc4ZTFlYjQyNmFkMDA0MDdjN2RjYzYyYzhiYWE2MzNmYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlYzc0MmZiMTYyNmE3ZDdkZDcwYjVjZTg4YmNjNjI5YmU4NjU5ZWFmMTJmYjZlYmQ2YzY2NmE1YzRkZjMyYmQifQ"
-        },
-        {
-          "resource": "repo://src/mosemo/entrypoints/batch/__main__.py#L32-L45",
-          "version": "repo-lines-v1:sha256:bbb43b2da2fa13bef79c38fdaec7019fda028892605a5c848b145b034930ac2a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3YzcwMmJiYzYzYmNmM2I4NzQ0N2JhZGJhZDRmY2FlYzgzNTc2Mjk4YjYzMWRiMTM3OGUxNmMwZTNmY2ZhODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyMTc4NzE1NTBiMDk0M2VhOWQyYTlhMDk4NGY5YzZmMTdlZDRkMGYwNmI0OWJjOGE4YTk0NTVjMjc1NzcyZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOTMzNTZmZmMxM2Q0MDMyZjI3MDBhYjQyZTYwYjMyMWI2YzlmNjM3ZTU2M2E0MjlmMWNlZDU1MzUzYjg1ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzMmE3YzUwMzNlNDIyZGNmMWI3MTE1OWFhMjU2NTcyNzhjNTBkYzI3OTc3NGMzYTQ2NzhjNjZhOGQxMGIzNzQifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_eef17f9507d74933aac420387ca0564c",
       "statement": "제안기가 HTTP 429로 답하면 SuggestionRateLimitedError가 발생하며 실패 시도로 세지 않는다. ProposeLabel은 별도 트랜잭션에서 제안 행 잠금만으로 시도를 돌려주고(횟수 1 감소, 임대 해제) 오류를 다시 던지며, SweepLabelProposals는 경고만 남기고 그 실행을 멈춘다. 그 밖의 오류는 세 번 시도 한도를 센다.",
       "evidence": [
@@ -411,7 +393,7 @@
       "statement": "The body-limit middleware is registered inside RedactSensitiveQueryStringMiddleware so a 413 still clears the callback query string, and the public OpenAPI declares 413 only on operations with a request body other than the batches.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/main.py#L84-L90",
+          "resource": "repo://src/mosemo/entrypoints/api/main.py#L85-L91",
           "version": "repo-lines-v1:sha256:ad33e7deb55e77b307c8eb838a7594e6ba94648126ac0b769f53de7545d75b4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAwOTU3MjdlNDkzMTMyMmJkYWE1MmM0OGNmOGZmYzBlYmY5M2FlODM1ODYxNGE5ZDEyMDQyYTM3ZDNmNmNmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDQzODg2ZmE2YThhOGRiNGVlZGZkNTRjYWY0NDdlYzcxMWQ2ZDgwYzczMjk5MDIxMzNhOGZkNjkwMDljYmEyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWU1ZWU2NjgxMTFiNTczZjUzYjM2YzYwNmY3OWFiOTY0MjFlMzRjMjI0NDQ1NGRmYjE0ZGFmYzU5MTZjZjBlZCJ9"
         },
         {
@@ -419,10 +401,28 @@
           "version": "repo-lines-v1:sha256:aac3d89589d3820aad833ea6c0311045c281ffb11f61d152150d6c4b8752a0a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkN2ExNTU3Y2ZiMjU3ZjFmZjI0Mjc2OTU0MWM4MjJkYTA2MGY2Njg1MGQzNjhlYzYzNjJhNTdjZWRiZTY5YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZDUyY2RkOTEwMzZkMjEwYTIyNzNlN2VlODE0ZjJmY2RiYTNiOWQ0MTI1YjY3YTI2ZmE0YTU1YTA5NzBhOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExMGE1MTNmMGJjNzFhOGU4MjJiNzgyYTUxZWIxZWUyYTMyZmRhNmJmYWM4OTUyZGMzNmY3YjVhYTNmZmYwMzIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_55560006afb94f1f8bf23045e753cc50",
+      "statement": "API 프로세스는 항상 REDIS_URL로 Redis 클라이언트를 만들어 일회용 인증 코드와 로그인 세션(refresh token 교체, 로그아웃)을 Redis에 두며, Redis를 쓸 수 없으면 AUTH_SESSION_UNAVAILABLE로 응답한다. batch 프로세스는 LABEL_PROVIDER=gemini일 때만 모델 호출 한도에 Redis를 쓴다.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L58-L77",
+          "version": "repo-lines-v1:sha256:da83a7a406294859a7f781869554343160a71b1e632fb5c5fa00f28651198487:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZDQ5YzBmNjIyOWY3NGIyNzk2ZTA5MzFhM2QwZjQ4NTgxOGJhZDhhOGJlODllN2Q1MzViYTVlNjRlMjM0ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Y2FjNmZiY2IyYWY1MTQ4YjRjMzFjMmQ3OTIyYzkxOTdlNjQyN2E2YjMyODRmN2UxODAzOWNmMjMzZjA1NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmM2JmZGVhZWEwMWRjY2ZhMjdlY2ZiZjcxY2MyZDBkM2NlNjVmMzY0NDcwZmZhNmU4NTkwMGQ2ODM1MTIyZjIifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/entrypoints/api/config.py#L117-L120",
+          "version": "repo-lines-v1:sha256:73bc7dc65871e023e08f5a0e94e854a420148153e049dab46946174b14f7400e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWEwMWZhZWViMzI5N2RlNmI3Yjc5ZjYyYjMxZmExYzdkODYyNmYwMzk1MzNjYzMzMzRkN2Q4MDhjMWU5MzRjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzcxMDBlMWZlYWI4YWIyYzNmOWVlMzQ0YTlmNGVmNjE2NmNiMWYyMzRlYzliZTU0ZTVjMjYzZDY3NTBhOTM4NSJ9"
+        },
+        {
+          "resource": "repo://src/mosemo/identity/presentation/auth/router.py#L516-L572",
+          "version": "repo-lines-v1:sha256:16682678660fd5f9104e586935627ed2da87ac84768ccec5a7c4937db1b911a8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyN2UwOGYyMDAxZjJkNWU2YjMzNjM3MDZjYjMwY2VmZjk1NTNlNzhjYjZjMjcyNTQ0NjZjMTA4YmJmY2Y1OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxZmNhNGYzY2VjMGZlMWE3YzBmYTBmYjc4NjEzMDc0MGYyYzY3NmVlZjliNTg3OWI5MmM3MDg4ZTIwMTYzNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxMmE1MTZjMjc1MWMwNDZhOGNjN2JlNDc1ZDA1YzdjOGE5NjNjOTE0ZTVjMjczMDEzZDE2M2EwMThkNTU2MTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T01:43:57.176Z"
+    "at": "2026-12-23T02:46:54.155Z"
   }
 }

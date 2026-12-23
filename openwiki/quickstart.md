@@ -5,7 +5,7 @@ description: 처음 보는 사람을 위한 Mosemo 서버 온보딩과 위키 �
 tags: [onboarding, quickstart, setup, wiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T15:41:26.359Z
+    at: 2026-12-23T02:46:54.155Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
@@ -17,7 +17,7 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-12-22T15:41:26.359Z" }
+generated: { by: "claude-code", at: "2026-12-23T02:46:54.155Z" }
 ---
 
 # Mosemo 서버 빠른 시작
@@ -34,7 +34,7 @@ Mosemo 서버는 Device가 관찰한 활동을 받아 날짜별 관찰 타임라
   uv run pre-commit install
   ```
 
-- `.env.example`을 `.env`로 복사해 값을 채운다. `.env`, `.env.test` 같은 비밀값 파일은 커밋하지 않는다. 프로세스별로 필요한 환경 변수는 [README.md](../README.md) 「Environment variables per process」를 본다. API 프로세스는 `AGENT_MODEL`(예: `openai:fake-model`, 로컬 확인용 `test`)이 필수이고, 실제 질문에 답하려면 그 모델 제공자의 키도 필요하다. 배치 job 프로세스는 `DB_*`, `TYPESAFE_API_KEY`(라벨 제안용), `GOOGLE_API_KEY`(Gemini 활동 임베딩용)를 필요로 한다. 선택 변수 `LABEL_PROVIDER`로 라벨 제안 엔진을 `jev`(기본) 또는 `gemini`에서 고르며, 다른 값이면 시작 시 실패한다. `gemini`일 때만 `REDIS_URL`이 필수이고(`jev`는 Redis 불필요), 분당 한도는 `GEMINI_DECISION_REQUESTS_PER_MINUTE`(기본 150)·`GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE`(기본 40000)로 조정한다.
+- `.env.example`을 `.env`로 복사해 값을 채운다. `.env`, `.env.test` 같은 비밀값 파일은 커밋하지 않는다. 프로세스별로 필요한 환경 변수는 [README.md](../README.md) 「Environment variables per process」를 본다. API 프로세스는 `AGENT_MODEL`(예: `openai:fake-model`, 로컬 확인용 `test`)과 `REDIS_URL`(로그인 세션·인증 코드)이 필수이고, 실제 질문에 답하려면 그 모델 제공자의 키도 필요하다. 배치 job 프로세스는 `DB_*`, `TYPESAFE_API_KEY`(라벨 제안용), `GOOGLE_API_KEY`(Gemini 활동 임베딩용)를 필요로 한다. 선택 변수 `LABEL_PROVIDER`로 라벨 제안 엔진을 `jev`(기본) 또는 `gemini`에서 고르며, 다른 값이면 시작 시 실패한다. `gemini`일 때만 `REDIS_URL`이 필수이고(`jev`는 Redis 불필요), 분당 한도는 `GEMINI_DECISION_REQUESTS_PER_MINUTE`(기본 150)·`GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE`(기본 40000)로 조정한다.
 
 ## 2. 로컬 의존 서비스와 개발 서버
 
@@ -47,7 +47,7 @@ uv run --env-file .env fastapi dev         # 개발 API 서버
 ```
 
 - Kafka를 띄우는 방법과 `BATCH_*` 설정은 [README.md](../README.md) 「Local Kafka」를 본다.
-- `docker-compose.yml`에는 `redis` 서비스(`redis:7.0-alpine`, `noeviction`, 루프백 6379)도 있다. [ADR 0020](../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)에 따라 로그인 세션과 모델 호출 한도를 Redis에 두기로 했고, 지금은 `LABEL_PROVIDER=gemini`인 batch 프로세스만 모델 호출 한도에 쓴다. 로그인 세션은 아직 쓰지 않는다(`DB_PORT=5432 docker compose up -d --wait redis`, [README.md](../README.md) 「Local Redis」). AWS 위치는 미정이다([AWS EKS 랩](operations/aws-eks-lab.md)).
+- `docker-compose.yml`에는 `redis` 서비스(`redis:7.0-alpine`, `noeviction`, 루프백 6379)도 있다. [ADR 0020](../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)에 따라 로그인 세션과 모델 호출 한도를 Redis에 둔다. API 프로세스는 로그인 세션·일회용 인증 코드에 항상 쓰므로 `REDIS_URL`이 필수이고, batch 프로세스는 `LABEL_PROVIDER=gemini`일 때만 모델 호출 한도에 쓴다(`DB_PORT=5432 docker compose up -d --wait redis`, [README.md](../README.md) 「Local Redis」). AWS 위치는 미정이다([AWS EKS 랩](operations/aws-eks-lab.md)).
 - 활동 배치 Consumer는 `poe batch-consumer`, 배치 job은 `poe batch-jobs serve`(상시) 또는 `poe batch-jobs run JOB_NAME`(한 번)으로 실행한다. 각 프로세스의 역할은 [영속성·메시징·배치 실행](architecture/persistence-and-messaging.md)을 본다.
 
 ## 3. 테스트
