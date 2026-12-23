@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:22ccb946df21bc1c3d8c904812893a63202add92a4b36ffeb9c5d0ae570cdc26",
+  "pageVersion": "sha256:4bd1bd4ab60d12959ae0f116e1e01990c4c26562c0f5876f0157ef8ba46db87f",
   "claims": [
     {
       "id": "claim_3b1d76219d594211bbeb646bee3ba670",
@@ -27,16 +27,6 @@
         {
           "resource": "repo://docker-compose.yml#L1-L40",
           "version": "repo-lines-v1:sha256:91db59afe96640589d46fa28aed3db27c291019d1087999c8a1b15787ed6794e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjAzNGUyZjkyN2JkZjI4YWU4MTRhMjcwYmM5MjViOGRkZGM1MzUyNGViOGViNzY3ZjQzZjQ2MDhlZmExYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTIwMjZlMWMxNTU0OWQ2MTI1OWYxMjczZmZlN2U5MjI3MDQ4NDRkMWI0OGU2YmE5N2VhMjJiZjE2ODAwOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxYzEwYWFiMzljNjk1MDk1MjE0Y2EzNzBkMWI2NDk5MGVjNzk5MmQwYjAwY2I1Yjg0OTYxNmFhNTJjYzNkMDgifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_6435f6224e6a4aa09ee635fb767059a2",
-      "statement": "API, 활동 Consumer, 배치 job, 마이그레이션은 각자 필요한 환경 변수만 시작 시 읽고 검증하며, API는 AGENT_MODEL과 REDIS_URL을, 배치 job은 DB_*, TYPESAFE_API_KEY, GOOGLE_API_KEY를 필수로 요구하고 LABEL_PROVIDER=gemini일 때만 REDIS_URL도 요구한다.",
-      "evidence": [
-        {
-          "resource": "repo://README.md#L40-L50",
-          "version": "repo-lines-v1:sha256:74373085dafe7b3aa5e79558718fb521044eece02818ecedcefe8656713f6057:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYTJkMzBjMGNkZjkzZWI1NGUxNjFhOWIzODI1Mzc3ZGE2MzRhZjAwYzIxZGJjM2FhOTdmZDFhYTlkNDJhMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0OWRlYWMxYzhlMThkMDRkN2RhYmQ3NWViOGUyMjc3YjhmOWM0YzZjZmVhNGM0ZDFlZmQ3M2Q4MWRlNzRiZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0NjY3Nzg4ZDIxODBlMzA3ZjgxODgwYjIxOGYxYTZmODY2MDJlYTNjNjZjZDM3MTlmOGJkMjM1ZDk3YWM0OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzZTVjMzJhMDA2ZWNhYWNkNzk0M2MyMjMwMmE5MWFkNjFiMmM5OTgxNDRlY2Q5ZDJlZGY4MThiMTU0YzZjYmMifQ"
         }
       ]
     },
@@ -95,8 +85,22 @@
       ]
     },
     {
-      "id": "claim_61873b7d2daf43c1a0ef28bbc45487bc",
-      "statement": "docker-compose.yml의 로컬 redis 서비스는 `DB_PORT=5432 docker compose up -d --wait redis`로 띄우며, API 프로세스는 로그인 세션에 항상, batch 프로세스는 gemini 모델 호출 한도에만 REDIS_URL로 쓴다.",
+      "id": "claim_0713c7b3cae746439eab5d8dfd2fc024",
+      "statement": "API 프로세스는 AGENT_MODEL과 REDIS_URL을 필수로 요구하고, 배치 job은 DB_*, TYPESAFE_API_KEY, GOOGLE_API_KEY를 요구하며 LABEL_PROVIDER=gemini일 때만 REDIS_URL도 요구한다.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L38-L52",
+          "version": "repo-lines-v1:sha256:8e19acc6b2481332653bdb99e98e87466a34d1fd4b8435c7040ed1a6ff1292c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NDYyZTI0ODg4Nzc5Y2MyMDlmNGExNjIyZDBkZTllMDNkZDA0NzhhOTJlOTQ0MzNjMzUwODQ0NTBlMzFhMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwY2E5YzEzNmMzMmQ4ZjIwMzU2NWE1NDZiM2NmZDRkZjUwZmFiZmI2ZThkZjAzYmQxMTdmNTA1Nzg3YTQxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTUxOTMyMTgyZjIyNGY4NDI2ZGMwMmIwZTI4N2UxZDc0NjA0ZjEzZWI1YjczZDU4OWE5ZDg4MTk3NWE1MjIifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/entrypoints/api/config.py#L116-L120",
+          "version": "repo-lines-v1:sha256:0ac885e7aff63ecab756e283d1425c3b0920d00ff01187ff93d95c11855b81d7:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY4YzMzNTI0MmFhNjhlMTIyNjk3MmVmYzIwN2ZlOTk4YzhhMTlmNjU2NzM3OTY4ZWFlNDk4ZjM4Nzg2NGNiMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM0NWRkNjZhNDQ2NDYzZmMwMzNlMjcyNTFmNWQxNzBlODZjZmM4ODI3NDExMzQ4OGNlZGRiZTU1NTJhMmEyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzcxMDBlMWZlYWI4YWIyYzNmOWVlMzQ0YTlmNGVmNjE2NmNiMWYyMzRlYzliZTU0ZTVjMjYzZDY3NTBhOTM4NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b19feb0141c4b43a13e6370fc940b16",
+      "statement": "docker-compose.yml의 로컬 redis 서비스는 `DB_PORT=5432 docker compose up -d --wait redis`로 띄우며, API는 로그인 세션·인가 코드에 항상, batch는 gemini 라벨 호출 한도에 LABEL_PROVIDER=gemini일 때만 쓴다.",
       "evidence": [
         {
           "resource": "repo://README.md#L58-L77",
@@ -111,6 +115,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T02:46:54.155Z"
+    "at": "2026-12-23T02:49:21.272Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a41bf7d920b2bff61305a7df718f855d32ff09e0361637586d94905dcd7e6cae",
+  "pageVersion": "sha256:ed5060cc04cc85a56412a8fc7ec51443d3781be24a7a6d135c2ac856e1e57f5b",
   "claims": [
     {
       "id": "claim_a8566894407046f1b480ac28882ee551",
@@ -351,7 +351,7 @@
       "statement": "ADR 0017은 계정 삭제 job을 retention BC에 두고 삭제는 여러 트랜잭션에 걸쳐 진행하며 중단 시 다음 실행이 처음 단계부터 다시 하기로 결정했다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L62-L80",
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L65-L83",
           "version": "repo-lines-v1:sha256:0744d3e1dd329ac95a47f971f093de45f33f39d74a0a70e97e424d884eb58eed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZTQzNmQyYmFiZDYzOGFkZTg2NzkxZTE2MmU3ZGU1YTZiMWIzMTI4YzZhZTllZDkzNTA0ZmJmM2M1M2RjOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiM2YwNjI4MGM2NzhmMTI1YzRhZTdmNjhjMmYwODliMmQyYjhiNDEzNDUzZDViYjEwMzAyMTdjNjUxNWYwMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMzRmZDIwN2JhMDFkNmUxM2M0NzEzNjdlZTAxM2E2ZmFkNWRhN2NkOTExZmIyZTI2NTNjOWY0NDk2N2RjYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwOTU4ZWZlZjIyMDM4YWFkNTQ5ZmE1YjY2NWFlOGU1M2FlNjVhMWViMGY2NWUxZWQ3MTRhNWVjYmY1ODk0ZTIifQ"
         }
       ]
@@ -525,10 +525,24 @@
           "version": "repo-lines-v1:sha256:7c34fc8cd3200f0f8c629add1f11b9787adad2fde1ef89be5270c8723aba14d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4NGNlMjdhNTZjM2ViODQ2ZWY4MTgzZmFiMTE3N2E3NTA4M2M2ZGNjMTNkMTQ3Nzg2ZWM5MWQ5OTMyM2JiZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_b3a49dea273e464ab74d3e29689228b8",
+      "statement": "로그인 세션은 Redis에 세션별 해시(계정 ID·현재 리프레시 digest)와 계정별 세션 ID 집합으로 저장되며, 리프레시 회전 Lua script는 저장된 digest가 제시된 것과 다르면 세션을 지우고 세션이 없으면 만들지 않는다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/identity/infrastructure/login_sessions.py#L1-L60",
+          "version": "repo-lines-v1:sha256:d0de4f9f8287a59987be35ab609b7e0fa432c2e5ee6a88b3a82a4b80edb3b33b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNjdlYmY0NDJkY2RhYzZjOTg5MjM2YmMwMTdhODkwNjJjNDJkZDFlYTE3NmEzMzExM2YzZmU4NDAyNmU4ZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0MjQyYjM4YzlhYzVjODJmMGFlYWZhYjAyNWRkNjdiOTcwMWFlMGI5MDU0ZTNmMWVjN2U4MmM3ZDU2NjY1OGEifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/identity/infrastructure/login_sessions.py#L115-L130",
+          "version": "repo-lines-v1:sha256:9edb0c2a1f59d60492d6fbfe7b71ae7a0213b0483e7b0ea97555724eb4d885e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNmEwMTg2YTAwM2I4MzQ4OWM5MzYyMWI5YmNkMjhlYjAxYzEzYWE0OTQ0OTlmZjJiNGNlYzE1NTc2NDQ1MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMDJmODJmMjlkZGI3MjIzNjcxZjJmNzI1NjVkYjgzNWIyNjY2MTFmMjk3YjFmMTA1MGExMmVmYzI3MWE2ZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmNTBiOTViNzI0NWQ5NGIwMGIwNDkwM2JiNTM1YzVkY2VlZTE0M2ZjMDBjMWMzNjMyYmQ5ZWYwZTUwNDlkNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0MjY3YWQ2ZmRiZDJlOWNlNDIxMTZhNmRkMjdiOTRmYmRmZGQ3ZGYwMWZkNzk2NzU5OGZhYTA2MjEyMzVmNWMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T15:41:26.359Z"
+    "at": "2026-12-23T02:49:21.272Z"
   }
 }

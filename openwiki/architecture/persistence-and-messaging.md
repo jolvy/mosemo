@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T15:41:26.359Z
+    at: 2026-12-23T02:49:21.272Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -55,6 +55,8 @@ sources:
     resource: repo://src/mosemo/entrypoints/consumer/activity_batches.py
   - id: openwiki-source-23befb1041268b878cf2ec94
     resource: repo://src/mosemo/entrypoints/consumer/replay.py
+  - id: openwiki-source-021eeecf20993a00a2063ef5
+    resource: repo://src/mosemo/identity/infrastructure/login_sessions.py
   - id: openwiki-source-27c8ad8557a3dd8a200e0245
     resource: repo://src/mosemo/labeling/application/embeddings.py
   - id: openwiki-source-ecc61ca58fb11d2321ca08b6
@@ -99,7 +101,7 @@ sources:
     resource: repo://src/mosemo/shared/presentation/schemas.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-22T15:41:26.359Z" }
+generated: { by: "claude-code", at: "2026-12-23T02:49:21.272Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -248,13 +250,14 @@ sequenceDiagram
 - 스케줄러는 UTC `AsyncIOScheduler`이며 모든 job에 `max_instances=1`, `coalesce=True`, `misfire_grace_time=None`을 적용한다. 종료할 때는 실행 중 job을 취소하고 최대 10초 기다린다.
 - 상시 프로세스는 단일 인스턴스를 가정하며 분산 잠금이 없다.
 
-## Redis(모델 호출 한도만 사용 중)
+## Redis(로그인 세션·인가 코드·모델 호출 한도)
 
 근거: [ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md), [docker-compose.yml](../../docker-compose.yml), [model_call_limits.py](../../src/mosemo/labeling/infrastructure/model_call_limits.py)
 
 - 업무 데이터의 원본은 PostgreSQL이다. ADR 0020은 잃어도 다시 만들 수 있는 값(로그인 세션 30일, 일회용 인증 코드 60초, 분 단위 모델 호출 한도)만 Redis에 두기로 했다. 모든 키에 만료를 두고 `maxmemory-policy noeviction`으로 세션이 조용히 밀려나지 않게 한다.
 - Redis를 쓸 수 없으면 인증이 필요한 API·로그인·토큰 갱신은 503으로 거절하고, 라벨 제안 job은 모델을 호출하지 않고 다음 실행으로 넘기며 시도 횟수는 늘리지 않는다.
-- 반영된 것은 로컬 `docker-compose.yml`의 `redis` 서비스(`redis:7.0-alpine`, 루프백 6379, `redis-cli ping` healthcheck)와 batch의 모델 호출 한도다. 로그인 세션·인증 코드와 AWS 배포는 뒤따르는 작업이며 AWS 위치는 정하지 않았다.
+- 반영된 것은 로컬 `docker-compose.yml`의 `redis` 서비스(`redis:7.0-alpine`, 루프백 6379, `redis-cli ping` healthcheck), batch의 모델 호출 한도, API의 로그인 세션·일회용 인가 코드다. AWS 배포 위치는 정하지 않았다.
+- 로그인 세션([login_sessions.py](../../src/mosemo/identity/infrastructure/login_sessions.py))은 세션 ID별 해시(`mosemo:login-session:{id}`: 계정 ID와 현재 리프레시 토큰의 digest)와 계정별 세션 ID 집합(`mosemo:account-login-sessions:{계정}`)으로 저장한다. 리프레시 회전은 Lua script가 저장된 digest가 제시된 digest와 같을 때만 새 digest로 바꾸고, 다르면(재사용) 세션을 지우며, 세션이 없으면 만들지 않는다. 계정 삭제 요청은 집합으로 그 계정의 세션을 모두 지운다. 일회용 인가 코드는 `AuthorizationCodeStore`가 코드 digest를 키로 TTL과 함께 저장한다. 이전 native 인가 코드의 PostgreSQL 테이블은 마이그레이션 `a5b6c7d8e9f0`이 삭제했다.
 - 클라이언트(`platform.redis.client.create_redis_client`)는 소켓·연결 타임아웃 2초, 재시도 없음이라 장애가 한 실행을 오래 붙잡지 않는다. 만들 때는 접속하지 않는다.
 - `RedisModelCallLimiter`는 모델별 키 `mosemo:model-rate-limit:{model}`의 sorted set에 슬라이딩 윈도(60초)로 호출을 기록한다. 예약 Lua script(`#!lua`라 Redis 7.0 이상 필요, 메모리가 가득 차면 쓰기를 거절)가 Redis `TIME`을 기준으로 오래된 항목을 지우고 요청 수와 입력 토큰 합이 모두 한도 안일 때만 항목(`{예약 ID}:{토큰}`)을 추가한다. 예약 때는 입력 토큰 1000을 잡고, 답을 받으면 `record`가 같은 점수로 실제 토큰 수로 바꾼다. 한도가 차면 가장 오래된 항목이 빠질 때까지 기다리되 누적 대기가 `max_wait`(60초)를 넘길 것 같으면 `SuggestionRateLimitedError`를 낸다.
 - Redis 오류는 예약에서 `SuggestionRateLimitedError`로 바뀌어(경고 로그에는 예외 타입만) 모델을 부르지 않고 시도를 돌려준 뒤 그 실행을 멈추며, `record` 오류는 로그만 남기고 예약 토큰이 유지된다.

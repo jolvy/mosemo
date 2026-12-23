@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:989115c3388022e34ecef195708c5c641c98ea78d8e42ecbdf44c55584ba27a9",
+  "pageVersion": "sha256:b7ce47f54f1ab47d5eedc447fab5df57d2df68393429050a596abd06644f1b49",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -55,7 +55,7 @@
           "version": "repo-lines-v1:sha256:b6f15d27ce21a28c0535d4958137a793ba7c9c4f484e4b8dd8ba1b58b929f790:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiYzcxM2VkZDYyZjUxN2Q0MWNlNmRiNGVjNmZhMWNjYzdhMzEzZTQyNWU0NjEyZTUzMWMyM2Y2MzQ4NWE5NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzNDcyNjZhMTFiOTg1MWZjNzJjOWE2NjgwZWNjOGU0YzAzOTczYzQ3MzFlMTQyODUwMGUwZDFlODQxYTcyNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMjg0ZDg1OTQ0MWE5MzZhNjhhMDNkMmQzOWExMzcxYjgzZmQ3NWIyMTY3OGM4YWRmMjc1YmZhYzA4MjZlZjAifQ"
         },
         {
-          "resource": "repo://docs/prd/focus-sessions.md#L33-L33",
+          "resource": "repo://docs/prd/focus-sessions.md#L34-L34",
           "version": "repo-lines-v1:sha256:b7d84dc2ca1829595e55d977addb3e44108a68eb7f399df0a2daced547949d03:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkODRkYzJjYTE4Mjk1OTVlNTVkOTc3YWRkYjNlNDQxMDhhNjhlYjdmMzk5ZGYwYTJkYWNlZDU0Nzk0OWQwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkODRkYzJjYTE4Mjk1OTVlNTVkOTc3YWRkYjNlNDQxMDhhNjhlYjdmMzk5ZGYwYTJkYWNlZDU0Nzk0OWQwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDA4ZTMwM2MwNDk5MGZmOWI2ODExN2YwZjk3NTVhMGE2Y2ViMTQwZTg1ZmZiZTI4YzQ5MTU2OWQ4NTkxOTRlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDBlN2E0MDhmNDM2YWVhYmViOTJmZTE0M2YzOGYxNDhiYTFhZjQzYmQ1M2M1ZDljNzdkYTg1NDI2NjE3MjE3NSJ9"
         }
       ]
@@ -82,11 +82,11 @@
     },
     {
       "id": "claim_2468e8f236ff4a9ba0b3cc28953de07b",
-      "statement": "활동 분석 요구사항은 계정 삭제를 DELETE /api/v1/accounts/me(204)로 요청하고, 요청 즉시 그 계정의 로그인 세션을 모두 지우며, 삭제됨 계정의 토큰 발급은 403 AUTH_ACCOUNT_DELETION_PENDING, refresh 갱신은 401 AUTH_INVALID_REFRESH_TOKEN으로 거절하고, 삭제 배치는 새벽 4시(KST)와 배치 프로세스 시작 시 도는 것으로 정한다.",
+      "statement": "활동 분석 요구사항은 계정 삭제를 DELETE /api/v1/accounts/me(204)로 요청하고, 삭제됨 계정의 토큰 발급은 403 AUTH_ACCOUNT_DELETION_PENDING으로 거절하며 삭제 배치는 새벽 4시(KST)와 배치 프로세스 시작 시 도는 것으로 정한다.",
       "evidence": [
         {
-          "resource": "repo://docs/requirements/activity-analytics.md#L308-L325",
-          "version": "repo-lines-v1:sha256:41b2d4d65c85dc2879c6e895a01779beea0d546ac4b0f26f907d7780670e5696:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMzIxMjNhM2ViZTY4YjlhODU3NDAyMGQ4NjIyZWE0MjQ2MTc2ZTcwM2ExYzAxZTE0YTIyOGQzNWEyOTk0YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNTZkNjY3ZTE5MGFiMjQyZGZmZWFjZDNhMjNlZDNjMDI0YzQxNDI1ZjZiOTRiNmI0YTk3ZmQ2NWE4YWNmN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YzY3ODc4YTVjMzc2NWQ3ZTA2MmQ0YTkxNWE2MTM5NWM4MTFkNjg1YmYzYmFjZjg5NjM4MmNiMWEwYTczYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NTYxYTExZDYxNjcwNTk3YzhiMmY5N2M2ZGI5OTZmMGRmZTljNzFmMjc5M2IyMzdhMjg1MWM0ZWM0NzhiNGMifQ"
+          "resource": "repo://docs/requirements/activity-analytics.md#L308-L332",
+          "version": "repo-lines-v1:sha256:a5dcd30d2d6f47d3b588421bcbfbc1e62a13e7d63d7268cf07e4172145e64097:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMzIxMjNhM2ViZTY4YjlhODU3NDAyMGQ4NjIyZWE0MjQ2MTc2ZTcwM2ExYzAxZTE0YTIyOGQzNWEyOTk0YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YzY3ODc4YTVjMzc2NWQ3ZTA2MmQ0YTkxNWE2MTM5NWM4MTFkNjg1YmYzYmFjZjg5NjM4MmNiMWEwYTczYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhN2I1MDEyMjBhYmM0NjFiZGUyNmViYzc2MzYwYjBlYjc0NWY0NzE4ZTUwN2NiOWEyOWRjNWRkMzk3Njg2MTQifQ"
         }
       ]
     },
@@ -147,12 +147,12 @@
       "statement": "The focus-sessions PRD requires a new session's startedAt within 24 hours before server processing time up to that time, and a first completion's endedAt between startedAt and processing time, otherwise 422 INVALID_ARGUMENT; same-content retries skip the range check.",
       "evidence": [
         {
-          "resource": "repo://docs/prd/focus-sessions.md#L26-L32",
+          "resource": "repo://docs/prd/focus-sessions.md#L27-L33",
           "version": "repo-lines-v1:sha256:82e25bb90ccb20797ab5f3c0d4bb15bc0af11e6da4216c977ec381ea214b94f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQxYjRiMWRhNjBlZjVmMzBiOTFjOTJlMWE5ZTYyYzg4MGEzMWVmZjg0NWE0YTlhYTQzNGY4NzE4ZmI4ZDZmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdkNzlmM2IyZGY2YjdlNTU0NzE1MTYxZWIxNGIzMDhmYjUyYTE3MjJiOTFmYTQ2OWI4NDk3OGMwY2M0OWI0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjYxZTQ5MTY3ZTM1YzRlODYwYzBmZjAyYTk1YzM1ZDlkZGVmZjA5YWFhZTYzMGRkNWYwMDU4NGFiY2YyNmQ2ZCJ9"
         },
         {
-          "resource": "repo://docs/prd/focus-sessions.md#L55-L62",
-          "version": "repo-lines-v1:sha256:04e293477904756d2ceaee6f2e8452c869250167d75d5cf999584f94765ed255:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA4MGYzY2JkYTU0MzJlYzhkYjYwNzA0NjQxMmQwZTI2ODFmOTdmZTAzMzBlYzdmN2Y0Mzg0NGRmMzg2ZDcyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY5ZDNjNDAzZjNmYTNmOTY2ZDFkODhmYWM5NjAzZjkyZTFiMWUyMmFiMGEzNDlmYmEyN2EzNjdmYTVmZTJlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzEzY2IyY2JhNWViZjI4YzNhY2VjNGE1MGMzNWU3YTkyODkxNjdhNDQzZTFmNTdjZDBkMWU0MTkzMTFjYzhjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjExZmUxNWE0MjA5OGY5ZTFmYTMxN2UyMDQ0NzhkMmI4MWVmNWU0OTY3ZDg5YzgxZTFiNmY1YzAxMzhjMzNhMCJ9"
+          "resource": "repo://docs/prd/focus-sessions.md#L66-L80",
+          "version": "repo-lines-v1:sha256:d219d66563844cc6a4471e81670bb0c3167d8df6866356a3fad3196b443af3f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwODBmM2NiZGE1NDMyZWM4ZGI2MDcwNDY0MTJkMGUyNjgxZjk3ZmUwMzMwZWM3ZjdmNDM4NDRkZjM4NmQ3MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOWQzYzQwM2YzZmEzZjk2NmQxZDg4ZmFjOTYwM2Y5MmUxYjFlMjJhYjBhMzQ5ZmJhMjdhMzY3ZmE1ZmUyZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxM2NiMmNiYTVlYmYyOGMzYWNlYzRhNTBjMzVlN2E5Mjg5MTY3YTQ0M2UxZjU3Y2QwZDFlNDE5MzExY2M4YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxMWZlMTVhNDIwOThmOWUxZmEzMTdlMjA0NDc4ZDJiODFlZjVlNDk2N2Q4OWM4MWUxYjZmNWMwMTM4YzMzYTAifQ"
         }
       ]
     },
@@ -165,10 +165,24 @@
           "version": "repo-lines-v1:sha256:e335a16d085deb92255729b30328c20ca79492b2f37304fb123db04c7d97bb0d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDMyMWQxOWMxZDhkY2E1YTdjMmY3ZmJlNWRmNmZlYWVmNDZjY2RlZTUwMmFlYWI2ODU1ZDgxMWZjMWYyNjg0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDkxNWZmMjY3NmJhZWJlYTlhZWYwNjc1YjY2YTQzNzAxY2VmOWIzZTA0ODNmNWM5MzQ4MjBiYTZhYzNiOTBhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjcyNTUyYzNjYTllOWI3OGI3ZDdmYWY2NTA5ZmFmMWUyODBkYmM0YmJiZTdjYTg4MjRlMjU3MzI2Y2YyMmI5NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_ba9dc5a65a0a4e70aae25c99b9c2a231",
+      "statement": "focus-sessions PRD는 macOS 앱의 일시정지·복구를 정한다. 자동 일시정지 뒤 자동 재개하지 않고, 세션 상태를 기기에 저장해 재시작 시 일시정지 상태로 복구하며, 서버 API 계약은 바꾸지 않는다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/prd/focus-sessions.md#L36-L48",
+          "version": "repo-lines-v1:sha256:7f82314e1e4819e2b1a09602edadf22d34885ec638d0c0494c55769897bd10d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3Y2Y4YzUwZmE5OGE5YzgzMTQ5MjNiYTI3ZGNhZDI0YTVkNWZkMzU0MDU5MmY5YzM0YTJiZTU2YWUwMmQ2MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlOTJmYTQwMjUwZWRhZmJhYjdiYzAwODc4NmIxMDBhNjM2YTM4MmNjYTU3ZmU5ZWNlM2M2MDMwMmRkYzM5YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjM2MwYzIzNmMwNWRkMmE5NWIxMWVlMTE2NzJkMWYwYzJhNjZmODA5NzYzZDk1ZDAxOWJiZjY3MzY0YmJkMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiNThjOWI1MDFjN2RkMDA2Mjg2NzBhYzYxZDNmYTMxY2JjNmU5MTkwYjg1OTFjZDRlNDlmMGMzNWY1NzcyMzAifQ"
+        },
+        {
+          "resource": "repo://docs/prd/focus-sessions.md#L72-L78",
+          "version": "repo-lines-v1:sha256:fef691451225347e4041e005ab962f73f8fab22f31d06deddbf50004e75a2767:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5OGJjYjEyZWE0NmU2NjFkNTQ5OTkyYTA0MTJiZTBkOGM0NzQ2NmI2YjNiODQ1YmY2YjMyMDA0OTE3YzY5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQyMDQxNGFhZjdhMTA1ZDBiY2E4MWYzMDZkNDlmOTM5ZThiZjNlMzg0YTVmYWJkYmZiZTEyZmIzZWE2N2MyYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzMyMDZiMTMzMzM3OGZkOGNmNzgwZmU0YjFkOWY1ZmRhN2VkNjM3OThiNTNjYTBmYTEyMmE5OWRkZWM5ZWM1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQxMGUxMWRiZmI1MzMzNTI4NGRlODRlNmUyZTg0NjlhMGZmN2I2ZTFhZGEwNGMyZjJkYjFlNDMyNmM5ZTg1MSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T02:46:54.155Z"
+    "at": "2026-12-23T02:49:21.272Z"
   }
 }
