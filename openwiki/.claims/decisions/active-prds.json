@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1ca55cf31c8a7ff5224ff3a7d382e9c0c7b8ff2c2413fa2601d8bb835ee46e63",
+  "pageVersion": "sha256:989115c3388022e34ecef195708c5c641c98ea78d8e42ecbdf44c55584ba27a9",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -82,11 +82,11 @@
     },
     {
       "id": "claim_2468e8f236ff4a9ba0b3cc28953de07b",
-      "statement": "활동 분석 요구사항은 계정 삭제를 DELETE /api/v1/accounts/me(204)로 요청하고, 삭제됨 계정의 토큰 발급은 403 AUTH_ACCOUNT_DELETION_PENDING으로 거절하며 삭제 배치는 새벽 4시(KST)와 배치 프로세스 시작 시 도는 것으로 정한다.",
+      "statement": "활동 분석 요구사항은 계정 삭제를 DELETE /api/v1/accounts/me(204)로 요청하고, 요청 즉시 그 계정의 로그인 세션을 모두 지우며, 삭제됨 계정의 토큰 발급은 403 AUTH_ACCOUNT_DELETION_PENDING, refresh 갱신은 401 AUTH_INVALID_REFRESH_TOKEN으로 거절하고, 삭제 배치는 새벽 4시(KST)와 배치 프로세스 시작 시 도는 것으로 정한다.",
       "evidence": [
         {
-          "resource": "repo://docs/requirements/activity-analytics.md#L308-L330",
-          "version": "repo-lines-v1:sha256:83383b72ab64085944da8cf91c2f67690bea8d9484583c99696bbf7d867a3f0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMzIxMjNhM2ViZTY4YjlhODU3NDAyMGQ4NjIyZWE0MjQ2MTc2ZTcwM2ExYzAxZTE0YTIyOGQzNWEyOTk0YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YzY3ODc4YTVjMzc2NWQ3ZTA2MmQ0YTkxNWE2MTM5NWM4MTFkNjg1YmYzYmFjZjg5NjM4MmNiMWEwYTczYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhN2I1MDEyMjBhYmM0NjFiZGUyNmViYzc2MzYwYjBlYjc0NWY0NzE4ZTUwN2NiOWEyOWRjNWRkMzk3Njg2MTQifQ"
+          "resource": "repo://docs/requirements/activity-analytics.md#L308-L325",
+          "version": "repo-lines-v1:sha256:41b2d4d65c85dc2879c6e895a01779beea0d546ac4b0f26f907d7780670e5696:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMzIxMjNhM2ViZTY4YjlhODU3NDAyMGQ4NjIyZWE0MjQ2MTc2ZTcwM2ExYzAxZTE0YTIyOGQzNWEyOTk0YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlNTZkNjY3ZTE5MGFiMjQyZGZmZWFjZDNhMjNlZDNjMDI0YzQxNDI1ZjZiOTRiNmI0YTk3ZmQ2NWE4YWNmN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YzY3ODc4YTVjMzc2NWQ3ZTA2MmQ0YTkxNWE2MTM5NWM4MTFkNjg1YmYzYmFjZjg5NjM4MmNiMWEwYTczYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NTYxYTExZDYxNjcwNTk3YzhiMmY5N2M2ZGI5OTZmMGRmZTljNzFmMjc5M2IyMzdhMjg1MWM0ZWM0NzhiNGMifQ"
         }
       ]
     },
@@ -169,6 +169,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T14:14:00.855Z"
+    "at": "2026-12-23T02:46:54.155Z"
   }
 }
