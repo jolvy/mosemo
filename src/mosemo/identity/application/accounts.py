@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -5,13 +6,17 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.identity.domain.accounts import Account
+from mosemo.identity.domain.login_sessions import SessionStoreUnavailableError
 from mosemo.identity.infrastructure.accounts import AccountRepository
+from mosemo.identity.infrastructure.login_sessions import LoginSessionStore
 from mosemo.identity.infrastructure.queries import AccountQuery
 from mosemo.platform.database.transactions import read_snapshot, unit_of_work
 from mosemo.shared.application.clock import Clock
 from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.application.use_case import UseCase
 from mosemo.shared.domain.timezones import Timezone
+
+logger = logging.getLogger(__name__)
 
 
 class AccountNotFoundError(Exception):
@@ -54,12 +59,24 @@ class ChangeAccountTimezone(UseCase):
 
 class RequestAccountDeletion(UseCase):
     """Mark the account deleted in one transaction under the account lock, so
-    no source write of the account runs at the same time."""
+    no source write of the account runs at the same time, then delete all of
+    its login sessions.
+
+    The deletion is settled once committed: a session store failure after it
+    is only logged, and a refresh of a remaining session is refused by the
+    account check.
+    """
 
     def __init__(
-        self, *, accounts: AccountRepository, dispatcher: EventDispatcher, clock: Clock
+        self,
+        *,
+        accounts: AccountRepository,
+        sessions: LoginSessionStore,
+        dispatcher: EventDispatcher,
+        clock: Clock,
     ) -> None:
         self._accounts = accounts
+        self._sessions = sessions
         self._dispatcher = dispatcher
         self._clock = clock
 
@@ -70,6 +87,13 @@ class RequestAccountDeletion(UseCase):
             if account is None:
                 raise AccountNotFoundError
             account.request_deletion(self._clock())
+        try:
+            await self._sessions.delete_account_sessions(account_id)
+        except SessionStoreUnavailableError:
+            logger.warning(
+                "login sessions of a deleted account were not deleted",
+                extra={"operation": "account_deletion"},
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +148,6 @@ class AccountDirectory:
         ]
 
     async def purge_account(self, db_session: AsyncSession, account_id: UUID) -> None:
-        """Delete the account's devices, authorization codes, and account row in
-        the caller's transaction; the other contexts' rows must be gone first."""
+        """Delete the account's devices and account row in the caller's
+        transaction; the other contexts' rows must be gone first."""
         await self._account_rows.delete_with_devices(db_session, account_id)

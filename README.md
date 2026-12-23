@@ -44,7 +44,7 @@ Each process reads and validates only the variables it uses when it starts.
 
 | Process | Required | Optional |
 | --- | --- | --- |
-| API (`mosemo.entrypoints.api`) | `DB_*`, `MOSEMO_ENV`, `KAKAO_*`, `AUTH_JWT_SECRET_KEY`, `AUTH_MACOS_CALLBACK_URI`, `AGENT_MODEL` | `BATCH_*`, other `AUTH_*`, other `AGENT_*`, the `AGENT_MODEL` provider key (needed to answer questions) |
+| API (`mosemo.entrypoints.api`) | `DB_*`, `MOSEMO_ENV`, `KAKAO_*`, `AUTH_JWT_SECRET_KEY`, `AUTH_MACOS_CALLBACK_URI`, `AGENT_MODEL`, `REDIS_URL` (login sessions and authorization codes) | `BATCH_*`, `AUTH_ACCESS_TOKEN_TTL_SECONDS` (default 900), `AUTH_REFRESH_TOKEN_TTL_SECONDS` (default 2592000), other `AUTH_*`, other `AGENT_*`, the `AGENT_MODEL` provider key (needed to answer questions) |
 | Activity Consumer (`mosemo.entrypoints.consumer`) | `DB_*` | `BATCH_*` |
 | Batch jobs (`mosemo.entrypoints.batch`) | `DB_*`, `TYPESAFE_API_KEY`, `GOOGLE_API_KEY` (Gemini activity embeddings) | `LABEL_PROVIDER` (label proposal engine: `jev` (default, TypeSafe Jev) or `gemini` (Gemini Decisions API `gemini-decision-2`); any other value fails at startup), `REDIS_URL` (required when `LABEL_PROVIDER=gemini`; every batch process shares the `gemini-decision-2` call limits through it; unused for `jev`), `GEMINI_DECISION_REQUESTS_PER_MINUTE` (default 150, at least 1), `GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE` (default 40000, at least 1000) |
 | Migrations (`alembic`) | `DB_*` | — |
@@ -59,6 +59,14 @@ uv run pre-commit run --all-files
 
 `docker-compose.yml` has a `redis` service on loopback port 6379
 ([ADR 0020](docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)).
+The API process always uses it through `REDIS_URL` and does not start
+without it. Signing in stores a one-time authorization code there;
+`POST /api/v1/auth/token` exchanges the code for a 15-minute access token and a
+30-day refresh token that holds one login session there.
+`POST /api/v1/auth/refresh` rotates the refresh token, and
+`POST /api/v1/auth/logout` ends the login session. While Redis cannot be used,
+these and every authenticated API answer 503 `AUTH_SESSION_UNAVAILABLE`.
+
 The batch jobs process uses it through `REDIS_URL` only when
 `LABEL_PROVIDER=gemini`: every batch process shares the per-minute request and
 input token limits of `gemini-decision-2` there. While Redis cannot be used,

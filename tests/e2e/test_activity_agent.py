@@ -20,10 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.identity.domain.accounts import Account, AccountProvider
-from mosemo.platform.clock import utc_now
 from tests.support.agent import stream_events
-from tests.support.e2e import E2eSystem
-from tests.support.identity import token_service
+from tests.support.e2e import E2eSystem, sign_in_account
 
 QUESTIONS = "/api/v1/agent/questions"
 STREAM = "/api/v1/agent/questions/stream"
@@ -32,7 +30,10 @@ CONVERSATIONS = "/api/v1/agent/conversations"
 
 @pytest_asyncio.fixture
 async def client(
-    e2e_system: E2eSystem, e2e_database_url: str, identity_config: IdentityConfig
+    e2e_system: E2eSystem,
+    e2e_database_url: str,
+    e2e_redis_url: str,
+    identity_config: IdentityConfig,
 ) -> AsyncIterator[httpx2.AsyncClient]:
     engine = create_async_engine(e2e_database_url)
     async with AsyncSession(engine, expire_on_commit=False) as session:
@@ -41,7 +42,7 @@ async def client(
         )
         session.add(account)
         await session.commit()
-    token = token_service(identity_config).issue_access_token(account.id, now=utc_now())
+    token = await sign_in_account(e2e_redis_url, identity_config, account.id)
     async with httpx2.AsyncClient(
         base_url=e2e_system.base_url,
         headers={"Authorization": f"Bearer {token}"},

@@ -32,6 +32,7 @@ OPENAPI_TEST_ENVIRONMENT = {
     "AUTH_AUTHORIZATION_CODE_TTL_SECONDS": "60",
     "AUTH_MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
     "AGENT_MODEL": "openai:fake-model",
+    "REDIS_URL": "redis://localhost:6379/0",
 }
 OPENAPI_SNAPSHOT_PATH = Path(__file__).resolve().parents[3] / "openapi" / "openapi.json"
 _PUBLIC_ERROR_SPECS = tuple(member for enum in REGISTERED_ERROR_DOCS for member in enum)
@@ -347,7 +348,7 @@ def test_public_error_examples_match_status_and_common_schema(
     ) == {"REQUEST_ROUTE_NOT_FOUND", "ACTIVITY_DEVICE_NOT_FOUND"}
     assert set(
         activity_responses["503"]["content"]["application/json"]["examples"]
-    ) == {"ACTIVITY_DELIVERY_UNAVAILABLE"}
+    ) == {"ACTIVITY_DELIVERY_UNAVAILABLE", "AUTH_SESSION_UNAVAILABLE"}
     assert activity_responses["503"]["headers"]["Retry-After"]["schema"] == {
         "type": "string",
         "const": "1",
@@ -552,7 +553,8 @@ def test_account_deletion_openapi_contract(openapi_document: dict[str, Any]) -> 
         "AUTH_INVALID_ACCESS_TOKEN"
     }
     assert set(responses["503"]["content"]["application/json"]["examples"]) == {
-        "AUTH_ACCOUNT_BUSY"
+        "AUTH_ACCOUNT_BUSY",
+        "AUTH_SESSION_UNAVAILABLE",
     }
     assert responses["503"]["headers"]["Retry-After"]["schema"] == {
         "type": "string",
@@ -736,7 +738,51 @@ def test_the_answer_stop_documents_its_two_success_responses(
         "$ref": "#/components/schemas/QuestionResponse"
     }
     assert "content" not in responses["204"]
-    assert set(responses) == {"200", "204", "401", "404", "405", "422", "500"}
+    # 503 is the login session store's, which every Bearer operation has (#537).
+    assert set(responses) == {"200", "204", "401", "404", "405", "422", "500", "503"}
     [parameter] = operation["parameters"]
     assert parameter["name"] == "question_id"
     assert parameter["schema"]["format"] == "uuid"
+
+
+def test_every_operation_that_uses_the_login_session_documents_its_503(
+    openapi_document: dict[str, Any],
+) -> None:
+    """#537 AC-9: Bearer operations, token, refresh, and the callback answer
+    503 `AUTH_SESSION_UNAVAILABLE` with `Retry-After: 1`; the login start
+    does not use the store."""
+    paths = openapi_document["paths"]
+    unauthenticated = {
+        ("get", "/api/v1/auth/kakao/callback"),
+        ("post", "/api/v1/auth/token"),
+        ("post", "/api/v1/auth/refresh"),
+    }
+    for path, method, operation in _iter_operations(openapi_document):
+        if (method, path) == ("get", "/api/v1/auth/kakao/login"):
+            assert "503" not in operation["responses"]
+            continue
+        assert "security" in operation or (method, path) in unauthenticated
+        response = operation["responses"]["503"]
+        assert (
+            "AUTH_SESSION_UNAVAILABLE"
+            in (response["content"]["application/json"]["examples"])
+        ), (method, path)
+        assert response["headers"]["Retry-After"]["schema"] == {
+            "type": "string",
+            "const": "1",
+        }
+    assert paths["/api/v1/auth/refresh"]["post"]["operationId"] == "authRefresh"
+    assert "security" not in paths["/api/v1/auth/refresh"]["post"]
+    refresh_errors = paths["/api/v1/auth/refresh"]["post"]["responses"]["401"]
+    assert set(refresh_errors["content"]["application/json"]["examples"]) == {
+        "AUTH_INVALID_REFRESH_TOKEN"
+    }
+    logout = paths["/api/v1/auth/logout"]["post"]
+    assert logout["operationId"] == "authLogout"
+    assert "content" not in logout["responses"]["204"]
+    token = paths["/api/v1/auth/token"]["post"]["responses"]["200"]
+    response_schema = token["content"]["application/json"]["schema"]["$ref"]
+    token_schema = openapi_document["components"]["schemas"][
+        response_schema.rsplit("/", 1)[1]
+    ]
+    assert "refreshToken" in token_schema["required"]

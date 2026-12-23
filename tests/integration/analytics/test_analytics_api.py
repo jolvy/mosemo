@@ -58,7 +58,10 @@ from tests.support.analytics_sources import (
 )
 from tests.support.clock import FakeClock
 from tests.support.daily_stats import daily_stats
-from tests.support.identity import current_account_provider, token_service
+from tests.support.identity import (
+    current_account_provider,
+    issue_access_token,
+)
 
 SEOUL = Timezone.ASIA_SEOUL
 DAY = date(2026, 11, 3)
@@ -184,7 +187,7 @@ class AnalyticsApi:
 
 
 def bearer(config: IdentityConfig, account_id: UUID) -> dict[str, str]:
-    token = token_service(config).issue_access_token(account_id, now=utc_now())
+    token = issue_access_token(config, account_id, utc_now())
     return {"Authorization": f"Bearer {token}"}
 
 

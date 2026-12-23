@@ -18,9 +18,10 @@ from mosemo.identity.application.sign_in import (
     LogIn,
     OAuthAuthenticationError,
 )
-from mosemo.identity.application.tokens import TokenService
+from mosemo.identity.application.tokens import Logout, RefreshSession, TokenPair
 from mosemo.identity.bootstrap import IdentityConfig, create_kakao_client
 from mosemo.identity.domain.accounts import AccountProvider
+from mosemo.identity.domain.login_sessions import SessionStoreUnavailableError
 from mosemo.identity.domain.pkce import create_code_challenge
 from mosemo.identity.infrastructure.kakao_client import KAKAO_AUTHORIZE_URL
 from mosemo.identity.presentation.auth.router import (
@@ -36,13 +37,14 @@ from mosemo.shared.errors import ApiException
 CODE_VERIFIER = "A" * 43
 CODE_CHALLENGE = create_code_challenge(CODE_VERIFIER)
 OAUTH_CLIENTS = Mock()
-TOKENS = create_autospec(TokenService, instance=True)
 
 
 def make_service():
     return SimpleNamespace(
         log_in=create_autospec(LogIn, instance=True),
         exchange=create_autospec(ExchangeAuthorizationCode, instance=True),
+        refresh=create_autospec(RefreshSession, instance=True),
+        logout=create_autospec(Logout, instance=True),
     )
 
 
@@ -57,7 +59,8 @@ def endpoints(service, config: IdentityConfig):
         ),
         create_token_router(
             exchange_authorization_code=service.exchange,
-            token_service=TOKENS,
+            refresh_session=service.refresh,
+            logout=service.logout,
             access_token_ttl_seconds=config.access_token_ttl_seconds,
         ),
     ]
@@ -320,7 +323,9 @@ def test_exchange_token_returns_bearer_response(
     identity_config: IdentityConfig,
 ) -> None:
     service = make_service()
-    service.exchange.execute.return_value = "access-token"
+    service.exchange.execute.return_value = TokenPair(
+        access_token="access-token", refresh_token="refresh-token"
+    )
 
     result = asyncio.run(
         exchange_token(
@@ -340,13 +345,13 @@ def test_exchange_token_returns_bearer_response(
     assert result.model_dump() == {
         "accessToken": "access-token",
         "tokenType": "Bearer",
-        "expiresIn": 86_400,
+        "expiresIn": 900,
+        "refreshToken": "refresh-token",
     }
     service.exchange.execute.assert_awaited_once_with(
         sentinel.db_session,
         authorization_code="one-time-code",
         code_verifier=CODE_VERIFIER,
-        token_service=TOKENS,
     )
 
 
@@ -378,5 +383,58 @@ def test_exchange_token_returns_fixed_error(identity_config: IdentityConfig) -> 
         sentinel.db_session,
         authorization_code="invalid-code",
         code_verifier=CODE_VERIFIER,
-        token_service=TOKENS,
     )
+
+
+def test_callback_returns_503_json_when_the_code_cannot_be_stored(
+    identity_config: IdentityConfig,
+) -> None:
+    service = make_service()
+    service.log_in.execute.side_effect = SessionStoreUnavailableError()
+
+    response = asyncio.run(
+        callback(
+            service=service,
+            config=identity_config,
+            kakao_callback=KakaoCallback(
+                code="authorization-code", state="valid-state"
+            ),
+            state_cookie="valid-state",
+            pkce_challenge_cookie=CODE_CHALLENGE,
+        )
+    )
+
+    assert response.status_code == 503
+    assert json.loads(response.body)["error"]["status"] == "AUTH_SESSION_UNAVAILABLE"
+    assert response.headers["retry-after"] == "1"
+    assert response.headers["cache-control"] == "no-store"
+    assert "location" not in response.headers
+    cookies = response_cookies(response)
+    assert cookies[STATE_COOKIE]["max-age"] == "0"
+    assert cookies[PKCE_CHALLENGE_COOKIE]["max-age"] == "0"
+
+
+def test_exchange_token_maps_an_unavailable_session_store_to_503(
+    identity_config: IdentityConfig,
+) -> None:
+    service = make_service()
+    service.exchange.execute.side_effect = SessionStoreUnavailableError()
+
+    with pytest.raises(ApiException) as exc_info:
+        asyncio.run(
+            exchange_token(
+                TokenRequest.model_validate(
+                    {
+                        "grantType": "authorization_code",
+                        "code": "one-time-code",
+                        "codeVerifier": CODE_VERIFIER,
+                    }
+                ),
+                service,
+                config=identity_config,
+                response=Response(),
+            )
+        )
+
+    assert exc_info.value.spec.status == "AUTH_SESSION_UNAVAILABLE"
+    assert exc_info.value.spec.code == 503

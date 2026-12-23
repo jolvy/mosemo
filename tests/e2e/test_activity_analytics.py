@@ -27,8 +27,7 @@ from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.labels.domain.labels import Label
 from mosemo.platform.clock import utc_now
 from mosemo.shared.domain.timezones import Timezone
-from tests.support.e2e import SEOUL, E2eSystem, upload_start
-from tests.support.identity import token_service
+from tests.support.e2e import SEOUL, E2eSystem, sign_in_account, upload_start
 
 OBSERVATION_STEP = timedelta(seconds=30)
 SESSION_END = 45
@@ -167,7 +166,10 @@ class Scenario:
 
 @pytest_asyncio.fixture
 async def scenario(
-    e2e_system: E2eSystem, e2e_database_url: str, identity_config: IdentityConfig
+    e2e_system: E2eSystem,
+    e2e_database_url: str,
+    e2e_redis_url: str,
+    identity_config: IdentityConfig,
 ) -> AsyncIterator[Scenario]:
     engine = create_async_engine(e2e_database_url)
     async with AsyncSession(engine, expire_on_commit=False) as session:
@@ -184,7 +186,7 @@ async def scenario(
         await session.refresh(account)
     # The day boundaries below are Seoul's: the account's default timezone.
     assert account.timezone == Timezone.ASIA_SEOUL
-    token = token_service(identity_config).issue_access_token(account.id, now=utc_now())
+    token = await sign_in_account(e2e_redis_url, identity_config, account.id)
     start = upload_start(utc_now())
     async with httpx2.AsyncClient(
         base_url=e2e_system.base_url,

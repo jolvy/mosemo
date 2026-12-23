@@ -25,7 +25,7 @@ from tests.support.clock import FakeClock
 from tests.support.identity import (
     current_account_provider,
     delete_accounts,
-    token_service,
+    issue_access_token,
 )
 
 TIMELINE_URL = "/api/v1/activities/timeline?date=2026-09-14"
@@ -94,7 +94,7 @@ async def create_account_with_devices(
 
 
 def auth_headers(identity_config: IdentityConfig, account_id: UUID) -> dict[str, str]:
-    token = token_service(identity_config).issue_access_token(account_id, now=utc_now())
+    token = issue_access_token(identity_config, account_id, utc_now())
     return {"Authorization": f"Bearer {token}"}
 
 

@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from sqlalchemy import Table, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from mosemo.entrypoints.api.contexts import REDIS
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.routes import v1_api_router
 from mosemo.identity.bootstrap import IdentityConfig
@@ -24,13 +25,14 @@ from mosemo.observation.domain.focus_sessions import FocusSession
 from mosemo.observation.infrastructure.tables import activity_records, focus_sessions
 from mosemo.platform.clock import utc_now
 from mosemo.platform.database.engine import get_session
+from mosemo.platform.redis.client import create_redis_client
 from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.batches import batch_client, post_activity
 from tests.support.clock import FakeClock
 from tests.support.identity import (
     current_account_provider,
     delete_accounts,
-    token_service,
+    issue_access_token,
 )
 
 pytestmark = pytest.mark.asyncio
@@ -53,9 +55,11 @@ type Call = tuple[str, dict[str, Any]]
 @pytest_asyncio.fixture
 async def api(
     integration_database_url: str,
+    integration_redis_url: str,
     identity_config: IdentityConfig,
     acceptance_clock: FakeClock,
     focus_session_clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[
     tuple[httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI]
 ]:
@@ -63,6 +67,10 @@ async def api(
     focus_session_clock.now = ACCEPTED_AT
     engine = create_async_engine(integration_database_url)
     factory = async_sessionmaker(engine, expire_on_commit=False)
+    # Logout and account deletion use the process-wide client, not the
+    # provider override below.
+    redis_client = create_redis_client(integration_redis_url)
+    monkeypatch.setattr(REDIS, "connection_pool", redis_client.connection_pool)
     app = FastAPI()
     register_exception_handlers(app)
     app.include_router(v1_api_router)
@@ -79,6 +87,7 @@ async def api(
         async with batch_client(app, factory) as client:
             yield client, factory, app
     finally:
+        await redis_client.aclose()
         await engine.dispose()
 
 
@@ -128,7 +137,7 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
         await session.commit()
     headers = {
         "Authorization": "Bearer "
-        + token_service(identity_config).issue_access_token(account.id, now=utc_now())
+        + issue_access_token(identity_config, account.id, utc_now())
     }
     device_id: UUID | None = None
     try:
@@ -255,6 +264,7 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
                 {"json": {"items": [{"segmentId": segment_id, **confirmation}]}},
             ),
             ("GET", "/api/v1/labels"): lambda: ("/api/v1/labels", {}),
+            ("POST", "/api/v1/auth/logout"): lambda: ("/api/v1/auth/logout", {}),
             ("GET", "/api/v1/focus-sessions"): lambda: (
                 f"/api/v1/focus-sessions?date={DAY}",
                 {},

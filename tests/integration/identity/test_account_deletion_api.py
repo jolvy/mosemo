@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
+from unittest.mock import create_autospec
 from uuid import UUID, uuid4
 
 import httpx2
@@ -15,6 +16,7 @@ from mosemo.identity.application.accounts import GetAccount, RequestAccountDelet
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.infrastructure.accounts import AccountRepository
+from mosemo.identity.infrastructure.login_sessions import LoginSessionStore
 from mosemo.identity.infrastructure.tables import accounts
 from mosemo.identity.presentation.accounts.router import create_router
 from mosemo.platform.clock import utc_now
@@ -22,7 +24,7 @@ from mosemo.platform.database.persistence import account_lock_key
 from mosemo.platform.providers import get_session
 from mosemo.shared.application.events import EventDispatcher
 from tests.support.clock import FakeClock
-from tests.support.identity import delete_accounts, token_service
+from tests.support.identity import delete_accounts, issue_access_token
 from tests.support.identity_app import make_identity_app
 
 pytestmark = pytest.mark.asyncio
@@ -65,6 +67,8 @@ async def client(
             get_account=GetAccount(accounts=repository),
             request_account_deletion=RequestAccountDeletion(
                 accounts=repository,
+                # The login sessions are checked in test_login_sessions_api.py.
+                sessions=create_autospec(LoginSessionStore, instance=True),
                 dispatcher=EventDispatcher(),
                 clock=FakeClock(DELETED_AT),
             ),
@@ -84,7 +88,7 @@ async def client(
 
 
 def bearer(identity_config: IdentityConfig, account_id: UUID) -> dict[str, str]:
-    token = token_service(identity_config).issue_access_token(account_id, now=utc_now())
+    token = issue_access_token(identity_config, account_id, utc_now())
     return {"Authorization": f"Bearer {token}"}
 
 

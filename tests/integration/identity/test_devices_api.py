@@ -9,7 +9,7 @@ from mosemo.identity.application.devices import RegisterDevice
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.identity.presentation.devices.router import create_router
 from mosemo.platform.clock import utc_now
-from tests.support.identity import token_service
+from tests.support.identity import issue_access_token
 from tests.support.identity_app import make_identity_app
 
 
@@ -22,7 +22,7 @@ def make_app(
     app = make_identity_app(
         create_router(register_device=service), identity_config=identity_config
     )
-    token = token_service(identity_config).issue_access_token(account_id, now=utc_now())
+    token = issue_access_token(identity_config, account_id, utc_now())
     return app, token
 
 

@@ -6,7 +6,6 @@ from fastapi import FastAPI
 from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
 
-from mosemo.entrypoints.api.contexts import IDENTITY
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.main import app as api_app
 from mosemo.identity.bootstrap import IdentityConfig
@@ -17,12 +16,16 @@ from mosemo.platform.providers import (
     get_session,
 )
 from mosemo.shared.application.events import EventDispatcher
+from mosemo.shared.errors import ApiException, CommonErrorCode
 from mosemo.shared.presentation.current_account import (
     CurrentAccount,
     CurrentAccountDep,
     get_current_account,
 )
-from tests.support.identity import current_account_provider, token_service
+from tests.support.identity import (
+    current_account_provider,
+    issue_access_token,
+)
 
 
 def test_get_clock_returns_utc_now() -> None:
@@ -44,15 +47,15 @@ async def test_declared_current_account_provider_requires_override() -> None:
 
 @pytest.mark.asyncio
 async def test_api_app_overrides_current_account_with_token_verification() -> None:
+    """A token without a valid signature is refused before the session check."""
     provider = api_app.dependency_overrides[get_current_account]
-    account_id = uuid4()
-    token = IDENTITY.token_service.issue_access_token(account_id, now=utc_now())
 
-    account = await provider(
-        HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
-    )
+    with pytest.raises(ApiException) as raised:
+        await provider(
+            HTTPAuthorizationCredentials(scheme="Bearer", credentials="not-a-token")
+        )
 
-    assert account == CurrentAccount(account_id=account_id)
+    assert raised.value.spec is CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN
 
 
 def make_client(identity_config: IdentityConfig) -> TestClient:
@@ -78,7 +81,7 @@ def test_current_account_comes_from_valid_token_without_session(
     identity_config: IdentityConfig,
 ) -> None:
     account_id = uuid4()
-    token = token_service(identity_config).issue_access_token(account_id, now=utc_now())
+    token = issue_access_token(identity_config, account_id, utc_now())
 
     response = make_client(identity_config).get(
         "/me", headers={"Authorization": f"Bearer {token}"}
@@ -94,9 +97,7 @@ def test_current_account_rejects_missing_invalid_or_expired_token(
 ) -> None:
     if authorization == "expired":
         issued_at = datetime(2020, 1, 1, tzinfo=UTC) - timedelta(days=1)
-        token = token_service(identity_config).issue_access_token(
-            uuid4(), now=issued_at
-        )
+        token = issue_access_token(identity_config, uuid4(), issued_at)
         authorization = f"Bearer {token}"
     headers = {} if authorization is None else {"Authorization": authorization}
 

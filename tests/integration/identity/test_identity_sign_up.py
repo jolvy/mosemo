@@ -1,7 +1,6 @@
 """Identity sign-up events and account checks of other contexts (#149, #150 AC-11, AC-12)."""
 
 from collections.abc import AsyncIterator
-from datetime import timedelta
 from unittest.mock import create_autospec
 from uuid import UUID, uuid4
 
@@ -21,9 +20,7 @@ from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.events import AccountCreated
 from mosemo.identity.domain.pkce import create_code_challenge
 from mosemo.identity.infrastructure.accounts import AccountRepository
-from mosemo.identity.infrastructure.authorization_codes import (
-    NativeAuthCodeRepository,
-)
+from mosemo.identity.infrastructure.authorization_codes import AuthorizationCodeStore
 from mosemo.identity.infrastructure.kakao_client import KakaoClient
 from mosemo.identity.infrastructure.tables import accounts
 from mosemo.labels.domain.labels import DEFAULT_LABEL_NAMES, Label
@@ -36,7 +33,7 @@ from tests.support.clock import FakeClock
 from tests.support.identity import (
     current_account_provider,
     delete_accounts,
-    token_service,
+    issue_access_token,
 )
 
 CODE_CHALLENGE = create_code_challenge("A" * 43)
@@ -45,10 +42,10 @@ CODE_CHALLENGE = create_code_challenge("A" * 43)
 def make_log_in(dispatcher: EventDispatcher) -> LogIn:
     return LogIn(
         accounts=AccountRepository(),
-        auth_codes=NativeAuthCodeRepository(),
+        # The code store is not what these tests check.
+        auth_codes=create_autospec(AuthorizationCodeStore, instance=True),
         dispatcher=dispatcher,
         clock=FakeClock(utc_now()),
-        authorization_code_ttl=timedelta(seconds=60),
     )
 
 
@@ -199,7 +196,7 @@ def register_app(identity_config: IdentityConfig) -> FastAPI:
 async def test_valid_token_without_account_is_rejected(
     api_client: httpx2.AsyncClient, identity_config: IdentityConfig, path: str
 ) -> None:
-    token = token_service(identity_config).issue_access_token(uuid4(), now=utc_now())
+    token = issue_access_token(identity_config, uuid4(), utc_now())
 
     response = await api_client.get(path, headers={"Authorization": f"Bearer {token}"})
 
@@ -220,9 +217,7 @@ async def test_valid_token_with_account_passes_the_account_check(
         async with AsyncSession(engine, expire_on_commit=False) as session:
             session.add(account)
             await session.commit()
-        token = token_service(identity_config).issue_access_token(
-            account.id, now=utc_now()
-        )
+        token = issue_access_token(identity_config, account.id, utc_now())
 
         response = await api_client.get(
             "/api/v1/accounts/me", headers={"Authorization": f"Bearer {token}"}

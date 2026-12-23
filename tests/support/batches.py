@@ -34,7 +34,10 @@ from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.acceptance import FIXED_ACCEPTED_AT
 from tests.support.clock import FakeClock
-from tests.support.identity import current_account_provider, token_service
+from tests.support.identity import (
+    current_account_provider,
+    issue_access_token,
+)
 
 
 class BatchClient(httpx2.AsyncClient):
@@ -143,6 +146,6 @@ def make_app(api_config: ApiConfig, *, acceptance_clock: Clock | None = None):
     account_id = uuid4()
     headers = {
         "Authorization": "Bearer "
-        + token_service(identity_config).issue_access_token(account_id, now=utc_now())
+        + issue_access_token(identity_config, account_id, utc_now())
     }
     return app, devices, account_id, headers

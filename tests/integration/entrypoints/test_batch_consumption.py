@@ -33,7 +33,7 @@ from mosemo.platform.messaging.publisher import KafkaPublisher
 from mosemo.platform.messaging.runtime import consumer_broker
 from mosemo.platform.messaging.subscriber import MessageConsumer
 from tests.support.clock import FakeClock
-from tests.support.identity import delete_accounts
+from tests.support.identity import delete_accounts, sign_in_session
 from tests.support.kafka import GroupOffsets, KafkaTestAdmin, capture_records
 from tests.support.observation import batch, batch_executor, record
 
@@ -346,6 +346,8 @@ async def test_separate_api_consumer_processes_crash_after_db_commit_replay_with
     integration_database_url,
     consumption_db,
     identity_config,
+    integration_redis_url,
+    integration_redis,
     tmp_path,
 ):
     import os
@@ -354,8 +356,6 @@ async def test_separate_api_consumer_processes_crash_after_db_commit_replay_with
     from urllib.parse import urlsplit
 
     import httpx2
-
-    from tests.support.identity import token_service
 
     delivery = integration_kafka.config
     sessions, owners, devices = consumption_db
@@ -380,6 +380,7 @@ async def test_separate_api_consumer_processes_crash_after_db_commit_replay_with
         KAKAO_CLIENT_SECRET="test",
         KAKAO_REDIRECT_URI="http://localhost/test",
         AGENT_MODEL="openai:fake-model",
+        REDIS_URL=integration_redis_url,
     )
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -417,12 +418,10 @@ async def test_separate_api_consumer_processes_crash_after_db_commit_replay_with
                         return False
 
                 await eventually(api_ready)
-                headers = {
-                    "Authorization": "Bearer "
-                    + token_service(identity_config).issue_access_token(
-                        owners[0], now=utc_now()
-                    )
-                }
+                access_token, _ = await sign_in_session(
+                    integration_redis, identity_config, owners[0], utc_now()
+                )
+                headers = {"Authorization": f"Bearer {access_token}"}
                 # The API runs in another process, out of reach of the
                 # acceptance_clock fixture, so these records are observed now.
                 observed_from = utc_now() - timedelta(minutes=1)

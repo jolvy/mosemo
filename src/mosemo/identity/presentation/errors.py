@@ -18,3 +18,11 @@ class IdentityErrorCode(ApiErrorCode):
         code=403,
         message="Account deletion is in progress",
     )
+    AUTH_INVALID_REFRESH_TOKEN = ErrorSpec(
+        code=401,
+        message="Invalid or expired refresh token",
+    )
+    AUTH_SESSION_UNAVAILABLE = ErrorSpec(
+        code=503,
+        message="Login session store is unavailable",
+    )

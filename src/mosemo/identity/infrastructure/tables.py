@@ -16,7 +16,6 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapper
 
 from mosemo.identity.domain.accounts import Account, AccountProvider
-from mosemo.identity.domain.authorization_codes import NativeAuthCode
 from mosemo.identity.domain.devices import Device
 from mosemo.platform.database.persistence import (
     ORM_METADATA,
@@ -87,27 +86,6 @@ devices = Table(
     UniqueConstraint("account_id", "idempotency_key"),
 )
 
-native_auth_codes = Table(
-    "native_auth_codes",
-    ORM_METADATA,
-    Column("code_digest", String(64), primary_key=True),
-    Column(
-        "account_id",
-        Uuid,
-        ForeignKey("accounts.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    ),
-    Column("code_challenge", String(43), nullable=False),
-    Column("expires_at", DateTime(timezone=True), nullable=False),
-    Column(
-        "created_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    ),
-)
-
 
 def map_tables() -> None:
     """Map the identity entities to their tables once per process."""
@@ -115,7 +93,6 @@ def map_tables() -> None:
     entities: list[tuple[type, Table]] = [
         (Account, accounts),
         (Device, devices),
-        (NativeAuthCode, native_auth_codes),
     ]
     for entity, table in entities:
         if entity not in mapped:

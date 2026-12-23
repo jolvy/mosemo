@@ -14,6 +14,7 @@ from mosemo.identity.application.sign_in import (
     InvalidAuthorizationCodeError,
     LogIn,
 )
+from mosemo.identity.application.tokens import Logout, RefreshSession, TokenPair
 from mosemo.identity.bootstrap import (
     IdentityConfig,
     create_kakao_client,
@@ -25,7 +26,6 @@ from mosemo.identity.presentation.auth.router import (
     create_oauth_router,
     create_token_router,
 )
-from tests.support.identity import token_service
 from tests.support.identity_app import make_identity_app
 
 CODE_VERIFIER = "A" * 43
@@ -36,6 +36,8 @@ def make_service() -> SimpleNamespace:
     return SimpleNamespace(
         log_in=create_autospec(LogIn, instance=True),
         exchange=create_autospec(ExchangeAuthorizationCode, instance=True),
+        refresh=create_autospec(RefreshSession, instance=True),
+        logout=create_autospec(Logout, instance=True),
     )
 
 
@@ -59,7 +61,8 @@ def make_app(
     router.include_router(
         create_token_router(
             exchange_authorization_code=service.exchange,
-            token_service=token_service(identity_config),
+            refresh_session=service.refresh,
+            logout=service.logout,
             access_token_ttl_seconds=identity_config.access_token_ttl_seconds,
         )
     )
@@ -72,7 +75,9 @@ def test_login_callback_and_token_exchange_flow(
 ) -> None:
     service = make_service()
     service.log_in.execute.return_value = "one-time-code"
-    service.exchange.execute.return_value = "access-token"
+    service.exchange.execute.return_value = TokenPair(
+        access_token="access-token", refresh_token="refresh-token"
+    )
     monkeypatch.setattr(
         "mosemo.identity.presentation.auth.router.secrets.token_urlsafe",
         lambda length: "fixed-state",
@@ -123,7 +128,8 @@ def test_login_callback_and_token_exchange_flow(
     assert token_response.json() == {
         "accessToken": "access-token",
         "tokenType": "Bearer",
-        "expiresIn": 86_400,
+        "expiresIn": 900,
+        "refreshToken": "refresh-token",
     }
     assert token_response.headers["cache-control"] == "no-store"
     assert token_response.headers["pragma"] == "no-cache"
@@ -138,7 +144,6 @@ def test_login_callback_and_token_exchange_flow(
         sentinel.db_session,
         authorization_code="one-time-code",
         code_verifier=CODE_VERIFIER,
-        token_service=ANY,
     )
 
 

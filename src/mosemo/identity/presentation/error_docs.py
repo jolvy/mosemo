@@ -21,4 +21,19 @@ ERROR_DOCS: Mapping[ApiErrorCode, ErrorDocs] = {
         summary="Account deletion pending",
         description="인증 코드의 계정이 삭제됨입니다. 액세스 토큰을 발급하지 않습니다.",
     ),
+    IdentityErrorCode.AUTH_INVALID_REFRESH_TOKEN: ErrorDocs(
+        summary="Invalid refresh token",
+        description=(
+            "refresh token의 형식이 잘못되었거나, 로그인 세션이 없거나 만료되었거나, "
+            "이미 교체된 refresh token을 다시 보냈거나, 계정이 삭제됨입니다. "
+            "다시 로그인합니다."
+        ),
+    ),
+    IdentityErrorCode.AUTH_SESSION_UNAVAILABLE: ErrorDocs(
+        summary="Login session store unavailable",
+        description=(
+            "로그인 세션 저장소를 사용할 수 없습니다. 토큰을 지우지 않고 "
+            "Retry-After 초 뒤 같은 요청을 재시도합니다."
+        ),
+    ),
 }

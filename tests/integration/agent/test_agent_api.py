@@ -69,7 +69,10 @@ from tests.support.agent import (
 )
 from tests.support.analytics_batch import BatchWorld
 from tests.support.analytics_sources import SourceSeed, detailed
-from tests.support.identity import current_account_provider, token_service
+from tests.support.identity import (
+    current_account_provider,
+    issue_access_token,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -133,7 +136,7 @@ def agent_app(
 
 
 def bearer(config: IdentityConfig, account_id: UUID) -> dict[str, str]:
-    token = token_service(config).issue_access_token(account_id, now=utc_now())
+    token = issue_access_token(config, account_id, utc_now())
     return {"Authorization": f"Bearer {token}"}
 
 

@@ -59,6 +59,7 @@ async def api_exception_handler(
         headers = {"WWW-Authenticate": "Bearer"}
     elif exc.spec in {
         IdentityErrorCode.AUTH_ACCOUNT_BUSY,
+        IdentityErrorCode.AUTH_SESSION_UNAVAILABLE,
         ObservationErrorCode.ACTIVITY_TIMELINE_BUSY,
         ObservationErrorCode.ACTIVITY_DELIVERY_UNAVAILABLE,
     }:

@@ -37,6 +37,7 @@ CONTAINER_MARKERS = {
     "restartable_database": "requires_db",
     "e2e_database_url": "requires_db",
     "e2e_kafka_broker": "requires_kafka",
+    "e2e_redis_url": "requires_redis",
 }
 # Every test under tests/e2e/ is an E2E test, marked by its path.
 E2E_ROOT = Path(__file__).parent / "e2e"
@@ -66,6 +67,7 @@ def api_config() -> ApiConfig:
             "MACOS_CALLBACK_URI": "com.example.mosemo:/auth/callback",
         },
         agent={"MODEL": "openai:fake-model"},
+        redis_url="redis://localhost:6379/0",
     )
 
 

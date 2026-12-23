@@ -36,7 +36,8 @@ Each accepted agent question logs one line when its answer making ends
 (`operation="agent_answer"`) with its `outcome` and `duration_ms`; a failed
 answer adds a line with the exception class name as `error_code`. Neither
 carries question, answer or title text. Do not put user activity URLs, window or activity
-titles, account or device identifiers, tokens, cookies, authorization data, or
+titles, account or device identifiers, tokens (including refresh tokens and
+one-time authorization codes), cookies, authorization data, or
 request and response bodies in log messages or fields. Uvicorn access logging is
 disabled because its raw request target can contain authentication values in URL
 query parameters.

@@ -26,8 +26,8 @@ BearerCredentialsDep = Annotated[
 async def get_current_account(credentials: BearerCredentialsDep) -> CurrentAccount:
     """Declared provider; the assembly root overrides it with token verification.
 
-    The override checks only the access token signature and expiry and does
-    not query the database (ADR 0011).
+    The override checks the access token signature and expiry and that its
+    login session exists, and does not query the database (ADR 0011, ADR 0020).
     """
     raise NotImplementedError("the assembly root must override get_current_account")
 

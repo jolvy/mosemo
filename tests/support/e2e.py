@@ -18,13 +18,18 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import httpx2
 from sqlalchemy import make_url
 
 from mosemo.entrypoints.api.config import ApiConfig
+from mosemo.identity.bootstrap import IdentityConfig
+from mosemo.platform.clock import utc_now
 from mosemo.platform.messaging.config import BatchDeliveryConfig
+from mosemo.platform.redis.client import create_redis_client
+from tests.support.identity import sign_in_session
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTING_PREFIXES = (
@@ -71,7 +76,10 @@ def upload_start(now: datetime) -> datetime:
 
 
 def process_environment(
-    database_url: str, api_config: ApiConfig, kafka: BatchDeliveryConfig
+    database_url: str,
+    api_config: ApiConfig,
+    kafka: BatchDeliveryConfig,
+    redis_url: str,
 ) -> dict[str, str]:
     url = make_url(database_url)
     environment = {
@@ -99,8 +107,24 @@ def process_environment(
         BATCH_SKIPPED_TOPIC=kafka.skipped_topic,
         BATCH_BOOTSTRAP_SERVERS=kafka.bootstrap_servers,
         BATCH_GROUP_ID=kafka.group_id,
+        REDIS_URL=redis_url,
     )
     return environment
+
+
+async def sign_in_account(
+    redis_url: str, identity_config: IdentityConfig, account_id: UUID
+) -> str:
+    """An access token of a real login session of the account, in the Redis
+    that the API process reads."""
+    redis_client = create_redis_client(redis_url)
+    try:
+        access_token, _ = await sign_in_session(
+            redis_client, identity_config, account_id, utc_now()
+        )
+    finally:
+        await redis_client.aclose()
+    return access_token
 
 
 def free_port() -> int:

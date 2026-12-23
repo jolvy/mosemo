@@ -7,6 +7,7 @@ from typing import Annotated
 
 import httpx2
 from fastapi import APIRouter, Depends
+from redis.asyncio import Redis
 
 from mosemo.identity.application.accounts import (
     AccountDirectory,
@@ -21,14 +22,18 @@ from mosemo.identity.application.sign_in import (
     LogIn,
     OAuthClientResolver,
 )
-from mosemo.identity.application.tokens import TokenService
+from mosemo.identity.application.tokens import (
+    AuthenticateAccessToken,
+    Logout,
+    RefreshSession,
+    TokenService,
+)
 from mosemo.identity.domain.accounts import AccountProvider
 from mosemo.identity.infrastructure.accounts import AccountRepository
-from mosemo.identity.infrastructure.authorization_codes import (
-    NativeAuthCodeRepository,
-)
+from mosemo.identity.infrastructure.authorization_codes import AuthorizationCodeStore
 from mosemo.identity.infrastructure.devices import DeviceRepository
 from mosemo.identity.infrastructure.kakao_client import KakaoClient
+from mosemo.identity.infrastructure.login_sessions import LoginSessionStore
 from mosemo.identity.infrastructure.queries import AccountQuery, DeviceQuery
 from mosemo.identity.infrastructure.tables import map_tables
 from mosemo.identity.presentation.accounts.router import (
@@ -75,6 +80,7 @@ class IdentityConfig:
     jwt_issuer: str
     jwt_audience: str
     access_token_ttl_seconds: int
+    refresh_token_ttl_seconds: int
     authorization_code_ttl_seconds: int
     macos_callback_uri: str
     secure_cookies: bool
@@ -136,7 +142,11 @@ def create_device_directory() -> DeviceDirectory:
 
 
 class Identity:
-    """Stateless identity objects built once when an assembly root starts."""
+    """Stateless identity objects built once when an assembly root starts.
+
+    `redis_client` holds the login sessions and authorization codes; the
+    assembly root creates and closes it (ADR 0020).
+    """
 
     def __init__(
         self,
@@ -144,6 +154,7 @@ class Identity:
         dispatcher: EventDispatcher,
         clock: Clock,
         config: IdentityConfig,
+        redis_client: Redis,
     ) -> None:
         self.config = config
         self.token_service = TokenService(
@@ -155,7 +166,16 @@ class Identity:
         self.get_login_client = kakao_client_provider(config)
         self.get_oauth_clients = oauth_client_resolver_provider(config)
         accounts = AccountRepository()
-        auth_codes = NativeAuthCodeRepository()
+        auth_codes = AuthorizationCodeStore(
+            redis_client,
+            ttl=timedelta(seconds=config.authorization_code_ttl_seconds),
+        )
+        sessions = LoginSessionStore(
+            redis_client, ttl=timedelta(seconds=config.refresh_token_ttl_seconds)
+        )
+        self.authenticate_access_token = AuthenticateAccessToken(
+            token_service=self.token_service, sessions=sessions
+        )
         self.account_directory = create_account_directory()
         self.device_directory = create_device_directory()
         self.get_account = GetAccount(accounts=accounts)
@@ -164,7 +184,7 @@ class Identity:
             accounts=accounts, dispatcher=dispatcher
         )
         self.request_account_deletion = RequestAccountDeletion(
-            accounts=accounts, dispatcher=dispatcher, clock=clock
+            accounts=accounts, sessions=sessions, dispatcher=dispatcher, clock=clock
         )
         self.register_device = RegisterDevice(
             accounts=self.account_directory,
@@ -176,16 +196,21 @@ class Identity:
             auth_codes=auth_codes,
             dispatcher=dispatcher,
             clock=clock,
-            authorization_code_ttl=timedelta(
-                seconds=config.authorization_code_ttl_seconds
-            ),
         )
         self.exchange_authorization_code = ExchangeAuthorizationCode(
             accounts=AccountQuery(),
             auth_codes=auth_codes,
-            dispatcher=dispatcher,
+            sessions=sessions,
+            token_service=self.token_service,
             clock=clock,
         )
+        self.refresh_session = RefreshSession(
+            token_service=self.token_service,
+            sessions=sessions,
+            accounts=AccountQuery(),
+            clock=clock,
+        )
+        self.logout = Logout(token_service=self.token_service, sessions=sessions)
 
     def auth_router(self) -> APIRouter:
         router = APIRouter()
@@ -201,14 +226,15 @@ class Identity:
         router.include_router(
             create_token_router(
                 exchange_authorization_code=self.exchange_authorization_code,
-                token_service=self.token_service,
+                refresh_session=self.refresh_session,
+                logout=self.logout,
                 access_token_ttl_seconds=self.config.access_token_ttl_seconds,
             )
         )
         return router
 
     def current_account_provider(self) -> Callable[..., Awaitable[CurrentAccount]]:
-        return create_current_account_provider(self.token_service)
+        return create_current_account_provider(self.authenticate_access_token)
 
     def accounts_router(self) -> APIRouter:
         return create_accounts_router(

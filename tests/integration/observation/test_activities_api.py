@@ -24,7 +24,10 @@ from mosemo.platform.providers import get_session
 from mosemo.shared.application.clock import Clock
 from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.clock import FakeClock
-from tests.support.identity import current_account_provider, token_service
+from tests.support.identity import (
+    current_account_provider,
+    issue_access_token,
+)
 from tests.support.observation import activity_request
 from tests.support.use_cases import record_transactions
 
@@ -71,7 +74,7 @@ def make_app(
     app.dependency_overrides[get_current_account] = current_account_provider(
         identity_config
     )
-    token = token_service(identity_config).issue_access_token(account_id, now=utc_now())
+    token = issue_access_token(identity_config, account_id, utc_now())
     return app, token
 
 

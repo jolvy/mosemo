@@ -6,7 +6,7 @@ image=mosemo-server:deployment-check
 task_tmp=$(mktemp -d)
 task_id="mosemo-check-$(basename "$task_tmp" | tr '[:upper:].' '[:lower:]-')"
 cleanup() {
-  docker rm -fv "$task_id-api" "$task_id-consumer" "$task_id-batch" "$task_id-kafka" "$task_id-db" >/dev/null 2>&1 || true
+  docker rm -fv "$task_id-api" "$task_id-consumer" "$task_id-batch" "$task_id-kafka" "$task_id-redis" "$task_id-db" >/dev/null 2>&1 || true
   docker network rm "$task_id" >/dev/null 2>&1 || true
   rm -rf "$task_tmp"
 }
@@ -31,6 +31,7 @@ PGSSLMODE=disable
 AGENT_MODEL=openai:fake-model
 GOOGLE_API_KEY=test-google-api-key
 TYPESAFE_API_KEY=test-typesafe-api-key
+REDIS_URL=redis://redis:6379/0
 ENV
 
 docker buildx build --platform linux/amd64 --load -t "$image" .
@@ -49,6 +50,20 @@ for ((i=0; i<60; i++)); do
 done
 if [[ "$ready" != true ]]; then
   docker logs "$task_id-db"
+  exit 1
+fi
+docker run -d --name "$task_id-redis" --network "$task_id" --network-alias redis \
+  redis:7.0-alpine redis-server --maxmemory-policy noeviction >/dev/null
+ready=false
+for ((i=0; i<30; i++)); do
+  if docker exec "$task_id-redis" redis-cli ping 2>/dev/null | grep -q PONG; then
+    ready=true
+    break
+  fi
+  sleep 1
+done
+if [[ "$ready" != true ]]; then
+  docker logs "$task_id-redis"
   exit 1
 fi
 docker run -d --platform linux/amd64 --memory 768m --memory-swap 768m --name "$task_id-kafka" \
@@ -161,5 +176,5 @@ docker stop --time 45 "$task_id-consumer" >/dev/null
 test "$(docker inspect "$task_id-consumer" --format '{{.State.ExitCode}}')" = 0
 docker stop --time 30 "$task_id-batch" >/dev/null
 test "$(docker inspect "$task_id-batch" --format '{{.State.ExitCode}}')" = 0
-printf '%s\n' 'PASS: linux/amd64 build, migration + rerun, DB query, real Kafka, separate consumer group Stable, batch label-proposals run, HTTP, non-root, graceful shutdown.'
+printf '%s\n' 'PASS: linux/amd64 build, migration + rerun, DB query, real Kafka, Redis, separate consumer group Stable, batch label-proposals run, HTTP, non-root, graceful shutdown.'
 printf '%s\n' 'Not checked: Kafka-to-DB message flow in this smoke check (covered by integration tests), ECR, EKS, RDS TLS, ALB, real OAuth.'

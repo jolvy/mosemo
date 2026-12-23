@@ -5,11 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.identity.domain.accounts import Account, AccountBusyError
-from mosemo.identity.infrastructure.tables import (
-    accounts,
-    devices,
-    native_auth_codes,
-)
+from mosemo.identity.infrastructure.tables import accounts, devices
 from mosemo.platform.database.persistence import AccountLockTimeoutError, lock_account
 
 
@@ -57,14 +53,9 @@ class AccountRepository:
     async def delete_with_devices(
         self, db_session: AsyncSession, account_id: UUID
     ) -> None:
-        """Delete the account's devices, then its authorization codes, then the
-        account row, without relying on the foreign key cascades."""
+        """Delete the account's devices, then the account row, without
+        relying on the foreign key cascade."""
         await db_session.execute(
             delete(devices).where(devices.c.account_id == account_id)
-        )
-        await db_session.execute(
-            delete(native_auth_codes).where(
-                native_auth_codes.c.account_id == account_id
-            )
         )
         await db_session.execute(delete(accounts).where(accounts.c.id == account_id))
