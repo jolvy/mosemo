@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c8c05c8a5c816e2cb420c89d3f5452074724e386122d370f950df9874bf952c7",
+  "pageVersion": "sha256:71a0369f43cf030f37d5fe433f0f7c7d6afcd041b6ff449d64877e311260d241",
   "claims": [
     {
       "id": "claim_28b03ceb00064c7c92a5a9f450193c5f",
@@ -137,18 +137,18 @@
       ]
     },
     {
-      "id": "claim_974d4905e8d745cf92f9e728d8dc1e77",
-      "statement": "API는 로그인 세션과 일회용 인증 코드를 Redis에 두므로 REDIS_URL이 항상 필수이며 없으면 시작할 때 실패한다. AWS에는 아직 Redis가 없어 위치를 정하고 API에 REDIS_URL을 넣기 전에는 이 버전을 배포하지 않는다.",
+      "id": "claim_1d66f087d0a242c69c4fb82547141104",
+      "statement": "API는 로그인 세션과 일회용 인증 코드를 Redis에 두므로 REDIS_URL이 항상 필수이며, AWS에는 Redis가 없으므로 Redis를 구성하기 전에는 이 버전을 배포하지 않는다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L22-L24",
-          "version": "repo-lines-v1:sha256:e207d46e15ac9f29fb46ef8b20554cfadb6c75a4c1095c36de408fa9930d7a3a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNmNDQ2ODEzM2IyMzA0YWRlMmYwMWQ4YzYzNDM3ZGZmZGVmMTg0MTNmNzNlZTM2YTk2Y2M2NDZiMTQ0ODhjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQyMDQ5N2QzMDhiYmE2ZjY5ODdhOGYyMTg1NTRlMjMxN2Q2ZmI3ZWZhODQ5NjFlYjg4ODJiNzE1ZWU1NDhlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY3Y2Y1MGYyNGNiNDk2YmYzNGZhYzNiZDFhYjdjM2JiNWFhODgzOTAzNmNiMTY0ZTlmZDlmYmU4M2RjNTNjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGRkOWJiODY4MTI1YTAxN2I5Mjk1MDI5MmQyNDhlNDgwZWNiYzdhNWEzZDRjNDNmY2MzZTZkMDc3ZjY0NjgzMSJ9"
+          "resource": "repo://infra/deployment/README.md#L26-L30",
+          "version": "repo-lines-v1:sha256:cae3f2405e32ba30f040e96c737cde54b4bb4f51d5e92d91b26cd9c367dac62b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjljMDRiNzY4NDlmY2ExODcyNjgxZjNmOWNiNTFmYWRjYzRiNDM2MzI2YmNlYzYxMjFkOWI0ZDJhNDJjZDY5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTcyYmE0NjZiOGYwZjMzYzg4ZmYzYWU0MzY5MGFlZDc2YzI1MmYzZGE2NmNjY2RhNDQ5OTRjMTg2NmM4NWMxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzM4MDI4Y2M2YmNmYjNiOWZlZGY2NzA3ODJmMGYxYjMyMWY1MTg2ZjI5MmZlNTk1MjY4YzZiN2EyNGI4M2U4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQwNzliMDJmYjA4Mzk3YmI5NThmNjQ0Nzg0YjljYmU5N2U5OGY3MzM0ZjAxMzcwNzAyOTBiODhhNTM5ZThhZiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T02:46:54.155Z"
+    "at": "2026-12-23T02:49:21.272Z"
   }
 }

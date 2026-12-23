@@ -5,7 +5,7 @@ description: docs/prd의 PRD 중 앞부분 status가 accepted인 유효한 기�
 tags: [prd, planning, supersession]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T02:46:54.155Z
+    at: 2026-12-23T02:49:21.272Z
 sources:
   - id: openwiki-source-fb4b9ae1c4cd229650dbdc2f
     resource: repo://.codex/skills/specification/SKILL.md
@@ -27,7 +27,7 @@ sources:
     resource: repo://docs/prd/observation-timeline.md
   - id: openwiki-source-d02d7452468eeaa18c9c150f
     resource: repo://docs/requirements/activity-analytics.md
-generated: { by: "claude-code", at: "2026-12-23T02:46:54.155Z" }
+generated: { by: "claude-code", at: "2026-12-23T02:49:21.272Z" }
 ---
 
 # 유효한 기획
@@ -44,7 +44,7 @@ generated: { by: "claude-code", at: "2026-12-23T02:46:54.155Z" }
 | [개인화 활동 라벨링](../../docs/prd/activity-labeling.md) | 관찰 사실과 별도로 사용자별 라벨 목록, AI 라벨 제안, 사용자 확정값을 관리한다. 대시보드 합계에는 사용자 확정값만 넣는다. 2026-12-04 제안 개인화 결정(AC-2015~AC-2022)을 더했다: AI는 라벨 하나 또는 미분류와 답의 확률을 내고, 확률이 계정별 제안 문턱(0.70에서 시작, 0.50~0.99) 이상이면 일반 제안·미만이면 약한 제안이다(강도는 제안 때 고정). 문턱은 계정 시간대 04:00 경계로 하루 한 번, 확정된 일반 제안 최근 100개 중 틀린 비율이 5% 초과면 0.03 올리고 3% 미만이면 0.01 내린다(20개 미만이면 유지). 같은 활동의 유효한 확정이 3건 이상이고 모두 같으면 AI 없이 그 선택을 제안하고, 확정 이력이 없는 첫날에도 제안하며, 제안마다 근거 종류(복사·개인·일반)를 기록한다. 앱은 약한 제안도 일괄 승인에 포함하고(2026-12-05 변경, 이전에는 제외) 남은 검토 대기를 한 번에 미분류로 확정할 수 있다. 이전 "근거 부족은 미분류" 문구는 이 규칙으로 대체됐다. |
 | [활동 라벨 모듈의 패키지 재배치](../../docs/prd/activity-label-package-structure.md) | 관찰·라벨 목록·확정·AI 제안 흐름을 책임별 패키지로 재배치한다. 관찰 사실은 `activities`, 라벨 기능은 `activity_labels`에 둔다. |
 | [Device 등록 API](../../docs/prd/device-registration.md) | `Device`를 계정에 귀속된 등록된 앱 설치로 정의한다. UUID `Idempotency-Key`와 함께 `POST /api/v1/devices`를 호출하면 UUIDv7 `deviceId`를 발급한다. |
-| [집중 세션 API](../../docs/prd/focus-sessions.md) | 의도한 집중 작업을 관찰 활동과 구분해 생성·완료·날짜별 조회하고, 관찰 시점에 진행 중인 세션을 활동 레코드와 연결한다. 완료 후 늦게 도착한 관찰은 수락 기간(24시간) 안에서만 받는다. 2026-12-13 Issue #523으로 시각 범위를 더했다(AC-4009~AC-4011): 새 세션의 `startedAt`은 서버 처리 시각 24시간 전부터 처리 시각까지, 첫 완료의 `endedAt`은 `startedAt`부터 처리 시각까지(양 끝 포함, 시계 오차 허용 없음)만 받고 벗어나면 422 `INVALID_ARGUMENT`다. 완료 설명(`description`)의 NUL·짝 없는 surrogate도 422다. 같은 ID·내용의 재시도는 범위 검사 없이 저장된 결과를 돌려준다. |
+| [집중 세션 API](../../docs/prd/focus-sessions.md) | 의도한 집중 작업을 관찰 활동과 구분해 생성·완료·날짜별 조회하고, 관찰 시점에 진행 중인 세션을 활동 레코드와 연결한다. 완료 후 늦게 도착한 관찰은 수락 기간(24시간) 안에서만 받는다. 2026-12-13 Issue #523으로 시각 범위를 더했다(AC-4009~AC-4011): 새 세션의 `startedAt`은 서버 처리 시각 24시간 전부터 처리 시각까지, 첫 완료의 `endedAt`은 `startedAt`부터 처리 시각까지(양 끝 포함, 시계 오차 허용 없음)만 받고 벗어나면 422 `INVALID_ARGUMENT`다. 완료 설명(`description`)의 NUL·짝 없는 surrogate도 422다. 2026-12-22 macOS 앱의 일시정지·복구를 더했다(AC-4012~AC-4018): 잠자기·화면 꺼짐·사용자 세션 전환·앱 종료·로그아웃 때 진행 중 세션을 자동 일시정지하고 자동 재개하지 않으며, 세션 상태를 기기·계정별로 저장해 앱을 다시 켜면 일시정지 상태로 되살린다. 일시정지 구간은 완료 요청의 `pauses`로 보내고 일시정지 상태에서 종료하면 `endedAt`은 마지막 일시정지 시작 시각이다. 서버 API 계약은 바뀌지 않으며, 서버가 진행 중 세션을 돌려주는 API와 다른 기기에서 이어가기는 범위 밖이다. 같은 ID·내용의 재시도는 범위 검사 없이 저장된 결과를 돌려준다. |
 | [활동 에이전트](../../docs/prd/activity-agent.md) | 사용자의 질문(`POST /api/v1/agent/questions`)에 계정의 활동 기록을 조회해 문장과 답변 근거(이탈 패턴·이탈 직전 문맥·기간 사용 시간·기간 전환)로 답하고, 대화 목록·조회·삭제 API를 둔다. 스트리밍 질문(`POST /api/v1/agent/questions/stream`, SSE 이벤트 일곱 종류)과 답변 중단(`POST /api/v1/agent/questions/{question_id}/stop`)도 정한다. 중단하면 그때까지 낸 문장을 `stopped`가 true인 답변으로 저장하고, 문장이 없으면 질문을 저장하지 않는다(204). 같은 질문 `id`의 재전송은 저장된 답을 돌려주고, 한 대화에 생성 중인 질문은 하나다. 오류 코드는 `AGENT_` 다섯 개이며 사용량 정책은 베타에서 항상 허용이다. 질문 본문 `text`에 NUL이나 짝 없는 surrogate가 있으면 422 `INVALID_ARGUMENT`로 거절한다. 질문에 기간이 없으면 오늘을 포함한 최근 30일을 조회하고(최근 30일은 조회의 기간 종류이며 날짜는 조회가 계산한다), 대상 기간에 완료 세션이 없으면 집중 세션 사용을 안내하며, 이탈 직전 문맥이 5건 미만이면 사실만 말한다. 동작은 [활동 에이전트](../domain/activity-agent.md)를 본다. |
 
 ## 확정되지 않은 기획 (`status: draft`)
@@ -57,7 +57,7 @@ generated: { by: "claude-code", at: "2026-12-23T02:46:54.155Z" }
 
 ## PRD가 아닌 요구사항 문서
 
-[활동 분석 요구사항](../../docs/requirements/activity-analytics.md)은 PRD가 아니라 `docs/requirements/`의 문서다. 2026-12-02에 「비기능 요구사항」의 계정 삭제 항목이 구체화됐다: `DELETE /api/v1/accounts/me`(204), 삭제됨 계정의 401·403 `AUTH_ACCOUNT_DELETION_PENDING` 거절, 새벽 4시(KST)와 배치 프로세스 시작 시 도는 삭제 배치, 삭제 뒤 재가입 시 새 계정 생성(AC-8032, AC-8036~AC-8040). 삭제를 요청하면 그 계정의 로그인 세션을 모두 지우고, 삭제됨 계정의 refresh token 갱신은 401 `AUTH_INVALID_REFRESH_TOKEN`으로 거절한다. 일회용 인증 코드는 Redis에 60초만 있으므로 삭제 순서에 없다([ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)). S3 이관본 삭제는 원본 저장 구조가 정해질 때까지 구현 대상이 아니다. 결정은 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)이 기록한다.
+[활동 분석 요구사항](../../docs/requirements/activity-analytics.md)은 PRD가 아니라 `docs/requirements/`의 문서다. 2026-12-02에 「비기능 요구사항」의 계정 삭제 항목이 구체화됐다: `DELETE /api/v1/accounts/me`(204), 삭제됨 계정의 401·403 `AUTH_ACCOUNT_DELETION_PENDING` 거절, 새벽 4시(KST)와 배치 프로세스 시작 시 도는 삭제 배치, 삭제 뒤 재가입 시 새 계정 생성(AC-8032, AC-8036~AC-8040). S3 이관본 삭제는 원본 저장 구조가 정해질 때까지 구현 대상이 아니다. 결정은 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)이 기록한다.
 
 ## 관련 페이지
 

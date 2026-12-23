@@ -5,7 +5,7 @@ description: PRD·요구사항·용어집으로 본 Mosemo 서버의 기능 범�
 tags: [domain, prd, glossary, api]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T14:14:00.855Z
+    at: 2026-12-23T02:49:21.272Z
 sources:
   - id: openwiki-source-8e9d01622c02cac4ba03a4c8
     resource: repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/mosemo/identity/application/accounts.py
   - id: openwiki-source-4cd5f40751206be23fa2ad3f
     resource: repo://src/mosemo/observation/presentation/focus_sessions/schemas.py
-generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
+generated: { by: "claude-code", at: "2026-12-23T02:49:21.272Z" }
 ---
 
 # 제품 기능과 도메인 용어
@@ -63,7 +63,7 @@ BC 사이 의존과 패키지 구조는 [현재 구조](../architecture/current-
 - **수집 공백**: 수집 중단이나 관찰 실패로 실제 활동을 알 수 없는 시간. 명시적인 `suspended`로 시작하며 순번 누락이나 침묵만으로 추정하지 않는다.
 - **불투명 활동**: 관찰했지만 개인정보 보호를 위해 식별 정보를 남기지 않은 정상 활동. 라벨링 대상에서 제외한다.
 - **집중 세션**: 사용자가 직접 남긴 작업 의도 기록. 관찰 레코드가 진행 중인 세션을 가리킬 수 있지만, 세션 라벨은 관찰 구간의 확정 라벨과 별개다.
-- **일시중지 구간**: 집중 세션 중 사용자가 타이머를 멈춘 반개구간 `[시작, 종료)`. 세션 완료 때 함께 기록하며 세션 안에 있고 서로 겹치지 않는다. 이 구간의 관찰은 세션에 연결하지 않는다. 수집 공백·집중 이탈과 다르다.
+- **일시중지 구간**: 집중 세션 중 사용자가 직접, 또는 잠자기·앱 종료 등으로 자동으로 타이머가 멈춰 있던 반개구간 `[시작, 종료)`. 세션 완료 때 함께 기록하며 세션 안에 있고 서로 겹치지 않는다. 이 구간의 관찰은 세션에 연결하지 않는다. 수집 공백·집중 이탈과 다르다.
 
 ### 활동 해석
 
