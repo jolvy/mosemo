@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T15:41:26.359Z
+    at: 2026-12-23T01:43:57.176Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -33,6 +33,12 @@ sources:
     resource: repo://src/mosemo/entrypoints/api/config.py
   - id: openwiki-source-6cee5734b0ac2e4c9346952b
     resource: repo://src/mosemo/entrypoints/api/contexts.py
+  - id: openwiki-source-183010fe25587e212f53c913
+    resource: repo://src/mosemo/entrypoints/api/main.py
+  - id: openwiki-source-6a98d79ef2a8a1d086eeb03e
+    resource: repo://src/mosemo/entrypoints/api/middleware.py
+  - id: openwiki-source-dc50021d96828d2216d68a20
+    resource: repo://src/mosemo/entrypoints/api/openapi.py
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
   - id: openwiki-source-4a1d5eeac90db27fe87300ca
@@ -77,7 +83,7 @@ sources:
     resource: repo://tests/unit/agent/test_answer_model.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-22T15:41:26.359Z" }
+generated: { by: "claude-code", at: "2026-12-23T01:43:57.176Z" }
 ---
 
 # 현재 구조
@@ -187,6 +193,10 @@ BC 루트에는 세 파일만 둔다.
 `entrypoints/{api,consumer,batch}`는 BC의 `bootstrap.py`·`public.py`만 import해서 객체 그래프를 만든다. retention은 batch 프로세스([registry.py](../../src/mosemo/entrypoints/batch/registry.py))만 조립하며, 거기서 `retention-account-purge` job에 agent·analytics 등 BC의 purger를 넘긴다. 예를 들어 API 프로세스는 [src/mosemo/entrypoints/api/contexts.py](../../src/mosemo/entrypoints/api/contexts.py)에서 여섯 BC(identity·labels·observation·labeling·analytics·agent)의 테이블을 매핑하고 labels·analytics의 이벤트 handler를 등록한 뒤, `Identity` → `Labels` → `Observation` → `Labeling` → `Analytics` → `AgentQuestions` 순서로 하류 BC의 공개 객체(`account_directory`, `label_catalog`, `observation_timeline` 등)를 상류 BC 생성자에 넘긴다. `AgentQuestions`에는 analytics의 `period_lapses`·`period_stats`로 만든 활동 조회와 `get_session_factory()`도 넘긴다. 라우터는 [src/mosemo/entrypoints/api/routes.py](../../src/mosemo/entrypoints/api/routes.py)에서 `/api/v1` 아래에 묶이며, analytics 라우터는 `/api/v1/analytics`, agent 라우터는 `/api/v1/agent` 아래에 붙는다.
 
 설정은 ADR 0015 「설정 소유 규칙」을 따른다. 각 진입점의 `config.py`가 자기 프로세스의 환경 변수만 읽고, BC는 설정 모듈(`platform.database.config`, `platform.messaging.config`)을 import하지 않는다. 필요한 값은 BC `bootstrap.py`가 정의한 순수 타입(예: identity의 `IdentityConfig`, agent의 `AgentConfig`)으로 조립 루트가 넘긴다. agent 설정(`AGENT_MODEL` 등)은 API 진입점 `config.py`의 `AgentSettings`가 읽고, `MOSEMO_ENV=prod`에서는 모델 `test`를 거부한다. 답변 모델 제공자 SDK 중 `anthropic`은 `pyproject.toml`에서 `>=1.8.0,<2`로 직접 고정한다. `pydantic-ai-slim` 2.48.0이 `BetaMessageParam`을 TypedDict로 호출하는데 anthropic 2.0.0부터는 Union 별칭이라 모든 Anthropic 요청이 실패하기 때문이다. `tests/unit/agent/test_answer_model.py`가 mock transport(`httpx2.MockTransport`)로 Anthropic 요청 매핑과 답변 초안·중단 동작을 검증한다.
+
+## API 요청 본문 제한
+
+API 프로세스는 [middleware.py](../../src/mosemo/entrypoints/api/middleware.py)의 `RequestBodyLimitMiddleware`로 활동 배치(`POST /api/v1/activities/batches`, `/batches/legacy`)를 뺀 모든 HTTP 요청의 본문을 256KiB(`REQUEST_BODY_LIMIT`)까지만 받는다. 청크를 모으다 한도를 넘으면 앱을 부르지 않고 `413 REQUEST_BODY_TOO_LARGE`(`CommonErrorCode`) 오류 envelope를 돌려주고, 경로가 no-store 대상이면 `Cache-Control: no-store`도 붙인다. 배치 경로는 기존 `BatchBodyLimitMiddleware`가 따로 제한하며, 두 미들웨어는 `is_batch_body_request`로 같은 경로 판정을 공유한다. [main.py](../../src/mosemo/entrypoints/api/main.py)는 이 미들웨어를 `RedactSensitiveQueryStringMiddleware`보다 안쪽에 등록해 413에서도 콜백 쿼리가 지워지게 한다. 공개 OpenAPI는 `_document_body_limit`이 요청 본문을 받는 operation(배치 제외)에만 413 응답을 선언한다. 이 미들웨어는 `shared` 오류 계약을 쓰므로 `pyproject.toml`의 import-linter 계약 `source_modules`에도 올라 있다.
 
 ## Redis 도입 결정(ADR 0020)과 현재 상태
 
