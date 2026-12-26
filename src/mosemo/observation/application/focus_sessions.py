@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 from datetime import date
 from uuid import UUID
 
@@ -38,30 +39,39 @@ class FocusSessionLabelNotAvailableError(Exception):
 
 
 class FocusSessionLinks:
-    """Checks the focus session that an activity record links to.
+    """Checks the focus sessions that activity records link to.
 
-    Runs inside the caller's transaction and locks the session `FOR UPDATE`.
+    Runs inside the caller's transaction and locks each session `FOR UPDATE` once.
     """
 
     def __init__(self, *, focus_sessions: FocusSessionRepository) -> None:
         self._focus_sessions = focus_sessions
 
     async def validate(
-        self, db_session: AsyncSession, *, account_id: UUID, record: ActivityRecord
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        records: Sequence[ActivityRecord],
     ) -> None:
         """Raise `FocusSessionNotFoundError` or `FocusSessionInvalidTimeError`."""
-        if record.focus_session_id is None:
-            return
-        focus = await self._focus_sessions.find_owned(
-            db_session, account_id=account_id, focus_session_id=record.focus_session_id
-        )
-        if focus is None:
-            raise FocusSessionNotFoundError
-        focus.validate_activity(
-            account_id=account_id,
-            device_id=record.device_id,
-            observed_at=record.observed_at,
-        )
+        loaded: dict[UUID, FocusSession] = {}
+        for record in records:
+            session_id = record.focus_session_id
+            if session_id is None:
+                continue
+            if session_id not in loaded:
+                focus = await self._focus_sessions.find_owned(
+                    db_session, account_id=account_id, focus_session_id=session_id
+                )
+                if focus is None:
+                    raise FocusSessionNotFoundError
+                loaded[session_id] = focus
+            loaded[session_id].validate_activity(
+                account_id=account_id,
+                device_id=record.device_id,
+                observed_at=record.observed_at,
+            )
 
 
 class StartFocusSession(UseCase):

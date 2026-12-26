@@ -74,7 +74,7 @@ class RecordActivity(UseCase):
             if owned is None:
                 raise ActivityDeviceNotFoundError
             await self._focus_sessions.validate(
-                db_session, account_id=account_id, record=record
+                db_session, account_id=account_id, records=[record]
             )
             stored, created = await self._records.get_or_create(db_session, record)
             if not created:

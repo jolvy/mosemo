@@ -82,6 +82,10 @@ drift 2건과 같음)은 모두 통과했다.
   엔티티를 조회해 `False`와 함께 돌려준다. Core `insert(table)`은 `Row`를 돌려주고 identity map에
   들어가지 않아 다시 조회해야 하므로 쓰지 않는다. `created`가 `False`일 때 내용이 다르면 충돌로
   거절하는 판단(예: 집중 세션의 같은 ID·다른 내용)은 UseCase나 aggregate가 한다.
+- 여러 건을 함께 만들 때는 `create_many`의 `ON CONFLICT DO NOTHING`으로 넣을 수 있다. ORM-enabled
+  `insert(Entity).on_conflict_do_nothing().returning(Entity)`에 값 목록을 넘기고 이번에 새로 넣은
+  엔티티만 돌려받는다. 빠진 건의 충돌 판정이 필요하면 호출자가 한 건씩 다시 판정한다.
+  `IntegrityError`는 잡지 않는다.
 - 다른 BC의 테이블과는 조인하지 않고 직접 조회하지도 않는다([ADR 0011](0011-split-bounded-contexts-logically-with-layered-packages.md)).
   필요한 데이터는 그 BC의 공개 협력자로 받아 UseCase가 조립한다. 예: labeling의 확정 이력 예시
   조회는 자기 확정을 페이지로 읽고, 그 확정들의 구간을 observation 공개 협력자에서 한 번에 받아,
@@ -137,7 +141,7 @@ drift 2건과 같음)은 모두 통과했다.
 | `AggregateRoot` 하위 클래스마다 Repository 하나, Repository의 인자·반환 타입은 root만 | 내성 단위 테스트(`get_type_hints`) |
 | `public.py`가 매핑된 엔티티를 내보내지 않음 | 내성 단위 테스트 |
 | 공개 협력자(`public.py`가 내보내는 application 클래스)는 `UseCase`를 상속하지 않고, `execute`가 없고, `unit_of_work`·`read_snapshot`을 쓰지 않음 | AST 검사기 |
-| Core `insert(table)`을 aggregate 생성에 쓰지 않음(`get_or_create`는 ORM-enabled insert) | 리뷰 |
+| Core `insert(table)`을 aggregate 생성에 쓰지 않음(`get_or_create`·`create_many`는 ORM-enabled insert) | 리뷰 |
 | infrastructure의 SQL 식에서 domain 클래스 속성 사용 금지 | AST 검사기(별칭·간접 참조는 놓칠 수 있음), ty 보조 |
 | `AsyncSession` 매개변수 이름은 `db_session` | AST 검사기 |
 | Repository·Query는 생성자에서 세션을 받지 않음 | AST 검사기 |

@@ -8,13 +8,14 @@ import httpx2
 import pytest
 import pytest_asyncio
 from asgi_lifespan import LifespanManager
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from mosemo.identity.bootstrap import create_device_directory
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
 from mosemo.observation.domain.activities import ActivityBatchReceipt, ActivityRecord
+from mosemo.observation.domain.focus_sessions import FocusSession
 from mosemo.observation.domain.timeline import ProjectedActivity, project_events
 from mosemo.observation.infrastructure.activity_records import (
     ActivityRecordRepository,
@@ -145,6 +146,21 @@ async def counts(factory, device):
         )
 
 
+async def open_focus_session(factory, account_id, device_id, *, seconds=0):
+    """An unfinished focus session that started `seconds` into the record day."""
+    focus = FocusSession(
+        id=uuid4(),
+        account_id=account_id,
+        device_id=device_id,
+        started_at=datetime(2026, 9, 14, 0, 0, seconds, tzinfo=UTC),
+        target_seconds=0,
+    )
+    async with factory() as session:
+        session.add(focus)
+        await session.commit()
+    return str(focus.id)
+
+
 @pytest.mark.asyncio
 async def test_batch_winners_duplicates_gaps_lower_sequence_and_scoped_receipts(
     real_batch_app,
@@ -205,6 +221,105 @@ async def test_batch_winners_duplicates_gaps_lower_sequence_and_scoped_receipts(
         )
     ).status_code == 409
     assert await counts(factory, devices[0]) == (4, 2)
+
+
+@pytest.mark.asyncio
+async def test_event_rejected_for_its_sequence_is_stored_later_in_the_same_batch(
+    real_batch_app,
+):
+    _app, client, _, _, devices, headers, _ = real_batch_app
+    await client.post(
+        "/api/v1/activities/batches/legacy",
+        headers=headers[0],
+        json=batch(devices[0], [record(0, 0)]),
+    )
+    event_id = uuid4()
+    response = await client.post(
+        "/api/v1/activities/batches/legacy",
+        headers=headers[0],
+        json=batch(
+            devices[0],
+            [record(0, 7, event_id=event_id), record(8, 8, event_id=event_id)],
+        ),
+    )
+    assert [r["status"] for r in response.json()["results"]] == [
+        "sequence_rejected",
+        "stored",
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("links", ["unlinked", "alternating_focus_links"])
+async def test_statement_count_does_not_grow_with_the_records_of_a_batch(
+    real_batch_app, links
+):
+    _app, client, factory, accounts, devices, headers, _ = real_batch_app
+    focus = await open_focus_session(factory, accounts[0], devices[0])
+    statements = []
+    engine = factory.kw["bind"].sync_engine
+    event.listen(
+        engine,
+        "before_cursor_execute",
+        lambda _conn, _cursor, statement, *_: statements.append(statement),
+    )
+
+    async def statements_for(sequences):
+        records = [record(i, i) for i in sequences]
+        if links == "alternating_focus_links":
+            # Alternating, so an insert split by the empty column would show.
+            for linked in records[::2]:
+                linked["focusSessionId"] = focus
+        statements.clear()
+        response = await client.post(
+            "/api/v1/activities/batches/legacy",
+            headers=headers[0],
+            json=batch(devices[0], records),
+        )
+        assert response.status_code == 200
+        assert {r["status"] for r in response.json()["results"]} == {"stored"}
+        return len(statements)
+
+    # The account's first batch also runs the one-time legacy check.
+    await statements_for(range(1))
+    small = await statements_for(range(1, 3))
+    large = await statements_for(range(3, 43))
+    assert large == small
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("invalid", "status_code", "error_status"),
+    [
+        ("unknown_session", 404, "FOCUS_SESSION_NOT_FOUND"),
+        ("before_session_start", 409, "FOCUS_SESSION_CONFLICT"),
+    ],
+)
+async def test_invalid_focus_link_among_valid_records_stores_nothing(
+    real_batch_app, invalid, status_code, error_status
+):
+    _app, client, factory, accounts, devices, headers, _ = real_batch_app
+    focus = await open_focus_session(factory, accounts[0], devices[0], seconds=10)
+    linked = {"focusSessionId": focus}
+    records = {
+        "unknown_session": [
+            record(0, 0),
+            record(1, 20) | linked,
+            record(2, 30) | {"focusSessionId": str(uuid4())},
+        ],
+        "before_session_start": [
+            record(0, 0),
+            record(1, 5) | linked,
+            record(2, 20) | linked,
+        ],
+    }[invalid]
+    response = await client.post(
+        "/api/v1/activities/batches/legacy",
+        headers=headers[0],
+        json=batch(devices[0], records),
+    )
+    assert response.status_code == status_code
+    assert response.json()["error"]["status"] == error_status
+    assert await counts(factory, devices[0]) == (0, 0)
 
 
 @pytest.mark.asyncio
@@ -348,8 +463,32 @@ async def test_regressing_clock_rolls_back_batch(real_batch_app):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "seconds",
+    [5, 150],
+    ids=["earlier_than_stored_previous", "later_than_stored_next"],
+)
+async def test_regressing_clock_against_stored_records_rolls_back_batch(
+    real_batch_app, seconds
+):
+    _app, client, factory, _, devices, headers, _ = real_batch_app
+    path = "/api/v1/activities/batches/legacy"
+    stored = batch(devices[0], [record(0, 10), record(10, 100)])
+    assert (await client.post(path, headers=headers[0], json=stored)).status_code == 200
+    # Sequence 5 sits between the stored records, so it must be observed between
+    # them; the record after both is in order on its own.
+    source = batch(devices[0], [record(11, 200), record(5, seconds)])
+    response = await client.post(path, headers=headers[0], json=source)
+    assert response.status_code == 422
+    assert await counts(factory, devices[0]) == (2, 1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "with_neighbours", [False, True], ids=["alone", "among_others"]
+)
 async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
-    real_batch_app, monkeypatch
+    real_batch_app, monkeypatch, with_neighbours
 ):
     from mosemo.entrypoints.api.main import create_app
 
@@ -365,7 +504,7 @@ async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
     entered = asyncio.Event()
     release = asyncio.Event()
     arrivals = 0
-    original = ActivityRecordRepository.get_or_create
+    original = ActivityRecordRepository.create_many
     shared_event = uuid4()
 
     async def simultaneous(self, db_session, source):
@@ -376,9 +515,16 @@ async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
         await release.wait()
         return await original(self, db_session, source)
 
-    monkeypatch.setattr(ActivityRecordRepository, "get_or_create", simultaneous)
-    first_source = batch(devices[0], [record(0, 0, event_id=shared_event)])
-    second_source = batch(devices[1], [record(0, 1, event_id=shared_event)])
+    monkeypatch.setattr(ActivityRecordRepository, "create_many", simultaneous)
+    first_records = [record(0, 0, event_id=shared_event)]
+    second_records = [record(0, 1, event_id=shared_event)]
+    if with_neighbours:
+        # The shared record sits between two records that nobody competes for.
+        for records in (first_records, second_records):
+            records.insert(0, record(1, 10))
+            records.append(record(2, 20))
+    first_source = batch(devices[0], first_records)
+    second_source = batch(devices[1], second_records)
     async with (
         LifespanManager(second) as manager,
         httpx2.AsyncClient(
@@ -411,17 +557,24 @@ async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
                 accounts, devices, [first_source, second_source], strict=True
             )
         ]
-        assert sorted(receipt.results[0]["status"] for receipt in receipts) == [
-            "event_id_rejected",
-            "stored",
-        ]
         winner = await session.get(ActivityRecord, shared_event)
         assert winner is not None
-        for receipt in receipts:
-            if receipt.results[0]["status"] == "stored":
-                assert receipt.device_id == winner.device_id
-            else:
-                assert receipt.device_id != winner.device_id
+        assert winner.device_id in devices
+        # Only the shared record of the losing batch is rejected, and each
+        # receipt keeps the order of its batch.
+        for receipt, source in zip(
+            receipts, [first_source, second_source], strict=True
+        ):
+            assert receipt.results == [
+                {
+                    "eventId": item["eventId"],
+                    "status": "event_id_rejected"
+                    if item["eventId"] == str(shared_event)
+                    and receipt.device_id != winner.device_id
+                    else "stored",
+                }
+                for item in source["records"]
+            ]
 
 
 @pytest.mark.asyncio
@@ -509,13 +662,13 @@ async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_proces
         "rollback": record(70, 220, context=context("E")),
     }[first_batch]
     payload = batch(devices[0], [first])
-    original_insert = ActivityRecordRepository.get_or_create
+    original_insert = ActivityRecordRepository.create_many
     if first_batch == "rollback":
 
         async def fail_insert(self, db_session, source):
             raise RuntimeError("controlled failure after legacy rebuild")
 
-        monkeypatch.setattr(ActivityRecordRepository, "get_or_create", fail_insert)
+        monkeypatch.setattr(ActivityRecordRepository, "create_many", fail_insert)
     assert (
         await client.post(
             "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
@@ -530,7 +683,7 @@ async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_proces
         assert [(s.id, shape(s)) for s in rolled_back] == [
             (s.id, shape(s)) for s in original
         ]
-        monkeypatch.setattr(ActivityRecordRepository, "get_or_create", original_insert)
+        monkeypatch.setattr(ActivityRecordRepository, "create_many", original_insert)
         response = await client.post(
             "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
         )
