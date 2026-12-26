@@ -65,11 +65,11 @@
       "completedRunId": "2765352d-ca80-491e-8dab-6e8010161826"
     },
     "/openwiki/domain/product-overview.md": {
-      "pageVersion": "sha256:4da7af2e50ccf3f9183afa2904063af512ae6178f2ccc77d9c4e8a177c6fad9e",
+      "pageVersion": "sha256:7ef01f423b3c740fbae21777baed8b41236bd4295a6df97b8ba0f7dcdd9b1780",
       "completedBy": "claude-code",
-      "completedRunId": "42d70979-6643-47f4-a4ef-b58ddf7c45e3",
-      "gitHead": "4f4ede4d42a9b45c177ac3acc5c17326d5f8d5b8",
-      "sourceFingerprint": "sha256:92d569c5daf2a255a2e872dbd57c0dc1d2441d362c4c5954b936ce56ff105068"
+      "completedRunId": "f6fdd1b6-80b8-4634-8409-64faf28b5f1d",
+      "gitHead": "f688ba44ebd29b6cccf5c9d1d261fe5303205170",
+      "sourceFingerprint": "sha256:bff4bfc22115efb6a072f6b46a90386f1cf1b93c79e087ce638302fb4943b960"
     },
     "/openwiki/operations/aws-eks-lab.md": {
       "gitHead": "7026740c83084ecdba9cdde7b9d75f6257ebec57",
