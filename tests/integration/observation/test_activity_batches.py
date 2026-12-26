@@ -8,7 +8,7 @@ import httpx2
 import pytest
 import pytest_asyncio
 from asgi_lifespan import LifespanManager
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from mosemo.identity.bootstrap import create_device_directory
@@ -208,6 +208,62 @@ async def test_batch_winners_duplicates_gaps_lower_sequence_and_scoped_receipts(
 
 
 @pytest.mark.asyncio
+async def test_event_rejected_for_its_sequence_is_stored_later_in_the_same_batch(
+    real_batch_app,
+):
+    _app, client, _, _, devices, headers, _ = real_batch_app
+    await client.post(
+        "/api/v1/activities/batches/legacy",
+        headers=headers[0],
+        json=batch(devices[0], [record(0, 0)]),
+    )
+    event_id = uuid4()
+    response = await client.post(
+        "/api/v1/activities/batches/legacy",
+        headers=headers[0],
+        json=batch(
+            devices[0],
+            [record(0, 7, event_id=event_id), record(8, 8, event_id=event_id)],
+        ),
+    )
+    assert [r["status"] for r in response.json()["results"]] == [
+        "sequence_rejected",
+        "stored",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_statement_count_does_not_grow_with_the_records_of_a_batch(
+    real_batch_app,
+):
+    _app, client, factory, _, devices, headers, _ = real_batch_app
+    statements = []
+    engine = factory.kw["bind"].sync_engine
+    event.listen(
+        engine,
+        "before_cursor_execute",
+        lambda _conn, _cursor, statement, *_: statements.append(statement),
+    )
+
+    async def statements_for(records):
+        statements.clear()
+        response = await client.post(
+            "/api/v1/activities/batches/legacy",
+            headers=headers[0],
+            json=batch(devices[0], records),
+        )
+        assert response.status_code == 200
+        assert {r["status"] for r in response.json()["results"]} == {"stored"}
+        return len(statements)
+
+    # The account's first batch also runs the one-time legacy check.
+    await statements_for([record(0, 0)])
+    small = await statements_for([record(i, i) for i in range(1, 3)])
+    large = await statements_for([record(i, i) for i in range(3, 43)])
+    assert large == small
+
+
+@pytest.mark.asyncio
 async def test_postgres_projection_failure_rolls_back_whole_batch_and_other_account_continues(
     real_batch_app, monkeypatch
 ):
@@ -365,7 +421,7 @@ async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
     entered = asyncio.Event()
     release = asyncio.Event()
     arrivals = 0
-    original = ActivityRecordRepository.get_or_create
+    original = ActivityRecordRepository.create_many
     shared_event = uuid4()
 
     async def simultaneous(self, db_session, source):
@@ -376,7 +432,7 @@ async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
         await release.wait()
         return await original(self, db_session, source)
 
-    monkeypatch.setattr(ActivityRecordRepository, "get_or_create", simultaneous)
+    monkeypatch.setattr(ActivityRecordRepository, "create_many", simultaneous)
     first_source = batch(devices[0], [record(0, 0, event_id=shared_event)])
     second_source = batch(devices[1], [record(0, 1, event_id=shared_event)])
     async with (
@@ -509,13 +565,13 @@ async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_proces
         "rollback": record(70, 220, context=context("E")),
     }[first_batch]
     payload = batch(devices[0], [first])
-    original_insert = ActivityRecordRepository.get_or_create
+    original_insert = ActivityRecordRepository.create_many
     if first_batch == "rollback":
 
         async def fail_insert(self, db_session, source):
             raise RuntimeError("controlled failure after legacy rebuild")
 
-        monkeypatch.setattr(ActivityRecordRepository, "get_or_create", fail_insert)
+        monkeypatch.setattr(ActivityRecordRepository, "create_many", fail_insert)
     assert (
         await client.post(
             "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
@@ -530,7 +586,7 @@ async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_proces
         assert [(s.id, shape(s)) for s in rolled_back] == [
             (s.id, shape(s)) for s in original
         ]
-        monkeypatch.setattr(ActivityRecordRepository, "get_or_create", original_insert)
+        monkeypatch.setattr(ActivityRecordRepository, "create_many", original_insert)
         response = await client.post(
             "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
         )

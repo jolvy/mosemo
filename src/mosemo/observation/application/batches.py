@@ -198,16 +198,46 @@ class ActivityBatchProcessor:
     async def _store_records(
         self, db_session: AsyncSession, *, account_id: UUID, batch: ActivityBatch
     ) -> tuple[list[ActivityRecord], list[dict[str, str]]]:
+        created = await self._create_free_records(
+            db_session, account_id=account_id, batch=batch
+        )
         adopted = []
         results = []
         for record in batch.records:
-            stored, status = await self._store_record(
-                db_session, account_id=account_id, record=record
-            )
+            stored, status = created.pop(_unique_keys(record), None), "stored"
+            if stored is None:
+                # Taken keys, repeats inside the batch and lost insert races.
+                stored, status = await self._store_record(
+                    db_session, account_id=account_id, record=record
+                )
             if stored is not None:
                 adopted.append(stored)
             results.append({"eventId": str(record.event_id), "status": status})
         return adopted, results
+
+    async def _create_free_records(
+        self, db_session: AsyncSession, *, account_id: UUID, batch: ActivityBatch
+    ) -> dict[tuple[UUID, int], ActivityRecord]:
+        """Insert the records whose keys nobody holds yet, in one statement."""
+        taken = await self._records.list_taken(
+            db_session, device_id=batch.device_id, records=batch.records
+        )
+        event_ids = {r.event_id for r in taken}
+        sequences = {r.sequence for r in taken if r.device_id == batch.device_id}
+        free = []
+        for record in batch.records:
+            if record.event_id not in event_ids and record.sequence not in sequences:
+                free.append(record)
+            # A record that shares a key with an earlier one, stored or not, must
+            # be decided after it.
+            event_ids.add(record.event_id)
+            sequences.add(record.sequence)
+        for record in free:
+            await self._validate_focus_session(
+                db_session, account_id=account_id, record=record
+            )
+        created = await self._records.create_many(db_session, free)
+        return {_unique_keys(r): r for r in created}
 
     async def _store_record(
         self, db_session: AsyncSession, *, account_id: UUID, record: ActivityRecord
@@ -251,13 +281,9 @@ class ActivityBatchProcessor:
     async def _ensure_device_order(
         self, db_session: AsyncSession, adopted: list[ActivityRecord]
     ) -> None:
+        neighbours = await self._records.find_device_neighbours(db_session, adopted)
         for record in adopted:
-            previous = await self._records.find_previous_device_observed_at(
-                db_session, record
-            )
-            following = await self._records.find_next_device_observed_at(
-                db_session, record
-            )
+            previous, following = neighbours[record.event_id]
             if not record.is_in_device_order(previous=previous, following=following):
                 raise TerminalBatchError("projection_time_regression")
 
@@ -400,6 +426,11 @@ class ActivityBatchProcessor:
         ):
             return None
         return old
+
+
+def _unique_keys(record: ActivityRecord) -> tuple[UUID, int]:
+    """The keys that identify a record of one device's batch."""
+    return record.event_id, record.sequence
 
 
 def _conflict_status(record: ActivityRecord, stored: ActivityRecord) -> str:

@@ -2,7 +2,7 @@ from collections.abc import Collection, Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, tuple_
+from sqlalchemy import and_, delete, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,6 +54,84 @@ class ActivityRecordRepository:
         if existing is None:
             raise RuntimeError("activity insert conflict could not be resolved")
         return existing, False
+
+    async def list_taken(
+        self,
+        db_session: AsyncSession,
+        *,
+        device_id: UUID,
+        records: Sequence[ActivityRecord],
+    ) -> list[ActivityRecord]:
+        """Stored records that hold an event ID or a device sequence of `records`."""
+        result = await db_session.scalars(
+            select(ActivityRecord).where(
+                or_(
+                    activity_records.c.event_id.in_([r.event_id for r in records]),
+                    and_(
+                        activity_records.c.device_id == device_id,
+                        activity_records.c.sequence.in_([r.sequence for r in records]),
+                    ),
+                )
+            )
+        )
+        return list(result.all())
+
+    async def create_many(
+        self, db_session: AsyncSession, records: Sequence[ActivityRecord]
+    ) -> list[ActivityRecord]:
+        """Insert the records together and return only those this call created."""
+        if not records:
+            return []
+        result = await db_session.scalars(
+            insert(ActivityRecord).on_conflict_do_nothing().returning(ActivityRecord),
+            [
+                {
+                    "focus_session_id": record.focus_session_id,
+                    "event_id": record.event_id,
+                    "device_id": record.device_id,
+                    "sequence": record.sequence,
+                    "record_type": record.record_type,
+                    "observed_at": record.observed_at,
+                    "timezone_id": record.timezone_id,
+                    "utc_offset_minutes": record.utc_offset_minutes,
+                    "payload": record.payload,
+                }
+                for record in records
+            ],
+            # Keep one statement when only some records link to a focus session.
+            execution_options={"render_nulls": True},
+        )
+        return list(result.all())
+
+    async def find_device_neighbours(
+        self, db_session: AsyncSession, records: Sequence[ActivityRecord]
+    ) -> dict[UUID, tuple[datetime | None, datetime | None]]:
+        """Observation times right before and after each stored record in its
+        device's sequence order, by event ID."""
+        other = activity_records.alias()
+        same_device = other.c.device_id == activity_records.c.device_id
+        previous = (
+            select(other.c.observed_at)
+            .where(same_device, other.c.sequence < activity_records.c.sequence)
+            .order_by(other.c.sequence.desc())
+            .limit(1)
+            .correlate(activity_records)
+            .scalar_subquery()
+        )
+        following = (
+            select(other.c.observed_at)
+            .where(same_device, other.c.sequence > activity_records.c.sequence)
+            .order_by(other.c.sequence)
+            .limit(1)
+            .correlate(activity_records)
+            .scalar_subquery()
+        )
+        rows = await db_session.execute(
+            select(activity_records.c.event_id, previous, following).where(
+                activity_records.c.event_id.in_([r.event_id for r in records])
+            )
+        )
+        return {event_id: (before, after) for event_id, before, after in rows}
 
     async def find_by_event_id(
         self, db_session: AsyncSession, event_id: UUID
@@ -151,28 +229,6 @@ class ActivityRecordRepository:
             .limit(1)
         )
         return regression is None
-
-    async def find_previous_device_observed_at(
-        self, db_session: AsyncSession, record: ActivityRecord
-    ) -> datetime | None:
-        return await db_session.scalar(
-            select(activity_records.c.observed_at)
-            .where(activity_records.c.device_id == record.device_id)
-            .where(activity_records.c.sequence < record.sequence)
-            .order_by(activity_records.c.sequence.desc())
-            .limit(1)
-        )
-
-    async def find_next_device_observed_at(
-        self, db_session: AsyncSession, record: ActivityRecord
-    ) -> datetime | None:
-        return await db_session.scalar(
-            select(activity_records.c.observed_at)
-            .where(activity_records.c.device_id == record.device_id)
-            .where(activity_records.c.sequence > record.sequence)
-            .order_by(activity_records.c.sequence)
-            .limit(1)
-        )
 
     async def delete_device_rows(
         self, db_session: AsyncSession, device_ids: Collection[UUID], *, limit: int
