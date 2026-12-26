@@ -144,7 +144,8 @@ Context로 옮긴 뒤(#154) 대상 파일이 없어졌고, BC 패키지는
   lambda를 돌려주는 lambda를 넣는 방식은 검사기가 막는다. 도메인 메서드에 고정 `datetime`을 넘기는 것은
   대상이 아니다.
 - **CS-P24**: 직접 만드는 datetime은 `tzinfo=UTC`처럼 시간대를 가진다.
-- **CS-P26**: 중복 처리는 Repository `get_or_create`의 `ON CONFLICT DO NOTHING`으로만 한다
+- **CS-P26**: 중복 처리는 Repository `get_or_create`의 `ON CONFLICT DO NOTHING`으로만 한다. 여러 건을 함께
+  만들 때는 `create_many`의 `ON CONFLICT DO NOTHING`으로 한다
   ([ADR 0013](adr/0013-persist-dataclass-aggregates-with-imperative-mapping.md)). `except IntegrityError`는
   유니크 충돌 외의 FK·NOT NULL·CHECK 위반과 같은 세션의 다른 flush 실패까지 "이미 있음"으로 덮고, PostgreSQL
   트랜잭션을 실패 상태로 만든다.

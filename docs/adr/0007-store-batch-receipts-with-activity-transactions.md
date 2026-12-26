@@ -84,8 +84,11 @@ DB commit 후 재전달에도 receipt로 중복 반영을 막지만, DB와 Kafka
   입력 순서로 보존한다. 실패 보관소를 대신하는 용도로 receipt를 확장하지 않는다.
 - receipt는 처리 완료 시에만 commit된다. 실패한 배치의 보관·보류·재처리는
   별도 전달·복구 경로의 책임이며 receipt를 실패 큐로 사용하지 않는다.
-- 원본별 조회·INSERT·시각 검사의 비용은 원본 수에 따라 증가한다. bulk 처리
-  최적화는 중복·충돌 판정과 원자성을 유지하는 별도 작업으로 다룬다.
+- 키가 비어 있는 원본은 키 조회·INSERT·기기 순서 검사를 배치 단위 질의로 묶으므로
+  이 질의의 SQL 문 수는 원본 수에 따라 늘지 않는다. 이미 쓰인 키, 배치 안의 앞 원본과
+  키가 겹치는 원본, 동시 저장 경쟁에서 진 원본은 순서대로 한 건씩 판정하므로 그 질의는
+  해당 원본 수만큼 늘어난다. 집중 세션은 묶음 확인에서 연결된 세션마다 한 번 읽고,
+  한 건씩 저장을 시도하는 원본은 다시 읽는다.
 - 운영 retention과 fingerprint·결과의 보존 기간은 미결정이다. receipt를 삭제하면
   해당 batchId의 과거 내용과 결과를 재사용하는 보장이 달라지므로 정책 없이 삭제하지 않는다.
 - 현재 구현은 계정 receipt의 존재를 최초 정렬 전환 완료의 근거로도 사용한다.
@@ -124,3 +127,5 @@ Executor의 트랜잭션 소유와 legacy 전용 Lock, 동일 계정 경로 혼�
 2026-11-22 [Issue #346](https://github.com/jolvy/mosemo/issues/346)에 따라 Kafka 경로도 트랜잭션 시작에 계정 advisory 잠금을 잡도록 반영했다. 근거는 [ADR 0016](0016-compute-activity-analytics-on-read-and-store-daily-stats.md)이다.
 
 2026-11-22 [Issue #349](https://github.com/jolvy/mosemo/issues/349)에 따라 Consumer의 재시도·실패 처리를 ADR 0006 「처리 실패 정책」으로 가리키도록 고쳤다.
+
+2026-12-26 [Issue #547](https://github.com/jolvy/mosemo/issues/547)에 따라 원본의 키 조회·저장·기기 순서 확인을 배치 단위 질의로 묶은 것을 반영했다. UNIQUE 제약, 중복·충돌 판정과 배치 트랜잭션은 바뀌지 않는다.
