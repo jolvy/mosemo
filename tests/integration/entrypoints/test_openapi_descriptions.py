@@ -786,3 +786,30 @@ def test_every_operation_that_uses_the_login_session_documents_its_503(
         response_schema.rsplit("/", 1)[1]
     ]
     assert "refreshToken" in token_schema["required"]
+
+
+def test_openapi_documents_the_outage_exception_to_the_24_hour_window(
+    openapi_document: dict[str, Any],
+) -> None:
+    paths = openapi_document["paths"]
+    batches = paths["/api/v1/activities/batches"]["post"]
+    legacy = paths["/api/v1/activities/batches/legacy"]["post"]
+    start = paths["/api/v1/focus-sessions"]["post"]
+    started_at = openapi_document["components"]["schemas"]["FocusSessionCreateRequest"][
+        "properties"
+    ]["startedAt"]
+    outside_window = batches["responses"]["422"]["content"]["application/json"][
+        "examples"
+    ]["ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW"]
+    for text in (batches, legacy, outside_window, start, started_at):
+        description = text["description"]
+        assert "장애 기간으로 설정한 구간에" in description
+        assert "24시간이 지나도 받습니다" in description
+    unavailable = batches["responses"]["503"]["content"]["application/json"][
+        "examples"
+    ]["ACTIVITY_DELIVERY_UNAVAILABLE"]
+    for text in (batches, unavailable):
+        description = text["description"]
+        assert "Kafka가 응답하지 않는 동안" in description
+        assert "503" in description
+    assert "OUTAGE_" not in json.dumps(openapi_document)

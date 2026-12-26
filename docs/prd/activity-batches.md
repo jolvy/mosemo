@@ -114,7 +114,7 @@ macOS 클라이언트는 수집한 활동 레코드를 함께 전송하고, 서�
 | 본문 크기 | 비압축 JSON 전체 512 KiB 이하 |
 | 개별 원본 | eventId, sequence, recordType, observedAt, timezoneId, utcOffsetMinutes, 선택 focusSessionId, 종류별 context 또는 state/reason |
 | Device 지정 | 최상위 deviceId를 모든 원본에 적용하며 개별 원본에는 반복하지 않음 |
-| 수락 기간 | 모든 원본의 observedAt이 `수락 시각 − 24시간 ≤ observedAt ≤ 수락 시각`, 양 끝 포함 |
+| 수락 기간 | 모든 원본의 observedAt이 수락 시각보다 늦지 않고, `수락 시각 − 24시간 ≤ observedAt` 이거나 장애 기간 안, 양 끝 포함 |
 | 성공 응답 | 202, batchId와 status: accepted만 반환 |
 
 수락 시각은 서버가 HTTP 요청을 수락할 때의 서버 시계(UTC)다. 비교는 시간대와
@@ -123,6 +123,14 @@ macOS 클라이언트는 수집한 활동 레코드를 함께 전송하고, 서�
 전체를 거절한다. 판단은 HTTP 수락 시점에 한 번만 하며 Handler는 다시 검사하지 않는다.
 직접 처리 경로 `/activities/batches/legacy`도 같은 규칙으로 거절하고 receipt·원본·
 타임라인을 저장하지 않는다.
+
+**장애 기간**은 서버 장애가 있었던 구간(시작, 끝)이며 운영자가 서버에 설정한다. 그 안에
+관찰한 원본은 24시간이 지나도 받는다. 장애 기간 안이어도 수락 시각보다 늦은 원본은
+거절한다. 기간은 하나이고 평소에는 없으며, 끝은 미래여도 된다. 서버는 시작할 때
+`OUTAGE_START`·`OUTAGE_END`(시간대가 있는 ISO 8601 시각)를 한 번 읽는다. 둘 다 없거나 빈
+값이면 장애 기간이 없고, 하나만 있거나 시각이 아니거나 시간대가 없거나 시작이 끝보다
+늦으면 API가 시작에 실패한다. 설정 절차는
+[배포 문서](../../infra/deployment/README.md#서버-장애-뒤-기록-받기)를 따른다.
 
 입력 검증과 Device 귀속 확인이 끝난 배치 전체를 Kafka에 발행하고 브로커 ACK를
 확인한 뒤 수락 응답을 반환한다. Handler의 원본 저장·타임라인 갱신·DB commit은
@@ -135,11 +143,16 @@ macOS 클라이언트는 수집한 활동 레코드를 함께 전송하고, 서�
 | Device 미등록·귀속 불일치 | 404 |
 | JSON 본문 크기 초과 | 413 |
 | 스키마·빈 배열·건수·필드 검증 실패(문자열 값의 NUL 문자, `sequence` > 2^63 − 1, `utcOffsetMinutes`가 −1440~1440 밖 포함) | 422 `INVALID_ARGUMENT` |
-| 수락 기간을 벗어난 원본 포함 | 422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW` |
-| 발행 실패·ACK 제한 시간 초과·미시작·종료 중·용량 부족 | 503 |
+| 수락 기간을 벗어난 원본 포함(`/activities/batches`는 Kafka가 응답할 때) | 422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW` |
+| 발행 실패·ACK 제한 시간 초과·미시작·종료 중·용량 부족, `/activities/batches`에서 Kafka가 응답하지 않는 동안의 수락 기간을 벗어난 원본 | 503 |
 
 검사 순서는 두 경로가 같다: 본문 검증 → 인증 → Device 귀속 → 수락 기간 → 발행
-(legacy는 타임라인 잠금과 처리). 수락 기간 오류의 `details`는 벗어난 원본마다 요청
+(legacy는 타임라인 잠금과 처리). `/activities/batches`는 수락 기간을 벗어난 원본이 있으면
+Kafka가 응답하는지 확인해, 응답하면 위 422를, 응답하지 않으면 `Retry-After: 1`과 함께 503
+`ACTIVITY_DELIVERY_UNAVAILABLE`을 반환하고 발행하지 않는다(**Kafka가 멈춘 동안의 응답**).
+앱은 422를 받은 원본을 버리고 503을 받은 원본은 보관하기 때문이다. 미래 원본도 같다.
+벗어난 원본이 없으면 확인 없이 발행한다. legacy는 Kafka를 쓰지 않으므로 바로 422를 준다.
+수락 기간 오류의 `details`는 벗어난 원본마다 요청
 순서대로 하나씩 담는다. `loc`는 `["body", "records", i, "observedAt"]`(i는 0부터 센
 원본 위치), `type`은 `activity_record_outside_acceptance_window`, `msg`는 오류
 `message`(`Activity record is outside the acceptance window`)와 같다.
@@ -168,7 +181,7 @@ macOS 클라이언트는 수집한 활동 레코드를 함께 전송하고, 서�
 
 Device 내 순서는 sequence다. 연속된 숫자를 요구하지 않으며, 미사용 낮은
 sequence가 늦게 도착해도 관찰 시각 역행이 없다면 저장하고 재구성한다.
-늦은 도착과 과거 삽입은 수락 기간(수락 시각 기준 24시간) 안에서만 허용한다.
+늦은 도착과 과거 삽입은 수락 기간(수락 시각 기준 24시간, 또는 장애 기간) 안에서만 허용한다.
 여러 Device를 합친 순서와 구간 의미는 관찰 타임라인 PRD에서 정의한다.
 
 append는 마지막 상태에서 증분 계산하고, 과거 변경은 배치 단위로 묶어 영향을
@@ -214,9 +227,11 @@ Consumer를 끝내고, 재시작한 Consumer가 같은 메시지부터 다시 �
   서버의 Retry-After를 존중한다.
 - 수락 전 명확한 413을 받으면 원본 ID·sequence·내용을 유지해 재분할하고
   새 batchId를 사용할 수 있다. 단건 원본 크기 초과에도 원본을 절삭하지 않는다.
-- 기기 시계 기준으로 수락 기간을 벗어난 원본은 전송 전에 버린다. 422
-  `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`를 받으면 `details`가 가리키는 원본을
-  버리고 남은 원본을 새 batchId로 보낸다. 24시간 넘게 전송하지 못한 원본은 버려진다.
+- 못 보낸 원본은 관찰 시각부터 7일(고정값)까지 보관하고 오래된 것부터 보낸다. 전송 전에는
+  기기 시계로 7일이 넘었거나 미래인 원본만 버리며, 24시간이 지났다고 미리 버리지 않는다.
+  422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`를 받으면 `details`가 가리키는 원본을
+  버리고 남은 원본을 새 batchId로 보낸다. 앱은 장애 여부를 구별하지 않는다. 장애 기간에
+  관찰하지 않은 원본(예: 노트북만 하루 넘게 오프라인)은 24시간이 지나면 거절되어 버려질 수 있다.
 - 422 `INVALID_ARGUMENT`를 받은 배치는 같은 내용으로 재시도하지 않는다. `details`가 한 개
   이상이고 모든 `loc`이 `["body", "records", 3, ...]`처럼 `records`의 순번을 가리키면(둘째
   원소가 `records`, 셋째 원소가 정수) 그 원본만 버리고 남은 원본을 새 batchId로 보낸다.
@@ -239,6 +254,7 @@ commit·consumer offset commit은 뜻하지 않는다. 보존과 장애 내성�
 | --- | --- |
 | HTTP 스키마·필드 검증 실패 | 배치 전체 미전달 |
 | 수락 기간을 벗어난 원본 포함 | 배치 전체 미전달(legacy는 저장 없음) |
+| Kafka가 응답하지 않는 동안 `/activities/batches`의 수락 기간을 벗어난 원본 | 422가 아닌 503, 미전달 |
 | Handler의 원본 중복 | 기존 저장 결과 보존, 중복 반영 없음 |
 | Handler의 sequence 충돌 | 해당 원본 제외, 나머지 채택 원본 반영 |
 | 집중 세션 연결 오류·관찰 시각 역행·DB 처리 장애 | 배치 전체 변경 롤백 |
@@ -291,7 +307,9 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
   `utcOffsetMinutes`)도 422 `INVALID_ARGUMENT`이며, `details`의 `loc`은 `records` 다음 원소로
   틀린 원본의 요청 내 순번(0부터)을 가리킨다.
 - AC-6003: 발행 실패·5초 내 ACK 미확인·미시작·종료 중·전달 자원 부족에는 503으로 응답하고
-  수락 성공을 반환하지 않는다.
+  수락 성공을 반환하지 않는다. Kafka가 응답하지 않는 동안 `/activities/batches`는 수락 기간을
+  벗어난 원본(오래됨 또는 미래)이 있는 배치에도 422가 아닌 503과 `Retry-After: 1`을 반환하고
+  발행하지 않는다.
 - AC-6004: 동일 계정·Device·batchId와 같은 내용의 재시도는 결과를 중복 반영하지
   않으며, 다른 내용은 기존 결과를 덮어쓰지 않고 내부 거절·진단 대상으로 처리한다.
 - AC-6005: 저장된 eventId의 재전송은 다시 반영하지 않고, Device별 sequence 충돌은
@@ -323,7 +341,7 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
   조건으로 전송하며 Device별 한 배치만 전송 중으로 둔다. 수락 후 로컬 배치를
   제거하고 적체가 있으면 즉시 다음 배치를 전송한다.
 - AC-6016: 응답 미확인 시 로컬 원본과 batchId·내용을 보존해 지정 backoff와
-  Retry-After에 따라 재시도한다. 수락 전 명확한 413에는 원본을 보존한 재분할과
+  Retry-After에 따라 재시도한다. 원본 보관은 관찰 시각부터 7일까지다. 수락 전 명확한 413에는 원본을 보존한 재분할과
   새 batchId를 허용하며 단건 초과 원본을 절삭하지 않는다.
 - AC-6017: 화면 열기·재활성화 즉시 조회하고 열린 화면은 초기 5초 간격으로 갱신한다.
   숨김 시 중단하며 겹치는 요청·오래된 응답을 방지하고 오류 시 기존 화면을 유지한다.
@@ -348,13 +366,16 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
 - AC-6025: source 없는 초기 스키마와 Processor 입력을 사용한다. fingerprint는 유지하고
   동일 식별자의 같은 내용은 기존 결과, 다른 내용은 충돌로 판정한다. 기존 생성 migration을 수정한다.
 
-- AC-6026: 수락 시각 기준 `수락 시각 − 24시간 ≤ observedAt ≤ 수락 시각`(양 끝 포함, 시간대와
-  무관)을 벗어난 원본이 하나라도 있는 배치는 `/activities/batches`와
-  `/activities/batches/legacy` 모두 422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`로 전체
-  거절한다. details는 벗어난 원본의 위치를 요청 순서대로 가리키고, 발행하지 않으며 legacy는
+- AC-6026: observedAt이 수락 시각보다 늦지 않고 `수락 시각 − 24시간 ≤ observedAt`이거나
+  장애 기간 안이어야 한다(모두 양 끝 포함, 시간대와 무관). 이를 벗어난 원본이 하나라도 있는
+  배치는 `/activities/batches`(Kafka가 응답할 때)와 `/activities/batches/legacy` 모두 422
+  `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`로 전체 거절한다. details는 벗어난 원본의 위치를 요청 순서대로 가리키고, 발행하지 않으며 legacy는
   receipt·원본·타임라인을 저장하지 않는다. Device 귀속 불일치 404가 이 오류보다 우선한다.
 - AC-6027: Handler는 수락 기간을 다시 검사하지 않는다. 수락된 배치는 처리 시각이 관찰
   시각보다 24시간 넘게 뒤여도 저장한다.
+- AC-6028: 클라이언트는 못 보낸 원본을 관찰 시각부터 7일까지 보관하고 오래된 것부터 보낸다.
+  전송 전에는 기기 시계로 7일이 넘었거나 미래인 원본만 버린다. 서버가 기간 초과로 거절한
+  원본은 버리고 남은 원본을 새 batchId로 보낸다.
 
 ## 미결정 사항과 가정
 
@@ -401,3 +422,5 @@ supervisor 재시작 책임을 승인했다. 실제 소켓·task 누수는 입�
 2026-11-29 [Issue #385](https://github.com/jolvy/mosemo/issues/385)에 따라 「처리 실패」에 별도 토픽의 배치를 운영자가 명령으로 원래 토픽에 다시 넣는 정책을 적고, 미결정 문장에서 그 명령을 뺐다.
 
 2026-12-26 [Issue #552](https://github.com/jolvy/mosemo/issues/552)에 따라 「클라이언트 전송과 조회」와 AC-6015의 전송 대기를 60초로 바꾸고, 타임라인을 열거나 돌아올 때 바로 보내는 규칙을 그 절과 AC-6017에 더했다.
+
+2026-12-26 [Issue #551](https://github.com/jolvy/mosemo/issues/551)에 따라 수락 기간에 장애 기간 예외를 더하고, Kafka가 멈춘 동안의 기간 초과를 503으로 바꿨으며, 클라이언트 보관 기한을 7일로 정해 AC-6003·AC-6016·AC-6026을 고치고 AC-6028을 더했다.

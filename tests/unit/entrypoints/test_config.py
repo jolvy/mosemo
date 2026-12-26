@@ -1,5 +1,5 @@
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -64,6 +64,7 @@ SETTINGS_PREFIXES = (
     "LABEL_",
     "REDIS_",
     "GEMINI_",
+    "OUTAGE_",
 )
 
 
@@ -595,3 +596,67 @@ def test_api_config_errors_do_not_show_the_redis_url(environment) -> None:
         ApiConfig()
 
     assert "redis-password" not in str(raised.value)
+
+
+OUTAGE_START = "2026-12-20T00:00:00+09:00"
+OUTAGE_END = "2026-12-23T00:00:00+09:00"
+
+
+@pytest.mark.parametrize(
+    "values",
+    [{}, {"OUTAGE_START": "", "OUTAGE_END": ""}],
+    ids=["unset", "empty"],
+)
+def test_api_config_has_no_outage_period_by_default(environment, values) -> None:
+    environment(API_ENVIRONMENT | values)
+
+    assert ApiConfig().outage.period() is None
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [(OUTAGE_START, OUTAGE_END), (OUTAGE_START, OUTAGE_START)],
+    ids=["period", "single-instant"],
+)
+def test_api_config_reads_the_outage_period(environment, start, end) -> None:
+    environment(API_ENVIRONMENT | {"OUTAGE_START": start, "OUTAGE_END": end})
+
+    period = ApiConfig().outage.period()
+
+    assert period is not None
+    assert period.start == datetime.fromisoformat(start)
+    assert period.end == datetime.fromisoformat(end)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"OUTAGE_START": OUTAGE_START},
+        {"OUTAGE_END": OUTAGE_END},
+        {"OUTAGE_START": OUTAGE_START, "OUTAGE_END": ""},
+        {"OUTAGE_START": "", "OUTAGE_END": OUTAGE_END},
+        {"OUTAGE_START": "2026-12-20T00:00:00", "OUTAGE_END": OUTAGE_END},
+        {"OUTAGE_START": OUTAGE_START, "OUTAGE_END": "2026-12-23T00:00:00"},
+        {"OUTAGE_START": "yesterday", "OUTAGE_END": OUTAGE_END},
+        {"OUTAGE_START": "20261220", "OUTAGE_END": OUTAGE_END},
+        {"OUTAGE_START": OUTAGE_START, "OUTAGE_END": "1797951600"},
+        {"OUTAGE_START": OUTAGE_END, "OUTAGE_END": OUTAGE_START},
+    ],
+    ids=[
+        "start-only",
+        "end-only",
+        "empty-end",
+        "empty-start",
+        "start-without-zone",
+        "end-without-zone",
+        "not-a-time",
+        "date-number",
+        "timestamp-number",
+        "start-after-end",
+    ],
+)
+def test_api_config_rejects_an_invalid_outage_period(environment, values) -> None:
+    environment(API_ENVIRONMENT | values)
+
+    with pytest.raises(ValidationError, match="OUTAGE"):
+        ApiConfig()

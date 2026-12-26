@@ -11,7 +11,8 @@ from mosemo.shared.domain.timezones import Timezone
 MAX_OBSERVATION_GAP = timedelta(seconds=60)
 # How long after its last observation an activity still counts as in progress.
 IN_PROGRESS_WINDOW = timedelta(seconds=120)
-# How far before the server's acceptance time a record may have been observed.
+# How far before the server's acceptance time a record may have been observed,
+# unless it was observed during an outage.
 ACCEPTANCE_WINDOW = timedelta(hours=24)
 
 
@@ -45,28 +46,52 @@ class ActivityRecordOutsideAcceptanceWindowError(Exception):
         super().__init__(f"records outside the acceptance window: {self.indexes}")
 
 
-def is_within_acceptance_window(
-    observed_at: datetime, *, accepted_at: datetime
-) -> bool:
-    """Whether a record was observed at most 24 hours before acceptance and not
-    after it. Both ends are included; aware datetimes compare as absolute time.
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OutagePeriod:
+    """A server outage whose observations are accepted however old they are.
+
+    Both ends are included.
     """
-    return accepted_at - ACCEPTANCE_WINDOW <= observed_at <= accepted_at
+
+    start: datetime
+    end: datetime
+
+    def __post_init__(self) -> None:
+        if self.start > self.end:
+            raise ValueError("the outage start must not be after its end")
+
+    def includes(self, moment: datetime) -> bool:
+        return self.start <= moment <= self.end
 
 
-def ensure_within_acceptance_window(
-    observed_at: Iterable[datetime], *, accepted_at: datetime
-) -> None:
-    """Raise `ActivityRecordOutsideAcceptanceWindowError` naming every record,
-    in batch order, that was observed outside the acceptance window.
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AcceptanceWindow:
+    """Which observed times the server accepts at `accepted_at`.
+
+    A time is accepted when it is not after `accepted_at` and either at most
+    24 hours before it or inside the outage period. All ends are included;
+    aware datetimes compare as absolute time.
     """
-    outside = [
-        index
-        for index, value in enumerate(observed_at)
-        if not is_within_acceptance_window(value, accepted_at=accepted_at)
-    ]
-    if outside:
-        raise ActivityRecordOutsideAcceptanceWindowError(outside)
+
+    accepted_at: datetime
+    outage: OutagePeriod | None
+
+    def includes(self, moment: datetime) -> bool:
+        if moment > self.accepted_at:
+            return False
+        if moment >= self.accepted_at - ACCEPTANCE_WINDOW:
+            return True
+        return self.outage is not None and self.outage.includes(moment)
+
+    def ensure_includes(self, observed_at: Iterable[datetime]) -> None:
+        """Raise `ActivityRecordOutsideAcceptanceWindowError` naming every
+        record, in batch order, that was observed outside the window.
+        """
+        outside = [
+            index for index, value in enumerate(observed_at) if not self.includes(value)
+        ]
+        if outside:
+            raise ActivityRecordOutsideAcceptanceWindowError(outside)
 
 
 @dataclass(eq=False, repr=False, kw_only=True)

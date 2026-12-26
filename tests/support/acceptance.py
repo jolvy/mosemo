@@ -14,6 +14,8 @@ from datetime import UTC, datetime
 
 import pytest
 
+from mosemo.observation.application.acceptance import AcceptanceClock
+from mosemo.observation.domain.activities import OutagePeriod
 from mosemo.platform.clock import utc_now
 from tests.support.clock import FakeClock
 
@@ -22,27 +24,37 @@ FIXED_ACCEPTED_AT = datetime(2026, 9, 14, 23, tzinfo=UTC)
 
 
 def pin_acceptance_clock(
-    monkeypatch: pytest.MonkeyPatch, *use_cases: object, clock: FakeClock
+    monkeypatch: pytest.MonkeyPatch,
+    *use_cases: object,
+    clock: FakeClock,
+    outage: OutagePeriod | None = None,
 ) -> FakeClock:
-    """Make already built acceptance use cases read `clock` for this test."""
+    """Make already built acceptance use cases read `clock` and `outage` for
+    this test.
+    """
     for use_case in use_cases:
-        monkeypatch.setattr(use_case, "_acceptance_clock", clock)
+        monkeypatch.setattr(
+            use_case,
+            "_acceptance_clock",
+            AcceptanceClock(clock=clock, outage=outage),
+        )
     return clock
 
 
 @pytest.fixture
 def acceptance_clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
-    """The acceptance clock of the API's import-time `OBSERVATION` use cases.
+    """The acceptance clock of the API's import-time `OBSERVATION_ACCEPTANCE`
+    batch use cases, without an outage period.
 
     Starts at the real current time; set `now` (or `advance`) before a request
     to accept that request's records at another time.
     """
-    from mosemo.entrypoints.api.contexts import OBSERVATION
+    from mosemo.entrypoints.api.contexts import OBSERVATION_ACCEPTANCE
 
     return pin_acceptance_clock(
         monkeypatch,
-        OBSERVATION.accept_activity_batch,
-        OBSERVATION.process_legacy_activity_batch,
+        OBSERVATION_ACCEPTANCE.accept_activity_batch,
+        OBSERVATION_ACCEPTANCE.process_legacy_activity_batch,
         clock=FakeClock(utc_now()),
     )
 
@@ -54,12 +66,12 @@ def focus_session_clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
 
     Starts at the real current time; set `now` (or `advance`) before a request.
     """
-    from mosemo.entrypoints.api.contexts import OBSERVATION
+    from mosemo.entrypoints.api.contexts import OBSERVATION, OBSERVATION_ACCEPTANCE
 
-    clock = FakeClock(utc_now())
-    for use_case in (
-        OBSERVATION.start_focus_session,
-        OBSERVATION.complete_focus_session,
-    ):
-        monkeypatch.setattr(use_case, "_clock", clock)
+    clock = pin_acceptance_clock(
+        monkeypatch,
+        OBSERVATION_ACCEPTANCE.start_focus_session,
+        clock=FakeClock(utc_now()),
+    )
+    monkeypatch.setattr(OBSERVATION.complete_focus_session, "_clock", clock)
     return clock

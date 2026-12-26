@@ -10,12 +10,14 @@ from mosemo.entrypoints.api.activity_batches import get_batch_publisher
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.middleware import BatchBodyLimitMiddleware
 from mosemo.identity.bootstrap import IdentityConfig
+from mosemo.observation.application.acceptance import AcceptanceClock
 from mosemo.observation.application.activities import GetObservationTimeline
 from mosemo.observation.application.batches import (
     AcceptActivityBatch,
     ProcessLegacyActivityBatch,
 )
 from mosemo.observation.application.timeline import ObservedSegment
+from mosemo.observation.domain.activities import OutagePeriod
 from mosemo.observation.domain.timeline import ActivityTimelineKind
 from mosemo.observation.presentation.activities.router import create_router
 from mosemo.platform.clock import utc_now
@@ -49,18 +51,22 @@ def make_app(
     account_id: UUID,
     service: GetObservationTimeline,
     acceptance_clock: Clock | None = None,
+    outage: OutagePeriod | None = None,
 ):
     app = FastAPI()
     register_exception_handlers(app)
     app.add_middleware(BatchBodyLimitMiddleware)
     app.state.devices = AsyncMock()
     app.state.batch_publisher = AsyncMock()
+    app.state.batch_publisher.is_reachable.return_value = True
     app.include_router(
         create_router(
             accept_activity_batch=AcceptActivityBatch(
                 accounts=AsyncMock(),
                 devices=app.state.devices,
-                acceptance_clock=acceptance_clock or FakeClock(ACCEPTED_AT),
+                acceptance_clock=AcceptanceClock(
+                    clock=acceptance_clock or FakeClock(ACCEPTED_AT), outage=outage
+                ),
             ),
             process_legacy_activity_batch=create_autospec(
                 ProcessLegacyActivityBatch, instance=True
@@ -312,7 +318,9 @@ def test_batch_hides_unowned_device_before_acceptance_window(identity_config):
     app.state.batch_publisher.publish.assert_not_called()
 
 
-def test_batch_rejects_acceptance_window_before_delivery(identity_config):
+def test_batch_delivery_down_without_a_publisher_hides_the_acceptance_window(
+    identity_config,
+):
     app, token = make_app(
         identity_config=identity_config,
         account_id=uuid4(),
@@ -325,10 +333,139 @@ def test_batch_rejects_acceptance_window_before_delivery(identity_config):
             headers={"Authorization": f"Bearer {token}"},
             json=outside_window_request(),
         )
-    assert response.status_code == 422
-    assert response.json()["error"]["status"] == (
-        "ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW"
+    assert_delivery_unavailable(response)
+
+
+def assert_delivery_unavailable(response) -> None:
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "1"
+    assert response.json()["error"]["status"] == "ACTIVITY_DELIVERY_UNAVAILABLE"
+
+
+def batch_observed_at(*observed_at: str) -> dict:
+    payload = activity_request()
+    template = payload["records"][0]
+    payload["records"] = [
+        {**template, "eventId": str(uuid4()), "sequence": sequence, "observedAt": at}
+        for sequence, at in enumerate(observed_at)
+    ]
+    return payload
+
+
+# Ended more than 24 hours before `ACCEPTED_AT`.
+OUTAGE = OutagePeriod(
+    start=datetime(2026, 9, 10, tzinfo=UTC), end=datetime(2026, 9, 12, tzinfo=UTC)
+)
+
+
+def post_batch(app: FastAPI, token: str, payload: dict):
+    with TestClient(app) as client:
+        return client.post(
+            "/api/v1/activities/batches",
+            headers={"Authorization": f"Bearer {token}"},
+            json=payload,
+        )
+
+
+def test_batch_accepts_and_publishes_records_of_the_outage_period(identity_config):
+    app, token = make_app(
+        identity_config=identity_config,
+        account_id=uuid4(),
+        service=create_autospec(GetObservationTimeline, instance=True),
+        outage=OUTAGE,
     )
+
+    response = post_batch(
+        app, token, batch_observed_at("2026-09-10T00:00:00Z", "2026-09-12T00:00:00Z")
+    )
+
+    assert response.status_code == 202
+    app.state.batch_publisher.publish.assert_awaited_once()
+    app.state.batch_publisher.is_reachable.assert_not_awaited()
+
+
+def test_batch_mixing_outage_and_outside_records_names_only_the_outside_ones(
+    identity_config,
+):
+    app, token = make_app(
+        identity_config=identity_config,
+        account_id=uuid4(),
+        service=create_autospec(GetObservationTimeline, instance=True),
+        outage=OUTAGE,
+    )
+
+    response = post_batch(
+        app,
+        token,
+        batch_observed_at(
+            "2026-09-11T00:00:00Z", "2026-09-12T00:00:00.001Z", "2026-09-14T00:00:00Z"
+        ),
+    )
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["status"] == "ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW"
+    assert [detail["loc"] for detail in error["details"]] == [
+        ["body", "records", 1, "observedAt"]
+    ]
+    app.state.batch_publisher.publish.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "observed_at",
+    [
+        pytest.param(["2026-09-13T00:59:59.999Z"], id="too-old"),
+        pytest.param(["2026-09-14T01:00:00.001Z"], id="future"),
+        pytest.param(["2026-09-14T00:00:00Z", "2026-09-13T00:59:59.999Z"], id="mixed"),
+    ],
+)
+def test_batch_delivery_down_answers_outside_window_batches_with_503(
+    identity_config, observed_at: list[str]
+):
+    app, token = make_app(
+        identity_config=identity_config,
+        account_id=uuid4(),
+        service=create_autospec(GetObservationTimeline, instance=True),
+    )
+    app.state.batch_publisher.is_reachable.return_value = False
+
+    response = post_batch(app, token, batch_observed_at(*observed_at))
+
+    assert_delivery_unavailable(response)
+    app.state.batch_publisher.is_reachable.assert_awaited_once()
+    app.state.batch_publisher.publish.assert_not_called()
+
+
+def test_batch_delivery_down_is_not_asked_about_records_inside_the_window(
+    identity_config,
+):
+    app, token = make_app(
+        identity_config=identity_config,
+        account_id=uuid4(),
+        service=create_autospec(GetObservationTimeline, instance=True),
+    )
+    app.state.batch_publisher.is_reachable.return_value = False
+
+    response = post_batch(app, token, activity_request())
+
+    assert response.status_code == 202
+    app.state.batch_publisher.is_reachable.assert_not_awaited()
+    app.state.batch_publisher.publish.assert_awaited_once()
+
+
+def test_batch_delivery_down_still_hides_an_unowned_device_first(identity_config):
+    app, token = make_app(
+        identity_config=identity_config,
+        account_id=uuid4(),
+        service=create_autospec(GetObservationTimeline, instance=True),
+    )
+    app.state.devices.find_owned.return_value = None
+    app.state.batch_publisher.is_reachable.return_value = False
+
+    response = post_batch(app, token, outside_window_request())
+
+    assert response.status_code == 404
+    app.state.batch_publisher.is_reachable.assert_not_awaited()
 
 
 def test_batch_admission_returns_common_retryable_delivery_error(identity_config):

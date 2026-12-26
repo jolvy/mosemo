@@ -20,7 +20,8 @@ class FocusSessionCreateRequest(ApiRequestModel):
     started_at: ObservationTimestamp = Field(
         description=(
             "UTC 세션 시작 시각입니다. 새 세션은 서버 처리 시각 24시간 전부터 "
-            "서버 처리 시각까지(양 끝 포함)만 받습니다. 같은 세션 ID와 내용의 "
+            "서버 처리 시각까지(양 끝 포함)를 받습니다. 서버가 장애 기간으로 설정한 "
+            "구간에 시작한 세션은 24시간이 지나도 받습니다. 같은 세션 ID와 내용의 "
             "재시도는 이 범위를 검사하지 않습니다."
         )
     )

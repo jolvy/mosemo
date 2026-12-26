@@ -8,6 +8,7 @@ from asgi_lifespan import LifespanManager
 
 from mosemo.observation.application.batches import ActivityBatchProcessor
 from mosemo.observation.presentation.messages import ActivityRegistrationRequested
+from mosemo.platform.messaging.runtime import kafka_answers
 from tests.support.batches import make_app
 from tests.support.kafka import capture_records
 from tests.support.observation import activity_request
@@ -97,3 +98,68 @@ async def test_http_waits_for_real_publication_ack_without_running_db_processing
             assert message.records[0].observed_at.microsecond == 123456
             process.assert_not_called()
         assert app.state.batch_publisher is None
+
+
+@pytest.mark.asyncio
+async def test_kafka_outage_turns_the_acceptance_window_rejection_into_503(
+    integration_kafka, integration_kafka_broker, api_config, monkeypatch
+):
+    api_config.batch_delivery = integration_kafka.config
+    record_transactions(
+        monkeypatch, "mosemo.observation.application.batches", "read_snapshot"
+    )
+    app, _, _, headers = make_app(api_config)
+    old = activity_request()
+    old["records"][0]["observedAt"] = "2026-09-10T00:00:00Z"
+    container = integration_kafka_broker.get_wrapped_container()
+    url = "/api/v1/activities/batches"
+    async with (
+        LifespanManager(app) as manager,
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=manager.app),
+            base_url="http://test",
+            timeout=15,
+        ) as client,
+    ):
+        # The producer and its topic metadata are cached from here on.
+        first = await client.post(url, headers=headers, json=activity_request())
+        assert first.status_code == 202
+        container.pause()
+        try:
+            unavailable = await client.post(url, headers=headers, json=old)
+        finally:
+            container.unpause()
+        rejected = await client.post(url, headers=headers, json=old)
+
+    assert unavailable.status_code == 503
+    assert unavailable.headers["retry-after"] == "1"
+    assert unavailable.json()["error"]["status"] == "ACTIVITY_DELIVERY_UNAVAILABLE"
+    assert rejected.status_code == 422
+    assert rejected.json()["error"]["status"] == (
+        "ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW"
+    )
+    ends = await integration_kafka.admin.end_offsets(integration_kafka.config.topic)
+    assert sum(ends.values()) == 1
+
+
+@pytest.mark.asyncio
+async def test_kafka_outage_check_fails_and_closes_each_new_silent_connection():
+    opened, closed = [], []
+
+    async def stay_silent(reader, writer):
+        opened.append(writer)
+        # Reads the requests without ever answering until the client closes.
+        while await reader.read(1024):
+            pass
+        closed.append(writer)
+        writer.close()
+
+    server = await asyncio.start_server(stay_silent, "127.0.0.1", 0)
+    async with server:
+        address = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        for checks in (1, 2):
+            assert await asyncio.wait_for(kafka_answers(address), 5) is False
+            async with asyncio.timeout(5):
+                while len(closed) < checks:
+                    await asyncio.sleep(0.01)
+            assert len(opened) == checks

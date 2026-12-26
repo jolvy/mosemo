@@ -10,6 +10,7 @@ from mosemo.entrypoints.api.contexts import (
     LABELING,
     LABELS,
     OBSERVATION,
+    OBSERVATION_ACCEPTANCE,
 )
 from mosemo.platform.providers import get_event_dispatcher
 from mosemo.shared.errors import CommonErrorCode
@@ -27,7 +28,9 @@ v1_api_router = APIRouter(
 v1_api_router.include_router(IDENTITY.auth_router(), prefix="/auth", tags=["auth"])
 v1_api_router.include_router(IDENTITY.accounts_router(), tags=["accounts"])
 v1_api_router.include_router(
-    OBSERVATION.activities_router(get_batch_publisher=get_batch_publisher),
+    OBSERVATION.activities_router(
+        OBSERVATION_ACCEPTANCE, get_batch_publisher=get_batch_publisher
+    ),
     tags=["activities"],
 )
 v1_api_router.include_router(LABELING.router(), tags=["activities"])
@@ -35,7 +38,8 @@ v1_api_router.include_router(LABELS.router(), tags=["labels"])
 v1_api_router.include_router(IDENTITY.devices_router(), tags=["devices"])
 
 v1_api_router.include_router(
-    OBSERVATION.focus_sessions_router(), tags=["focus-sessions"]
+    OBSERVATION.focus_sessions_router(OBSERVATION_ACCEPTANCE),
+    tags=["focus-sessions"],
 )
 v1_api_router.include_router(
     ANALYTICS.router(), prefix="/analytics", tags=["analytics"]

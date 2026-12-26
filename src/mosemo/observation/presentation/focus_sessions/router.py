@@ -99,7 +99,7 @@ def create_router(
         status_code=201,
         response_model=FocusSessionResponse,
         summary="집중 세션 시작",
-        description="활동 업로드 전에 세션을 생성합니다. 새 세션의 startedAt은 서버 처리 시각 24시간 전부터 서버 처리 시각까지(양 끝 포함)만 받고, 벗어나면 422 INVALID_ARGUMENT를 반환하며 저장하지 않습니다. 같은 세션 ID와 내용의 재시도는 이 범위와 관계없이 저장된 세션을 반환합니다.",
+        description="활동 업로드 전에 세션을 생성합니다. 새 세션의 startedAt은 서버 처리 시각 24시간 전부터 서버 처리 시각까지(양 끝 포함)를 받습니다. 서버가 장애 기간으로 설정한 구간에 시작한 세션은 24시간이 지나도 받습니다. 그 밖의 startedAt은 422 INVALID_ARGUMENT를 반환하며 저장하지 않습니다. 같은 세션 ID와 내용의 재시도는 이 범위와 관계없이 저장된 세션을 반환합니다.",
         responses=ERRORS,
     )
     async def create_focus_session(

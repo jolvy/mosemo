@@ -248,7 +248,8 @@ async def test_http_maps_publisher_failure_to_retryable_503(api_config, failure)
         KafkaConnectionError() if failure == "connection" else stalled
     )
     app.state.batch_publisher = ActivityBatchPublisher(
-        KafkaPublisher(producer, topic="test", acknowledgment_timeout=0.02)
+        KafkaPublisher(producer, topic="test", acknowledgment_timeout=0.02),
+        bootstrap_servers="localhost:9092",
     )
     async with httpx2.AsyncClient(
         transport=httpx2.ASGITransport(app=app), base_url="http://test"

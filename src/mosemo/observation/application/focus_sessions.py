@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.identity.public import AccountDirectory, DeviceDirectory
 from mosemo.labels.public import LabelCatalog
+from mosemo.observation.application.acceptance import AcceptanceClock
 from mosemo.observation.domain.activities import (
     ActivityDeviceNotFoundError,
     ActivityRecord,
@@ -82,13 +83,13 @@ class StartFocusSession(UseCase):
         focus_sessions: FocusSessionRepository,
         devices: DeviceDirectory,
         dispatcher: EventDispatcher,
-        clock: Clock,
+        acceptance_clock: AcceptanceClock,
     ) -> None:
         self._accounts = accounts
         self._focus_sessions = focus_sessions
         self._devices = devices
         self._dispatcher = dispatcher
-        self._clock = clock
+        self._acceptance_clock = acceptance_clock
 
     async def execute(
         self, db_session: AsyncSession, focus_session: FocusSession
@@ -101,7 +102,7 @@ class StartFocusSession(UseCase):
         `FocusSessionInvalidTimeError` for a new session that starts outside the
         window. A stored session is returned without the window check.
         """
-        now = self._clock()
+        window = self._acceptance_clock()
         async with unit_of_work(db_session, self._dispatcher):
             await self._accounts.ensure_active(db_session, focus_session.account_id)
             owned = await self._devices.find_owned(
@@ -111,7 +112,7 @@ class StartFocusSession(UseCase):
             )
             if owned is None:
                 raise ActivityDeviceNotFoundError
-            if not focus_session.starts_within_window(now=now):
+            if not focus_session.starts_within(window):
                 # Check the request value before storing: a session outside the
                 # window is never stored, so only a retry of a stored one passes.
                 stored = await self._focus_sessions.find_owned(

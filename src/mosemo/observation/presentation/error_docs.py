@@ -36,7 +36,8 @@ ERROR_DOCS: Mapping[ApiErrorCode, ErrorDocs] = {
         summary="Activity record outside acceptance window",
         description=(
             "observedAt이 서버 수락 시각보다 24시간 넘게 이전이거나 수락 시각보다 "
-            "이후인 레코드가 있어 배치 전체를 거절했습니다. details는 그런 레코드마다 "
+            "이후인 레코드가 있어 배치 전체를 거절했습니다. 다만 서버가 장애 기간으로 "
+            "설정한 구간에 관찰한 기록은 24시간이 지나도 받습니다. details는 그런 레코드마다 "
             "요청 순서대로 하나씩 records의 0부터 센 위치를 가리킵니다. 그 레코드를 "
             "버리고 남은 레코드를 새 batchId로 보냅니다."
         ),
@@ -54,7 +55,11 @@ ERROR_DOCS: Mapping[ApiErrorCode, ErrorDocs] = {
     ),
     ObservationErrorCode.ACTIVITY_DELIVERY_UNAVAILABLE: ErrorDocs(
         summary="Activity delivery unavailable",
-        description="활동 배치를 수락할 수 없습니다. 같은 batchId와 내용으로 재시도합니다.",
+        description=(
+            "활동 배치를 수락할 수 없습니다. 같은 batchId와 내용으로 재시도합니다. "
+            "/activities/batches는 Kafka가 응답하지 않는 동안 수락 기간을 벗어난 "
+            "레코드가 있는 배치에도 422가 아닌 이 503을 반환합니다."
+        ),
     ),
     ObservationErrorCode.ACTIVITY_TIMELINE_BUSY: ErrorDocs(
         summary="Activity timeline busy",
