@@ -5,10 +5,12 @@ description: PRD·요구사항·용어집으로 본 Mosemo 서버의 기능 범�
 tags: [domain, prd, glossary, api]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T03:12:05.484Z
+    at: 2026-12-26T05:04:51.941Z
 sources:
   - id: openwiki-source-8e9d01622c02cac4ba03a4c8
     resource: repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md
+  - id: openwiki-source-0dbe9c015eddcfd9fd71ce78
+    resource: repo://docs/prd/observation-timeline.md
   - id: openwiki-source-e93406604bf76d0aeb28f3eb
     resource: repo://docs/ubiquitous-language.md
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
@@ -19,9 +21,13 @@ sources:
     resource: repo://src/mosemo/identity/application/accounts.py
   - id: openwiki-source-1087f812e8d6e8371d39eac2
     resource: repo://src/mosemo/identity/presentation/auth/router.py
+  - id: openwiki-source-fb0ec792c4101db3f47d9358
+    resource: repo://src/mosemo/observation/domain/activities.py
+  - id: openwiki-source-0980a9e9d235fc09cd6def9d
+    resource: repo://src/mosemo/observation/domain/timeline.py
   - id: openwiki-source-4cd5f40751206be23fa2ad3f
     resource: repo://src/mosemo/observation/presentation/focus_sessions/schemas.py
-generated: { by: "claude-code", at: "2026-12-26T03:12:05.484Z" }
+generated: { by: "claude-code", at: "2026-12-26T05:04:51.941Z" }
 ---
 
 # 제품 기능과 도메인 용어
@@ -64,6 +70,7 @@ BC 사이 의존과 패키지 구조는 [현재 구조](../architecture/current-
 - **관찰 시각**: Device가 레코드에 기록한 시각. 서버 수신 시각과 구분한다. 같은 Device 안의 순서는 `sequence`로 정한다.
 - **관찰 타임라인**: 계정의 모든 Device에서 관찰된 활동과 공백을 시간순으로 배치한 기록. Device 출처나 AI 해석을 포함하지 않는다.
 - **관찰 활동 구간**: 동일한 관찰 문맥이 60초를 넘겨 끊기지 않고 이어진 반개구간 `[시작, 종료)`.
+- **열린 관찰 활동 구간**: 후속 레코드가 없고 마지막 관찰 후 120초가 지나지 않은 최신 구간. 구간을 나누는 60초(`MAX_OBSERVATION_GAP`)와 진행 중으로 보는 120초(`IN_PROGRESS_WINDOW`)는 다른 기준이다. 앱이 60초마다 배치를 보내도 사용 중인 활동이 끝난 것으로 보이지 않게 하려는 분리이며, 마지막 관찰 뒤 정확히 120초까지는 진행 중이다. 120초를 넘기면 조회 시 `lastObservedAt`에 닫아 반환한다.
 - **수집 공백**: 수집 중단이나 관찰 실패로 실제 활동을 알 수 없는 시간. 명시적인 `suspended`로 시작하며 순번 누락이나 침묵만으로 추정하지 않는다.
 - **불투명 활동**: 관찰했지만 개인정보 보호를 위해 식별 정보를 남기지 않은 정상 활동. 라벨링 대상에서 제외한다.
 - **집중 세션**: 사용자가 직접 남긴 작업 의도 기록. 관찰 레코드가 진행 중인 세션을 가리킬 수 있지만, 세션 라벨은 관찰 구간의 확정 라벨과 별개다.
