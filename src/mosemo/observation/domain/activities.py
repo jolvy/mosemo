@@ -7,7 +7,10 @@ from uuid import UUID
 from mosemo.shared.domain.aggregates import AggregateRoot
 from mosemo.shared.domain.timezones import Timezone
 
+# The longest gap between two observations of one continuous activity.
 MAX_OBSERVATION_GAP = timedelta(seconds=60)
+# How long after its last observation an activity still counts as in progress.
+IN_PROGRESS_WINDOW = timedelta(seconds=120)
 # How far before the server's acceptance time a record may have been observed.
 ACCEPTANCE_WINDOW = timedelta(hours=24)
 

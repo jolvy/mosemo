@@ -14,7 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mosemo.observation.domain.activities import MAX_OBSERVATION_GAP
+from mosemo.observation.domain.activities import IN_PROGRESS_WINDOW
 from mosemo.observation.domain.events import TimelineChanged
 from mosemo.observation.domain.timeline import (
     ActivityTimelineBusyError,
@@ -297,7 +297,7 @@ class TimelineSegmentRepository:
             .where(
                 or_(
                     segments.c.ended_at.is_not(None),
-                    segments.c.last_observed_at < now - MAX_OBSERVATION_GAP,
+                    segments.c.last_observed_at < now - IN_PROGRESS_WINDOW,
                 )
             )
             .order_by(segments.c.id)

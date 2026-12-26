@@ -1,7 +1,7 @@
 """측정 B: 오늘 활동 구간이 정확히 N개인 계정을 DB에 바로 넣는다(업로드 API를 쓰지 않는다).
 
 계정마다 기기 1개, 오늘(계정 시간대) 이전 기록은 없다. 구간 N개의 시작 관찰은 앞 구간과 다른 context를 갖고
-오늘 00:00부터 생성 시점 90초 전 사이에 고르게 놓는다. 구간 시작 사이가 FILL_INTERVAL보다 길면 같은 context의 관찰을
+오늘 00:00부터 생성 시점 150초 전 사이에 고르게 놓는다. 구간 시작 사이가 FILL_INTERVAL보다 길면 같은 context의 관찰을
 FILL_INTERVAL마다 채워 이웃 관찰 간격이 MAX_OBSERVATION_GAP(60초)을 넘지 않게 한다(구간 수는 그대로, 구간 길이는 실제 모양). 구간은 앱과 같은 `TimelineProjection`으로
 만들고 `finish(now)`로 마지막 구간을 마지막 관찰 시각에 닫는다. 그래서 조회 로그의 `segment_count`가
 SQL로 센 오늘 구간 수와 같다.
@@ -37,8 +37,8 @@ from mosemo.platform.clock import utc_now
 HERE = Path(__file__).resolve().parent
 BATCH_RECORDS = 200  # 업로드 묶음 하나의 최대 기록 수(ActivityBatchRequest)
 LAST_OBSERVATION_LEAD = timedelta(
-    seconds=90
-)  # MAX_OBSERVATION_GAP(60초)보다 길어 마지막 구간이 닫힌다
+    seconds=150
+)  # IN_PROGRESS_WINDOW(120초)보다 길어 마지막 구간이 닫힌다
 MIN_CONTEXTS = 2
 FILL_INTERVAL = timedelta(seconds=55)  # MAX_OBSERVATION_GAP보다 짧다
 Q_CONTEXTS = (
@@ -180,12 +180,12 @@ def segment_rows(records: list, *, account_id: uuid.UUID, now: datetime) -> list
 async def insert_account(
     conn, *, count: int, contexts: list[dict], day: date, zone_name: str
 ) -> uuid.UUID:
-    """`day`(계정 시간대 날짜) 00:00부터 지금 90초 전 사이에 구간 `count`개."""
+    """`day`(계정 시간대 날짜) 00:00부터 지금 150초 전 사이에 구간 `count`개."""
     now = utc_now()
     start, _ = day_bounds(day, ZoneInfo(zone_name))
     end = now - LAST_OBSERVATION_LEAD
     if end <= start:
-        sys.exit("오늘이 시작된 지 90초가 지나지 않았다")
+        sys.exit("오늘이 시작된 지 150초가 지나지 않았다")
     account_id, device_id = uuid.uuid4(), uuid.uuid4()
     plan = observation_plan(count, (start, end))
     if max_gap(plan) > MAX_OBSERVATION_GAP:

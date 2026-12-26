@@ -39,20 +39,44 @@ def activity_segment(
     )
 
 
-def test_activity_segment_ends_only_after_observation_gap() -> None:
+@pytest.mark.parametrize(
+    ("context_kind", "open_kind", "closed_kind"),
+    [
+        (
+            "detailed",
+            ActivityTimelineKind.IN_PROGRESS_ACTIVITY,
+            ActivityTimelineKind.CLOSED_DETAILED_ACTIVITY,
+        ),
+        (
+            "opaque",
+            ActivityTimelineKind.OPAQUE_ACTIVITY,
+            ActivityTimelineKind.OPAQUE_ACTIVITY,
+        ),
+    ],
+)
+def test_activity_segment_ends_only_after_in_progress_window(
+    context_kind: str,
+    open_kind: ActivityTimelineKind,
+    closed_kind: ActivityTimelineKind,
+) -> None:
     observed_at = datetime(2026, 9, 14, tzinfo=UTC)
     segment = activity_segment(
         started_at=observed_at,
         last_observed_at=observed_at,
+        context_kind=context_kind,
     )
 
-    assert segment.effective_ended_at(observed_at + MAX_OBSERVATION_GAP) is None
-    assert (
-        segment.effective_ended_at(
-            observed_at + MAX_OBSERVATION_GAP + timedelta(microseconds=1)
-        )
-        == observed_at
-    )
+    for silence in (
+        timedelta(seconds=60),
+        timedelta(seconds=60, microseconds=1),
+        timedelta(seconds=120),
+    ):
+        assert segment.effective_ended_at(observed_at + silence) is None
+        assert segment.timeline_kind_at(observed_at + silence) is open_kind
+
+    after = observed_at + timedelta(seconds=120, microseconds=1)
+    assert segment.effective_ended_at(after) == observed_at
+    assert segment.timeline_kind_at(after) is closed_kind
     assert segment.ended_at is None
 
 

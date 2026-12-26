@@ -3,14 +3,20 @@ from uuid import uuid4
 
 import pytest
 
-from mosemo.observation.domain.activities import MAX_OBSERVATION_GAP
+from mosemo.observation.domain.activities import (
+    MAX_OBSERVATION_GAP,
+    ActivityRecord,
+    RecordType,
+)
 from mosemo.observation.domain.timeline import (
     ActivityTimelineSegment,
     ProjectedActivity,
     ProjectedGap,
     ProjectionError,
     SegmentType,
+    TimelineProjection,
 )
+from mosemo.shared.domain.timezones import Timezone
 
 START = datetime(2026, 9, 14, 0, 0, tzinfo=UTC)
 CONTEXT: dict[str, object] = {"kind": "opaque"}
@@ -142,3 +148,73 @@ def test_close_at_rejects_time_regression():
     with pytest.raises(ProjectionError, match="observation_time_regression"):
         projected.close_at(projected.last_observed_at - timedelta(seconds=1))
     assert projected.ended_at is None
+
+
+@pytest.mark.parametrize(
+    ("silence", "closed"),
+    [
+        (timedelta(seconds=60, microseconds=1), False),
+        (timedelta(seconds=120), False),
+        (timedelta(seconds=120, microseconds=1), True),
+    ],
+)
+def test_finish_closes_only_after_in_progress_window(silence, closed):
+    projected = activity()
+
+    projection = TimelineProjection(initial=projected)
+    projection.finish(projected.last_observed_at + silence)
+
+    assert projected.ended_at == (projected.last_observed_at if closed else None)
+
+
+def record(*, seconds, record_type, payload):
+    return ActivityRecord(
+        event_id=uuid4(),
+        device_id=uuid4(),
+        sequence=0,
+        record_type=record_type,
+        observed_at=START + timedelta(seconds=seconds),
+        timezone_id=Timezone.ASIA_SEOUL,
+        utc_offset_minutes=540,
+        payload=payload,
+    )
+
+
+def observed(seconds, context):
+    return record(
+        seconds=seconds,
+        record_type=RecordType.ACTIVITY_OBSERVATION,
+        payload={"context": context},
+    )
+
+
+def suspended(seconds, _context):
+    return record(
+        seconds=seconds,
+        record_type=RecordType.COLLECTION_STATE_CHANGED,
+        payload={"state": "suspended", "reason": "screen_locked"},
+    )
+
+
+@pytest.mark.parametrize(
+    ("follower", "context", "gap_seconds", "expected_ends"),
+    [
+        (observed, CONTEXT, 60, [None]),
+        (observed, CONTEXT, 60.000001, [0, None]),
+        (observed, {"kind": "other"}, 60, [60, None]),
+        (observed, {"kind": "other"}, 60.000001, [0, None]),
+        (suspended, CONTEXT, 60, [60, None]),
+        (suspended, CONTEXT, 60.000001, [0, None]),
+    ],
+)
+def test_in_progress_window_leaves_split_boundaries_at_60_seconds(
+    follower, context, gap_seconds, expected_ends
+):
+    projection = TimelineProjection()
+
+    projection.feed(observed(0, CONTEXT))
+    projection.feed(follower(gap_seconds, context))
+
+    assert [segment.ended_at for segment in projection.segments] == [
+        None if end is None else START + timedelta(seconds=end) for end in expected_ends
+    ]
