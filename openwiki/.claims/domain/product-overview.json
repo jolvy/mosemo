@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7ef01f423b3c740fbae21777baed8b41236bd4295a6df97b8ba0f7dcdd9b1780",
+  "pageVersion": "sha256:22233feedc85be5924b74ec48ad53352120b63da751c67a406ce916f1ecde660",
   "claims": [
     {
       "id": "claim_2d34ecd86f17470eb1d762380fe5a7af",
       "statement": "공개 API는 /api/v1 아래에서 identity가 인증·계정·Device 라우터를, observation이 활동·집중 세션 라우터를, labeling이 활동 라벨 라우터를, labels가 라벨 라우터를, analytics가 /analytics 아래 분석 라우터를 제공한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/routes.py#L18-L42",
-          "version": "repo-lines-v1:sha256:4cd57b423fe9b43c26f49eb9700c5eaa3b38150f1038eb9254f873f3968be6e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNzkwODlkNDE3OTU5ZWZiMDk2MTdkNGFkNWE5MjEyODFkNDAzYjg4MDZlNjkyMmQzNjJmOTVmNWFkN2M3MzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNGI0ZDUyMmZkZDk1YjViNzE4ZjllOTQxNzZiMjFjYzVlOTQyODdmOGQ0NzBlOGZiMmIyMWM5YjM0MTNkMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/mosemo/entrypoints/api/routes.py#L19-L56",
+          "version": "repo-lines-v1:sha256:203a29d3ddfb2333402ca37361b76b4de9c18ee4c5e966839e6cdd30019101b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNzkwODlkNDE3OTU5ZWZiMDk2MTdkNGFkNWE5MjEyODFkNDAzYjg4MDZlNjkyMmQzNjJmOTVmNWFkN2M3MzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNGI0ZDUyMmZkZDk1YjViNzE4ZjllOTQxNzZiMjFjYzVlOTQyODdmOGQ0NzBlOGZiMmIyMWM5YjM0MTNkMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -101,11 +101,11 @@
       "statement": "집중 세션 완료 요청의 pauses는 최대 1000개의 선택 필드이고, 조회 응답은 일시중지 정보가 보고되지 않은 세션에 pauses를 null로 돌려준다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/observation/presentation/focus_sessions/schemas.py#L62-L66",
+          "resource": "repo://src/mosemo/observation/presentation/focus_sessions/schemas.py#L63-L67",
           "version": "repo-lines-v1:sha256:8ea4e856ecd39fe3a8aa0ba5d47d76a8957ea8ae555eb5800a0a6f1d26795368:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZjNGYzMTZjMTg0MGQ4NDQ3OGZkNWVlNmZmMTllOTc0NTIyN2M0NmVhMDI4ZWQxMTkxMjA2YmJiOTIyNWQ2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjhjNzcxNWUyMWFlMjRhZTczYmM1ZTNmM2RhNWYzNGY1YjRjNjg3MjEyNzJiYzhmZmY5ZjIyNGQ0YWI4YmUxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmUxMTlmZTRmNzBlYmZlMGRkYjE5MjRiOWIxZjFmMDlkNjJjZjQ3ZjY2NzY0ZTViZjAwYTEwYTkyYTM5ZWMyYiJ9"
         },
         {
-          "resource": "repo://src/mosemo/observation/presentation/focus_sessions/schemas.py#L93-L116",
+          "resource": "repo://src/mosemo/observation/presentation/focus_sessions/schemas.py#L94-L117",
           "version": "repo-lines-v1:sha256:6f6f433ad6fb56e685190b594ab41f3eaaa30cffa57972f03520f6c960e7f424:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiMmYwNjQ4OTUwYTgyZWFmNjExMWI0ZWQ1YzZlNDA0OTdjNDk1NWRmODJlYmI5ZjM5YjhlODI0NWY4ZDFiOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiMzNjYzM5ZGI3YzAwNWYyMzVjMTg5ODBhNzY1YTRkOTQyMjMxYWVlMDdhZTk5MTUxNjNkODQ0NGZmYjdhZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -185,6 +185,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-26T07:59:02.745Z"
+    "at": "2026-12-26T14:37:34.710Z"
   }
 }

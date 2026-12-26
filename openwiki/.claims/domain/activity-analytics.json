@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e1bd585d92caf03bd524891fc9237148b7bf8b7972139339c6eb0b6e0ffaa7e5",
+  "pageVersion": "sha256:e1827f0c8de6673b82448856daef0216eef0cf3ee9265fb6c6bfca7398678fc2",
   "claims": [
     {
       "id": "claim_1b31fb9b8154423c92e223a89142f304",
@@ -206,21 +206,21 @@
     },
     {
       "id": "claim_1a291195dc6d414998e6520004aacc86",
-      "statement": "Observation accepts a new focus session only if startedAt is within the 24-hour acceptance window up to server time, rejecting others with FocusSessionInvalidTimeError unless a stored session is being retried.",
+      "statement": "Observation accepts a new focus session only if startedAt is not after server time and is either within 24 hours before it or inside the configured outage period, rejecting others with FocusSessionInvalidTimeError unless a stored session is being retried.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L92-L130",
-          "version": "repo-lines-v1:sha256:d235fb342e620fb27bad08c830ec3f197a4cb2356ef392cd9f81a253a118a61c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNTlkZjMyZGEwY2VkYTE2NGU2OTM1ZmJlNGRkOGM5NTNmOTQwZjU4YjBlNjVmZDU4ZTk5MzllNGRiYzY3ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4MDIwZjRiOWI5ZjZjNDA3MzMyMDc3MThiNTg1NGI0Njk3MDU4NDY2NzMwMjhjZWRjMTg4NTRhZGVjNzJiYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNTI0M2E2NTk5YzFmYmViZjlmNDMzMmQ5ZWYxMzM3MWYxYTgxOWYyODY5Y2I5OThhODhkMDU1NzQwOTVkNDEifQ"
+          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L100-L126",
+          "version": "repo-lines-v1:sha256:b32b417d545bc5e6399a778b77b100e29d3fce973cf3a8ab7e0ca8e2bc36efe2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxNjI5MTY3NzZkNDFjNTI1NTA5MGFmYTNjZTgzM2QxMmYwMjJiYTdhODFhOWYwYzExNWVjYTA4ZWI5MzQ4M2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhODhmNjgxYjgzMWQ2ODJjZTFkM2ExOTljYmMyNGI5YmVhZjA4NmJhNWQxYjYxY2NmNjY3NGNlZjE4MTczYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4M2Q1ZjU5MjRjNzk2Y2NjODUxMTkzMjBmYzY0ZjY3MDZjMGI5ZDM4NWJiNDNjYzU3MmNhMjQ3YjY4NjY3MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNDM4N2EzNWZhYjUyMTgwZGE3NzQxYzk3YzJhMWMyMWQxYzQ4OTEzNjQ3ZTNjMTA5ZTczNDBiODQ1YmE5ZGIifQ"
         },
         {
           "resource": "repo://src/mosemo/observation/domain/focus_sessions.py#L95-L100",
-          "version": "repo-lines-v1:sha256:d854c7897bf2febbd2ef17b16845c6b2887f465a5822fb3223bf80e68211c2ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjUyMjg0MmZkODk2ZjU1NjRhZmRiYTI3ZDM4NGUyZjk4MjZmN2E2ODA5NzRkNDRhZWY0YTM3MTdkN2M4NzNiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NhNDRkNGUxNDhhZThjYmRmMmE2MTcyZDQzZjg3NjU5ZDQ4MzY5ZjVhYTkwMmM0NjFjZDQzZGFkZDliOTUzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNhODdhYTVkOWE4YjEyZTU4MzRjZTAwN2Q5NjYxMDc1YjgzYTAyMjYzMTljYjNkZjc3MzNlNWRmZjEyYjBkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBhMzllMmZlNTI4NTYxODc5MGI3ZDM2NzNmNmRjNzJmMmY0MjcwY2E0ODYwN2NhNTJiYTRhOGQyNGY1MjU3NiJ9"
+          "version": "repo-lines-v1:sha256:7520ef4f448d919a3bd3646e4079fdada1f46f19910679b3cce83416c5645b1e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNkYzU4M2MwODBhYTljZjVlYjQwYzI3NGNlOWQxNTg2NTRhYTIwOWZjMWQxODJjZjI5ZmVmODY4MWJjM2Q0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNhODdhYTVkOWE4YjEyZTU4MzRjZTAwN2Q5NjYxMDc1YjgzYTAyMjYzMTljYjNkZjc3MzNlNWRmZjEyYjBkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTNiNjAyNWY2YTAwOWI4MjZlM2E1NzhhMDhjNWQ1NTc5NzRhMTRlZTE5MmY0NzdkMjA3ZDFjYTMzODBlZjMxMSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-26T03:12:05.484Z"
+    "at": "2026-12-26T14:37:34.710Z"
   }
 }

@@ -5,7 +5,7 @@ description: dataclass aggregate와 imperative mapping, 트랜잭션 헬퍼와 �
 tags: [persistence, sqlalchemy, domain-events, kafka, batch-jobs, alembic]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T03:12:05.484Z
+    at: 2026-12-26T14:37:34.710Z
 sources:
   - id: openwiki-source-b79fbbd921df689b4bbdc82f
     resource: repo://docker-compose.yml
@@ -101,7 +101,7 @@ sources:
     resource: repo://src/mosemo/shared/presentation/schemas.py
   - id: openwiki-source-bf64c7f959111123b762b90b
     resource: repo://tests/integration/platform/test_transactions.py
-generated: { by: "claude-code", at: "2026-12-26T03:12:05.484Z" }
+generated: { by: "claude-code", at: "2026-12-26T14:37:34.710Z" }
 ---
 
 # 영속성·메시징·배치 실행
@@ -183,7 +183,7 @@ sequenceDiagram
   C->>DB: receipt·원본·타임라인을 한 트랜잭션에 커밋
 ```
 
-- API의 `POST /api/v1/activities/batches`는 인증·입력·Device 귀속 확인과 24시간 수락 기간 검사 뒤 배치를 Kafka에 발행하고, 발행 ACK를 받으면 `202`를 돌려준다. 수락 기간 검사는 모든 원본의 `observedAt`이 `수락 시각 − 24시간 ≤ observedAt ≤ 수락 시각`(양 끝 포함, 절대 시간)인지 보며, 하나라도 벗어나면 발행하지 않고 배치 전체를 422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`로 거절한다. Device 귀속 404가 먼저다. 직접 처리 경로 `/activities/batches/legacy`도 타임라인 잠금 전에 같은 검사를 하고 아무것도 저장하지 않는다. Consumer는 다시 검사하지 않는다. DB 처리나 Consumer offset commit을 기다리지 않는다. 발행할 수 없거나 ACK가 늦으면 `503`과 `Retry-After: 1`을 돌려주고, 클라이언트는 같은 `batchId`·내용으로 재시도한다.
+- API의 `POST /api/v1/activities/batches`는 인증·입력·Device 귀속 확인과 24시간 수락 기간 검사 뒤 배치를 Kafka에 발행하고, 발행 ACK를 받으면 `202`를 돌려준다. 수락 기간 검사는 모든 원본의 `observedAt`이 `수락 시각 − 24시간 ≤ observedAt ≤ 수락 시각`(양 끝 포함, 절대 시간)인지 보며, 서버가 `OUTAGE_START`·`OUTAGE_END`로 설정한 장애 기간 안에 관찰한 원본은 24시간이 지나도 받는다. 하나라도 벗어나면 발행하지 않고 배치 전체를 422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`로 거절하되, Kafka가 응답하지 않는 동안(`is_reachable()`이 거짓)에는 클라이언트가 기록을 보관하도록 422 대신 503 `ActivityDeliveryUnavailableError`로 응답한다. Device 귀속 404가 먼저다. 직접 처리 경로 `/activities/batches/legacy`도 타임라인 잠금 전에 같은 검사를 하고 아무것도 저장하지 않는다. Consumer는 다시 검사하지 않는다. DB 처리나 Consumer offset commit을 기다리지 않는다. 발행할 수 없거나 ACK가 늦으면 `503`과 `Retry-After: 1`을 돌려주고, 클라이언트는 같은 `batchId`·내용으로 재시도한다.
 - 요청 스키마는 DB가 저장할 수 없는 값도 발행 전에 422 `INVALID_ARGUMENT`로 거절한다. 레코드의 문자열 값(`value`·`reason`)은 NUL 문자를 포함할 수 없고(PostgreSQL JSONB·Text가 거부), `sequence`는 0 이상 2^63 − 1 이하, `utcOffsetMinutes`는 −1440 이상 1440 이하다. 오류 `details`의 `loc`은 `["body", "records", i, ...]`로 틀린 원본의 요청 내 순번을 가리키며, 클라이언트는 그 원본만 버리고 남은 원본을 새 `batchId`로 보낸다([src/mosemo/observation/presentation/activities/schemas.py](../../src/mosemo/observation/presentation/activities/schemas.py), [PRD](../../docs/prd/activity-batches.md)).
 - Publisher와 Consumer 모두 `acks=1`만 지정하고 producer idempotence는 쓰지 않는 `KafkaBroker`를 쓴다. Consumer 브로커는 더 이상 `consumer_only`가 아니다. 건너뛴 배치를 skipped 토픽에 발행해야 해서 같은 브로커로 Producer도 쓴다. 리더 ACK만 기다리므로 복제본이 둘 이상일 때 리더가 복제 전에 죽으면 202를 받은 배치가 사라질 수 있고, producer 재전송으로 토픽에 생긴 중복은 receipt가 DB에서 막는다([src/mosemo/platform/messaging/runtime.py](../../src/mosemo/platform/messaging/runtime.py)). 메시지 key는 계정 ID라서 같은 계정은 같은 partition으로 모인다.
 - 기본 토픽은 `activities.registration-requested`, 건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`)은 `activities.registration-requested.skipped`, Consumer group은 `mosemo.activity-batches`다. `BATCH_TOPIC`과 `BATCH_SKIPPED_TOPIC`이 같은 값이면 `BatchDeliveryConfig`의 모델 검증이 거절해, 이 설정을 쓰는 API·Consumer·`replay-skipped`가 모두 시작하지 않는다([src/mosemo/platform/messaging/config.py](../../src/mosemo/platform/messaging/config.py)).

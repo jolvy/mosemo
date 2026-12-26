@@ -5,7 +5,7 @@ description: 처음 보는 사람을 위한 Mosemo 서버 온보딩과 위키 �
 tags: [onboarding, quickstart, setup, wiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T03:12:05.484Z
+    at: 2026-12-26T14:37:34.710Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
@@ -19,7 +19,7 @@ sources:
     resource: repo://README.md
   - id: openwiki-source-dc474aa9e915a73b11ead181
     resource: repo://src/mosemo/entrypoints/api/config.py
-generated: { by: "claude-code", at: "2026-12-23T02:49:21.272Z" }
+generated: { by: "claude-code", at: "2026-12-26T14:37:34.710Z" }
 ---
 
 # Mosemo 서버 빠른 시작
@@ -36,7 +36,7 @@ Mosemo 서버는 Device가 관찰한 활동을 받아 날짜별 관찰 타임라
   uv run pre-commit install
   ```
 
-- `.env.example`을 `.env`로 복사해 값을 채운다. `.env`, `.env.test` 같은 비밀값 파일은 커밋하지 않는다. 프로세스별로 필요한 환경 변수는 [README.md](../README.md) 「Environment variables per process」를 본다. API 프로세스는 `AGENT_MODEL`(예: `openai:fake-model`, 로컬 확인용 `test`)과 `REDIS_URL`(로그인 세션·인가 코드 저장)이 필수이고, 실제 질문에 답하려면 그 모델 제공자의 키도 필요하다. 배치 job 프로세스는 `DB_*`, `TYPESAFE_API_KEY`(라벨 제안용), `GOOGLE_API_KEY`(Gemini 활동 임베딩용)를 필요로 한다. 선택 변수 `LABEL_PROVIDER`로 라벨 제안 엔진을 `jev`(기본) 또는 `gemini`에서 고르며, 다른 값이면 시작 시 실패한다. `gemini`일 때만 `REDIS_URL`이 필수이고(`jev`는 Redis 불필요), 분당 한도는 `GEMINI_DECISION_REQUESTS_PER_MINUTE`(기본 150)·`GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE`(기본 40000)로 조정한다.
+- `.env.example`을 `.env`로 복사해 값을 채운다. `.env`, `.env.test` 같은 비밀값 파일은 커밋하지 않는다. 프로세스별로 필요한 환경 변수는 [README.md](../README.md) 「Environment variables per process」를 본다. API 프로세스는 `AGENT_MODEL`(예: `openai:fake-model`, 로컬 확인용 `test`)과 `REDIS_URL`(로그인 세션·인가 코드 저장)이 필수이고, 실제 질문에 답하려면 그 모델 제공자의 키도 필요하다. 서버 장애 뒤 24시간이 지난 기록을 받으려면 선택 설정 `OUTAGE_START`·`OUTAGE_END`(시간대를 포함한 ISO 8601, 둘 다 설정)를 쓰며, 잘못된 값이면 시작 때 실패한다. 배치 job 프로세스는 `DB_*`, `TYPESAFE_API_KEY`(라벨 제안용), `GOOGLE_API_KEY`(Gemini 활동 임베딩용)를 필요로 한다. 선택 변수 `LABEL_PROVIDER`로 라벨 제안 엔진을 `jev`(기본) 또는 `gemini`에서 고르며, 다른 값이면 시작 시 실패한다. `gemini`일 때만 `REDIS_URL`이 필수이고(`jev`는 Redis 불필요), 분당 한도는 `GEMINI_DECISION_REQUESTS_PER_MINUTE`(기본 150)·`GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE`(기본 40000)로 조정한다.
 
 ## 2. 로컬 의존 서비스와 개발 서버
 

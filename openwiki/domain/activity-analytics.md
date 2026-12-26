@@ -5,7 +5,7 @@ description: 활동 분석 C1~C7의 범위, ADR 0016을 바탕으로 구현한 a
 tags: [analytics, domain, daily-stats, adr-0016, batch-jobs, reference-implementation, protocol-model]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T03:12:05.484Z
+    at: 2026-12-26T14:37:34.710Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
@@ -41,7 +41,7 @@ sources:
     resource: repo://tests/support/analytics_reference/__init__.py
   - id: openwiki-source-6d6144b7b2ba06f9c7310070
     resource: repo://tools/analytics_protocol_models/README.md
-generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
+generated: { by: "claude-code", at: "2026-12-26T14:37:34.710Z" }
 ---
 
 # 활동 분석
@@ -64,7 +64,7 @@ generated: { by: "claude-code", at: "2026-12-22T14:14:00.855Z" }
 | C6 | 집중 이탈별 이탈 근거 | 집중 이탈 |
 | C7 | 라벨 전환 횟수와 목록 | 날짜, 완료된 집중 세션 |
 
-집중 세션 완료 때 선택적으로 보내는 **일시중지 구간**(`pauses`)은 `focus_session_pauses`에 저장하고 분석에서 뺀다. 진행 중 세션(`ended_at` 없음)은 분석하지 않는다. observation은 새 세션의 `startedAt`을 서버 처리 시각 24시간 전부터 처리 시각까지, 첫 완료의 `endedAt`을 `startedAt`부터 처리 시각까지만 받아(벗어나면 422 `INVALID_ARGUMENT`) 범위 밖 시각이 분석 날짜 계산을 깨뜨리지 않게 한다([focus-sessions PRD](../../docs/prd/focus-sessions.md), Issue #523). 용어 정의는 [docs/ubiquitous-language.md](../../docs/ubiquitous-language.md) 「활동 분석」을 본다.
+집중 세션 완료 때 선택적으로 보내는 **일시중지 구간**(`pauses`)은 `focus_session_pauses`에 저장하고 분석에서 뺀다. 진행 중 세션(`ended_at` 없음)은 분석하지 않는다. observation은 새 세션의 `startedAt`을 서버 처리 시각 24시간 전부터(또는 설정된 장애 기간 안에서) 처리 시각까지, 첫 완료의 `endedAt`을 `startedAt`부터 처리 시각까지만 받아(벗어나면 422 `INVALID_ARGUMENT`) 범위 밖 시각이 분석 날짜 계산을 깨뜨리지 않게 한다([focus-sessions PRD](../../docs/prd/focus-sessions.md), Issue #523). 용어 정의는 [docs/ubiquitous-language.md](../../docs/ubiquitous-language.md) 「활동 분석」을 본다.
 
 ## 전체 흐름
 
