@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4e17a860b18ae45db9c9718e815ed6840a52ea7d72e41e85136f59a1d369f31a",
+  "pageVersion": "sha256:e2efb2c409e691d8a2382bf5704c5ce5c0c2299d793cd20c8dbe10a3359011b4",
   "claims": [
     {
       "id": "claim_efe0b064e0a343819b7259e37e76b304",
@@ -48,15 +48,15 @@
     },
     {
       "id": "claim_4a6ad9628ea148c1989d25d211326560",
-      "statement": "활동 배치 PRD는 서버 수락 시각 기준 24시간 밖에서 관찰한 원본이 하나라도 있으면 배치 전체를 422로 거절하도록 정하고, 집중 세션 PRD는 완료 후 도착한 관찰도 이 수락 기간 안에서만 받는다고 정한다.",
+      "statement": "활동 배치 PRD는 서버 수락 시각 기준 24시간 밖(장애 기간 제외)에서 관찰한 원본이 하나라도 있으면 배치 전체를 422로 거절하되 Kafka가 응답하지 않으면 503으로 응답하도록 정하고, 집중 세션 PRD는 완료 후 도착한 관찰도 이 수락 기간(24시간 또는 장애 기간) 안에서만 받는다고 정한다.",
       "evidence": [
         {
-          "resource": "repo://docs/prd/activity-batches.md#L114-L126",
-          "version": "repo-lines-v1:sha256:b6f15d27ce21a28c0535d4958137a793ba7c9c4f484e4b8dd8ba1b58b929f790:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiYzcxM2VkZDYyZjUxN2Q0MWNlNmRiNGVjNmZhMWNjYzdhMzEzZTQyNWU0NjEyZTUzMWMyM2Y2MzQ4NWE5NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzNDcyNjZhMTFiOTg1MWZjNzJjOWE2NjgwZWNjOGU0YzAzOTczYzQ3MzFlMTQyODUwMGUwZDFlODQxYTcyNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMjg0ZDg1OTQ0MWE5MzZhNjhhMDNkMmQzOWExMzcxYjgzZmQ3NWIyMTY3OGM4YWRmMjc1YmZhYzA4MjZlZjAifQ"
+          "resource": "repo://docs/prd/activity-batches.md#L114-L135",
+          "version": "repo-lines-v1:sha256:014e79d5285c3ba1e0262349e4eb4894f5a3784e828d3f57023e9f1613006fd3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiYzcxM2VkZDYyZjUxN2Q0MWNlNmRiNGVjNmZhMWNjYzdhMzEzZTQyNWU0NjEyZTUzMWMyM2Y2MzQ4NWE5NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Yzk3OGVmNTIwNTIzMWQ1MDg3ZmE3NDM2MTc5M2M0ZTYwNjY5NGYzMjdlZTc2MjVkZTgyMWE1MWYxMGFiZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzNDcyNjZhMTFiOTg1MWZjNzJjOWE2NjgwZWNjOGU0YzAzOTczYzQ3MzFlMTQyODUwMGUwZDFlODQxYTcyNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0NmJiNWJiMGVjNDQwOWZkNzM4NTgyMmVlNTZjMTA3N2E4ZjVkZjgwMjQ5NjYzMDAyNzlhZDkyMmI1OTUyYzkifQ"
         },
         {
           "resource": "repo://docs/prd/focus-sessions.md#L34-L34",
-          "version": "repo-lines-v1:sha256:b7d84dc2ca1829595e55d977addb3e44108a68eb7f399df0a2daced547949d03:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkODRkYzJjYTE4Mjk1OTVlNTVkOTc3YWRkYjNlNDQxMDhhNjhlYjdmMzk5ZGYwYTJkYWNlZDU0Nzk0OWQwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkODRkYzJjYTE4Mjk1OTVlNTVkOTc3YWRkYjNlNDQxMDhhNjhlYjdmMzk5ZGYwYTJkYWNlZDU0Nzk0OWQwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDA4ZTMwM2MwNDk5MGZmOWI2ODExN2YwZjk3NTVhMGE2Y2ViMTQwZTg1ZmZiZTI4YzQ5MTU2OWQ4NTkxOTRlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDBlN2E0MDhmNDM2YWVhYmViOTJmZTE0M2YzOGYxNDhiYTFhZjQzYmQ1M2M1ZDljNzdkYTg1NDI2NjE3MjE3NSJ9"
+          "version": "repo-lines-v1:sha256:828e0bed9147e97a1f87255f5e3dc3e1e31f7939842e21d3af4ac029e947c394:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODI4ZTBiZWQ5MTQ3ZTk3YTFmODcyNTVmNWUzZGMzZTFlMzFmNzkzOTg0MmUyMWQzYWY0YWMwMjllOTQ3YzM5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODI4ZTBiZWQ5MTQ3ZTk3YTFmODcyNTVmNWUzZGMzZTFlMzFmNzkzOTg0MmUyMWQzYWY0YWMwMjllOTQ3YzM5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTI3YjUxNTA0MjQxYWU3OWQ0MTVkMDJkOTcyMTcwYjJiOTVkNGIzODBhNzRmN2UyNGMwNGMxZDExYTQ5ZWZhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzAyNzI1ODQzZGZmYzM5NjcxNjUwM2FkOWVmYzM2ZGJkZGY3NTVjYmU4MTYwYjUyMTk1ZTExYmIxNTU0NzhkYyJ9"
         }
       ]
     },
@@ -65,7 +65,7 @@
       "statement": "활동 배치 PRD는 처리하지 못한 배치를 영구 실패·분류 없는 예외(건너뜀, 같은 Device 뒤 배치 보류 없음)와 일시 실패(최대 5회 재시도 후 ACK 없이 종료, 단 마지막 예외가 SQLSTATE 22·23인 DBAPIError이면 건너뜀)로 나눠 다루고, 배치 규칙 위반을 뺀 건너뛴 배치는 원문과 위치·사유 헤더를 skipped 토픽에 넣은 뒤 ACK하며 발행 실패 시 ACK 없이 종료한다. 별도 토픽의 배치는 운영자가 replay-skipped 명령으로 원래 토픽에 다시 넣는다.",
       "evidence": [
         {
-          "resource": "repo://docs/prd/activity-batches.md#L176-L205",
+          "resource": "repo://docs/prd/activity-batches.md#L189-L218",
           "version": "repo-lines-v1:sha256:5d61195dd96a926112825b16d0d897a4cbd77625ee9acf088a5bbd4aa340249a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMzViNjA5NGFmMjZlYzg0YWE0MjM2M2YxYWYxY2VmYmYzN2JiNWQwNTgyNTUyYjE4OGMwMDA2NTNlYzFkZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhZGI0Yjk1NjA1NzMzZWZlZmIyOTc3OGU2MTgyZTZjOGMyYzU1MDY1OTk3YzUwMjRjNzZkZGUzMDE5ZTZlODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1MDEzODk1ODg5MGQ5NTE5ZGU5MWZiMzExM2YxZWFlNTIyZTBhZTcwNTNlYzJlNWEwZjM0NTlkZmE1MmNiZmEifQ"
         }
       ]
@@ -75,7 +75,7 @@
       "statement": "활동 배치 PRD는 422 INVALID_ARGUMENT를 받은 클라이언트가 배치를 같은 내용으로 재시도하지 않고, details의 loc이 records 순번을 가리키면 그 원본만, 아니면 배치 전체를 버리도록 정한다.",
       "evidence": [
         {
-          "resource": "repo://docs/prd/activity-batches.md#L217-L224",
+          "resource": "repo://docs/prd/activity-batches.md#L235-L242",
           "version": "repo-lines-v1:sha256:e436b3c36e559d8939a80976621153d0096d8fe44c0f5d784a3c10115b4b6c4c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NhNTdhYzI3NDYzZTcwZTA1NmNmMzgwOGViMTA3YjAzNDBmZTZjNTFjOWRmMzYzYzkwMTY1N2JkYzRjZjI1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRmNDBkZjQ2NDdjYjBhNTRmMTMwYjZlNjQxNDMzZGE4MGVjZWMxYTBmMGQ0YThjODBhMmU0N2VjYTkwYzU1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjNhMjkzYTRkMzY3ZmZiN2U1ZDIyZTBiOWJhYmE3MGQyZTgyOWMzYmRjNzQ1MTIzYmY2ZWMzMzcyYTQ4N2E0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWZlMTA1NWJhYzY1ZjI5MThhMWZlMGRiNTZiNjU4MDIyYTQyYzg1NjQ2Y2VkYmY4NDU5MTVjZWE0ZTI1NThiZiJ9"
         }
       ]
@@ -144,15 +144,15 @@
     },
     {
       "id": "claim_599c57a99c7044db949c9a60f171e72c",
-      "statement": "The focus-sessions PRD requires a new session's startedAt within 24 hours before server processing time up to that time, and a first completion's endedAt between startedAt and processing time, otherwise 422 INVALID_ARGUMENT; same-content retries skip the range check.",
+      "statement": "집중 세션 PRD는 새 세션의 startedAt이 서버 처리 시각보다 늦지 않고 24시간 전 이후이거나 장애 기간 안이어야 하며 첫 완료의 endedAt이 startedAt부터 처리 시각 사이여야 한다고 정하고, 벗어나면 422 INVALID_ARGUMENT이며 같은 내용의 재시도는 범위 검사를 건너뛴다.",
       "evidence": [
         {
-          "resource": "repo://docs/prd/focus-sessions.md#L27-L33",
-          "version": "repo-lines-v1:sha256:82e25bb90ccb20797ab5f3c0d4bb15bc0af11e6da4216c977ec381ea214b94f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQxYjRiMWRhNjBlZjVmMzBiOTFjOTJlMWE5ZTYyYzg4MGEzMWVmZjg0NWE0YTlhYTQzNGY4NzE4ZmI4ZDZmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdkNzlmM2IyZGY2YjdlNTU0NzE1MTYxZWIxNGIzMDhmYjUyYTE3MjJiOTFmYTQ2OWI4NDk3OGMwY2M0OWI0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjYxZTQ5MTY3ZTM1YzRlODYwYzBmZjAyYTk1YzM1ZDlkZGVmZjA5YWFhZTYzMGRkNWYwMDU4NGFiY2YyNmQ2ZCJ9"
+          "resource": "repo://docs/prd/focus-sessions.md#L30-L31",
+          "version": "repo-lines-v1:sha256:d50b9893bc7d7361403c316d3a7132ccf6d3e5c44bed060a855f5756949cf1e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYThmNDNhOTc2NGE1YTFjMTlhY2E1YTZhMjAwMTAyOTZlMjYwNTU1MGQ5ODY4MDVhNDBkMjZlMzg3Yzg3NGRjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RlM2IwMmJmNWVjZGU2YzY3Mzk5NzQ0Y2VmZDIzYmU1N2ZlOWNhMmVjYzNiZDllZGFmMDYwNjVlOTg0YThlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTY4YWM3NWI2MDk0Mjc0Y2ZlYWI2YWEzMDJiNzYyNDI2NzI2ODE2ODBkZDViZWE2ZDZkZDNkMDhiNzgzYjg3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDJmM2I5OWQ2NDkwODhlZDQzMGVjZDBjNTZkNjhiNWU4MmRiYjE1YjUwYmQzNTZmZTAzYmI1YjI1OGRlYTRkNiJ9"
         },
         {
-          "resource": "repo://docs/prd/focus-sessions.md#L66-L80",
-          "version": "repo-lines-v1:sha256:d219d66563844cc6a4471e81670bb0c3167d8df6866356a3fad3196b443af3f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwODBmM2NiZGE1NDMyZWM4ZGI2MDcwNDY0MTJkMGUyNjgxZjk3ZmUwMzMwZWM3ZjdmNDM4NDRkZjM4NmQ3MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOWQzYzQwM2YzZmEzZjk2NmQxZDg4ZmFjOTYwM2Y5MmUxYjFlMjJhYjBhMzQ5ZmJhMjdhMzY3ZmE1ZmUyZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxM2NiMmNiYTVlYmYyOGMzYWNlYzRhNTBjMzVlN2E5Mjg5MTY3YTQ0M2UxZjU3Y2QwZDFlNDE5MzExY2M4YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxMWZlMTVhNDIwOThmOWUxZmEzMTdlMjA0NDc4ZDJiODFlZjVlNDk2N2Q4OWM4MWUxYjZmNWMwMTM4YzMzYTAifQ"
+          "resource": "repo://docs/prd/focus-sessions.md#L69-L69",
+          "version": "repo-lines-v1:sha256:01ef6c830ad81508bcb4e2788d215805d840c6ab1131c6629c6a342807cabaf0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFlZjZjODMwYWQ4MTUwOGJjYjRlMjc4OGQyMTU4MDVkODQwYzZhYjExMzFjNjYyOWM2YTM0MjgwN2NhYmFmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFlZjZjODMwYWQ4MTUwOGJjYjRlMjc4OGQyMTU4MDVkODQwYzZhYjExMzFjNjYyOWM2YTM0MjgwN2NhYmFmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzY1ZDNjNGYzNWUxMzViMzViNjVjZWY5NTZkZDI3YWQxMGMwNjg2ZTJlYzZhNmY4MGQ2ODYyNmRhODc2ZjczMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWExYmU2M2Q1NDljNzdlZDBmOTNiMjY4MjhjZDNjMGJlODM3ODk1OTIyZjBlMmM3Zjk4ODEyODYxMDQxZGQyOCJ9"
         }
       ]
     },
@@ -183,6 +183,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-26T03:12:05.484Z"
+    "at": "2026-12-26T14:37:34.710Z"
   }
 }

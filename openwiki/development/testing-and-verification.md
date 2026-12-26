@@ -5,7 +5,7 @@ description: 테스트 분류(Unit·Integration·E2E)와 위치, Docker가 필�
 tags: [testing, pytest, coverage, ci, verification]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T03:12:05.484Z
+    at: 2026-12-26T14:37:34.710Z
 sources:
   - id: openwiki-source-3c6b76d80d7f929dde842165
     resource: repo://.codex/skills/verification/scripts/ci_gate.py
@@ -63,7 +63,7 @@ sources:
     resource: repo://tests/unit/scripts/test_label_eval_docs.py
   - id: openwiki-source-67f0623956fc50d4eb33a7e8
     resource: repo://tests/unit/support/analytics_reference/test_acceptance.py
-generated: { by: "claude-code", at: "2026-12-22T15:41:26.359Z" }
+generated: { by: "claude-code", at: "2026-12-26T14:37:34.710Z" }
 ---
 
 # 테스트와 검증
@@ -80,7 +80,7 @@ generated: { by: "claude-code", at: "2026-12-22T15:41:26.359Z" }
 
 - `{패키지}`는 SUT가 있는 `src/mosemo`의 최상위 패키지(`identity`, `labels`, `observation`, `labeling`, `analytics`, `agent`, `retention`, `shared`, `platform`, `entrypoints`)다. 예외로 저장소 도구 테스트 `harness`(`.codex`), `scripts`, 마이그레이션 테스트 `migrations`, 테스트 지원 코드를 검증하는 `support`(`tests/support`), 저장소 도구 테스트 `tools`(`tools/`와 측정 도구 `infra/measurement/`)가 있다.
 - E2E의 컨테이너·프로세스 fixture는 `tests/e2e/conftest.py`(`e2e_system` 등), 프로세스 기동·종료와 설정은 `tests/support/e2e.py`에 있다. 현재 시나리오는 `tests/e2e/test_activity_analytics.py`와 활동 에이전트 대화 시나리오 `tests/e2e/test_activity_agent.py`다. 후자는 API 프로세스를 `AGENT_MODEL=test`(PydanticAI 테스트 모델)로 띄워 실제 HTTP로 질문·대화 API를 부르고, 조회 인자가 고정이라 상태 코드와 응답 형태만 검증한다. 테스트가 API·Consumer 프로세스를 빈 포트에 띄우고 끝나면 SIGTERM으로 끄며, 배치는 단계마다 `python -m mosemo.entrypoints.batch run JOB_NAME`으로 한 번씩 돌린다(`serve` 금지). 외부 네트워크(Kakao, AI 모델)는 호출하지 않는다. 활동 배치 HTTP 경로가 24시간 수락 기간 밖의 원본을 거절하므로 E2E-1은 최근 하루 안에서 업로드하고, 지난 날짜의 일간 통계는 API-5에 맡긴다.
-- 고정된 과거 시각의 원본을 보내는 테스트는 `tests/support/acceptance.py`의 `acceptance_clock` fixture를 요청해 수락 시각만 바꾼다(`now` 설정). 요청하지 않은 테스트는 실제 시계를 쓰며, legacy 투영 시계는 바뀌지 않는다. 집중 세션 시작·완료의 시각 범위에는 같은 방식의 `focus_session_clock` fixture를 쓴다.
+- 고정된 과거 시각의 원본을 보내는 테스트는 `tests/support/acceptance.py`의 `acceptance_clock` fixture를 요청해 수락 시각만 바꾼다(`now` 설정). 요청하지 않은 테스트는 실제 시계를 쓰며, legacy 투영 시계는 바뀌지 않는다. 집중 세션 시작·완료의 시각 범위에는 같은 방식의 `focus_session_clock` fixture를 쓴다. 두 fixture 모두 `pin_acceptance_clock`으로 `AcceptanceClock`을 갈아끼우며, 장애 기간 없이 시작하고 장애 기간이 필요한 테스트는 `outage` 인자로 직접 넘긴다. E2E 프로세스 도우미는 상속된 환경에서 `OUTAGE_` 접두어 설정도 지운다.
 - 공유 테스트 코드는 `tests/support/`에 둔다.
 - 구조 규칙은 `tests/unit/harness/test_tests_layout.py`가 강제한다.
 - 활동 분석의 독립 참조 구현은 `tests/support/analytics_reference/`에 있고 `tests/unit/support/analytics_reference/`가 검증한다. `tools/analytics_protocol_models/`는 `tests/unit/tools/`가 검증한다. `tests/unit/support/analytics_reference/test_acceptance.py`의 `OUT_OF_SCOPE` 집합은 참조 구현 범위 밖의 인수 조건 ID를 담으며, 계정 삭제 API 인수 조건 AC-8037~AC-8040이 AC-8034~AC-8036과 함께 들어 있다. 자세한 내용은 [활동 분석](../domain/activity-analytics.md)을 본다.
