@@ -232,10 +232,9 @@ class ActivityBatchProcessor:
             # be decided after it.
             event_ids.add(record.event_id)
             sequences.add(record.sequence)
-        for record in free:
-            await self._validate_focus_session(
-                db_session, account_id=account_id, record=record
-            )
+        await self._validate_focus_sessions(
+            db_session, account_id=account_id, records=free
+        )
         created = await self._records.create_many(db_session, free)
         return {_unique_keys(r): r for r in created}
 
@@ -247,8 +246,8 @@ class ActivityBatchProcessor:
         status = await self._rejection_status(db_session, record)
         if status is not None:
             return None, status
-        await self._validate_focus_session(
-            db_session, account_id=account_id, record=record
+        await self._validate_focus_sessions(
+            db_session, account_id=account_id, records=[record]
         )
         stored, created = await self._records.get_or_create(db_session, record)
         if created:
@@ -265,12 +264,16 @@ class ActivityBatchProcessor:
             )
         return None if event is None else _conflict_status(record, event)
 
-    async def _validate_focus_session(
-        self, db_session: AsyncSession, *, account_id: UUID, record: ActivityRecord
+    async def _validate_focus_sessions(
+        self,
+        db_session: AsyncSession,
+        *,
+        account_id: UUID,
+        records: Sequence[ActivityRecord],
     ) -> None:
         try:
             await self._focus_sessions.validate(
-                db_session, account_id=account_id, record=record
+                db_session, account_id=account_id, records=records
             )
         except (
             FocusSessionNotFoundError,
