@@ -5,19 +5,23 @@ description: PRD·요구사항·용어집으로 본 Mosemo 서버의 기능 범�
 tags: [domain, prd, glossary, api]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T02:49:21.272Z
+    at: 2026-12-26T03:12:05.484Z
 sources:
   - id: openwiki-source-8e9d01622c02cac4ba03a4c8
     resource: repo://docs/adr/0005-separate-observation-and-personal-label-confirmation.md
   - id: openwiki-source-e93406604bf76d0aeb28f3eb
     resource: repo://docs/ubiquitous-language.md
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
   - id: openwiki-source-4f7e1a54ac18078c53e2bab7
     resource: repo://src/mosemo/entrypoints/api/routes.py
   - id: openwiki-source-49edb45749484c6263cb7a12
     resource: repo://src/mosemo/identity/application/accounts.py
+  - id: openwiki-source-1087f812e8d6e8371d39eac2
+    resource: repo://src/mosemo/identity/presentation/auth/router.py
   - id: openwiki-source-4cd5f40751206be23fa2ad3f
     resource: repo://src/mosemo/observation/presentation/focus_sessions/schemas.py
-generated: { by: "claude-code", at: "2026-12-23T02:49:21.272Z" }
+generated: { by: "claude-code", at: "2026-12-26T03:12:05.484Z" }
 ---
 
 # 제품 기능과 도메인 용어
@@ -30,7 +34,7 @@ Mosemo는 계정에 등록된 앱 설치(Device)가 관찰한 활동을 받아 �
 
 | 기능 | 담당 BC | 공개 API(`/api/v1` 아래) | 원본 문서 |
 | --- | --- | --- | --- |
-| 로그인·토큰, 내 계정 | `identity` | `GET /auth/kakao/login`, `GET /auth/kakao/callback`, `POST /auth/token`, `GET /accounts/me` | — |
+| 로그인·토큰, 내 계정 | `identity` | `GET /auth/kakao/login`, `GET /auth/kakao/callback`, `POST /auth/token`, `POST /auth/refresh`, `POST /auth/logout`, `GET /accounts/me` | — |
 | Device 등록 | `identity` | `POST /devices` | [device-registration.md](../../docs/prd/device-registration.md) |
 | 활동 관찰과 개인정보 보호 | `observation` | (배치 전달로 수집) | [activity-capture.md](../../docs/prd/activity-capture.md) |
 | 활동 배치 수락과 비동기 처리 | `observation` | `POST /activities/batches`, `POST /activities/batches/legacy` | [activity-batches.md](../../docs/prd/activity-batches.md), [요구사항](../../docs/requirements/activity-batches.md) |

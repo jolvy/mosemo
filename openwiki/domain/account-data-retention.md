@@ -5,8 +5,10 @@ description: 삭제 표시를 받은 계정의 데이터를 retention BC의 매�
 tags: [retention, account-deletion, batch-job, purge]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T14:14:00.855Z
+    at: 2026-12-26T03:12:05.484Z
 sources:
+  - id: openwiki-source-49edb45749484c6263cb7a12
+    resource: repo://src/mosemo/identity/application/accounts.py
   - id: openwiki-source-6584408941e87d55802553ce
     resource: repo://src/mosemo/retention/application/purge.py
   - id: openwiki-source-59f6be83b429c22ed972c5eb
@@ -15,12 +17,14 @@ sources:
     resource: repo://src/mosemo/retention/domain/purges.py
   - id: openwiki-source-d69d9b9555cea40bff9f05d3
     resource: repo://src/mosemo/retention/infrastructure/tables.py
-generated: { by: "claude-code", at: "2026-12-05T05:46:21.259Z" }
+generated: { by: "claude-code", at: "2026-12-26T03:12:05.484Z" }
 ---
 
 # 계정 데이터 삭제(retention)
 
 계정 삭제 요청은 계정에 삭제 표시(`deleted_at`)를 남기고, 실제 데이터 삭제는 `retention` BC의 batch job `retention-account-purge`가 맡는다. 결정 근거는 [ADR 0017](../../docs/adr/0017-delete-account-data-in-a-retention-context.md)이고, BC 위치와 import 방향은 [현재 구조](../architecture/current-structure.md), job 실행 기반은 [영속성·메시징·배치 실행](../architecture/persistence-and-messaging.md)을 본다.
+
+삭제 요청(`RequestAccountDeletion`)은 계정 잠금 아래 한 트랜잭션으로 삭제 표시를 남긴 뒤 그 계정의 로그인 세션을 모두 지운다. 커밋된 삭제는 확정이므로 세션 저장소(Redis) 장애는 경고 로그만 남기고, 남은 세션의 refresh는 계정 확인에서 거절된다. 일회용 인증 코드는 Redis에 60초만 남아 삭제 순서에 인증 코드 표가 없다([ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md), [src/mosemo/identity/application/accounts.py](../../src/mosemo/identity/application/accounts.py)).
 
 ## 책임과 협력
 

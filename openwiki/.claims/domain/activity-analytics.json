@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7fb72f45d0a5f906a74a96b3791fd0f4480a21382f9f326db9cd160d8d6efd0b",
+  "pageVersion": "sha256:e1bd585d92caf03bd524891fc9237148b7bf8b7972139339c6eb0b6e0ffaa7e5",
   "claims": [
     {
       "id": "claim_1b31fb9b8154423c92e223a89142f304",
@@ -171,7 +171,7 @@
       "statement": "ADR 0017은 일간 통계 배치가 삭제됨 계정의 다시 계산 표시를 저장 없이 지우고 다음 표시로 가도록 정한다. 표시를 남기면 선점 때마다 시도 횟수가 올라 격리되기 때문이다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L50-L61",
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L53-L64",
           "version": "repo-lines-v1:sha256:f6311cce7445d186827cb8150c6f155fd9cb5a24b6eb0fd88ab435dc559a56f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0OTkyMGI2NDEzMTkwZjFjY2Q0NmYyZmI1NTdkMmQwYjFmZWMzMjJlYmYzNzhiZjQyZWE0ODc3MjZjMjQ1NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3MGVmNDE1YzkyNzNlZmUzYWZiZjIzZTk2YjUyMDFjMGU1MjgwNzI1NDk0MTZjZDI3YjczMGZiMWIwMTQyMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlNzU2MGNlYzQ2M2Q4MGI1MzMyNTJjYWU4MWQxZjExZGUzMWI4NDU5OGI0MGY0MTg0ZGY4MmIxNGE1ZGY0ZWEifQ"
         }
       ]
@@ -209,7 +209,7 @@
       "statement": "Observation accepts a new focus session only if startedAt is within the 24-hour acceptance window up to server time, rejecting others with FocusSessionInvalidTimeError unless a stored session is being retried.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L82-L120",
+          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L92-L130",
           "version": "repo-lines-v1:sha256:d235fb342e620fb27bad08c830ec3f197a4cb2356ef392cd9f81a253a118a61c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNTlkZjMyZGEwY2VkYTE2NGU2OTM1ZmJlNGRkOGM5NTNmOTQwZjU4YjBlNjVmZDU4ZTk5MzllNGRiYzY3ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4MDIwZjRiOWI5ZjZjNDA3MzMyMDc3MThiNTg1NGI0Njk3MDU4NDY2NzMwMjhjZWRjMTg4NTRhZGVjNzJiYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNTI0M2E2NTk5YzFmYmViZjlmNDMzMmQ5ZWYxMzM3MWYxYTgxOWYyODY5Y2I5OThhODhkMDU1NzQwOTVkNDEifQ"
         },
         {
@@ -221,6 +221,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T14:14:00.855Z"
+    "at": "2026-12-26T03:12:05.484Z"
   }
 }

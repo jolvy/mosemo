@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1b7ad49c73ea0ce8974154ba6c2b75fc6a6682f7b8ab14da170e39159a567efc",
+  "pageVersion": "sha256:2fa17b9de50d8793f8cac595c7eb2c569786fe5a618cdab6c9475b9233cd678a",
   "claims": [
     {
       "id": "claim_d59d421553df4570b6e86d5f9fe3b75a",
@@ -105,7 +105,7 @@
       "statement": "agent 설정은 AGENT_MODEL(필수), AGENT_MODEL_EFFORT(선택, low·medium·high), AGENT_QUESTIONS_ENABLED(기본 true), AGENT_ANSWER_TIMEOUT_SECONDS(기본 45), AGENT_MODEL_REQUEST_LIMIT(기본 8), AGENT_QUERY_LIMIT(기본 12)이다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/config.py#L79-L105",
+          "resource": "repo://src/mosemo/entrypoints/api/config.py#L84-L110",
           "version": "repo-lines-v1:sha256:2bfce0545c8888880b8d7fc6282a829859acaf086dce7961fac3e06889ecbc85:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZDFiNzY4MDRhMWNiZjg2ZGI2Zjg5MzllOWZlNWJkZWYwMTBkYmE0NzM4YjE3M2M1N2JjYWQ2ZjRjNzUxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwOWY4ZjNkMTYzMDU4YWYyNjU1MTU2YzA3N2FmN2RhN2NlNDVhNWZhMjQ5OWU1MDkyZDU1MDc1NjA3YWJhNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2QzNjg0MmEyZDAwZGE3MzRhYmVkMWU5ZTMxODRhYWVlYjQzNGRmNTU1MzBmZjUxMTE4NGQxZWFlMDdhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2YjQ4N2FlYzA1ZmVjMGJmNmEyZGViYTgzZWMwYTJmYTFlZjlhMjUyNTNlODRkZDM2Y2QyMzMxMDBjMDA1OGQifQ"
         }
       ]
@@ -319,6 +319,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T14:14:00.855Z"
+    "at": "2026-12-26T03:12:05.484Z"
   }
 }

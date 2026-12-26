@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:626dfcadff589d4cd555eba217420fd3264dd87403b322588f0c8f92af7d76e0",
+  "pageVersion": "sha256:e65322a41d54b5f7beb970fdae9c6c4d34afb2b030bb068d6b8933c088183e39",
   "claims": [
     {
       "id": "claim_93af9bd871914769b8fa49b637ad6f5f",
@@ -75,7 +75,7 @@
       "statement": "ADR 0011은 ADR 0010의 batch_jobs 패키지와 실행 모듈 경로를 부분 대체하고, job 정의와 실행 방식 분리·단일 프로세스·misfire 정책은 ADR 0010을 따른다.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L272-L279",
+          "resource": "repo://docs/adr/0011-split-bounded-contexts-logically-with-layered-packages.md#L276-L283",
           "version": "repo-lines-v1:sha256:087df8264c1d43d5fa88c177b1f2c2bef807a67d66f326c7d70f883608f70275:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc5ODI2NzQzMjcxMjg5MDA1MzkxMGUzMTMyZTZkZDRmNjAwMzM1YWI0NmFjYmUxYWVjODVmZjIzMDViMWNjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ1NzRiMjZkNjVhOGVhNDY0OGRiZmUwYThjN2UzN2RmYTdhNzlkMzE5NDZhYzhhYzM4YjYzOGZkMGI2NzZlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODIxZGM3YjVkYjMwYWE5MDM0OTRkNDg1MjAxNTk4N2JlZTZmN2UzNjVkZGY0OTUwMjc3ZWU4OTYzZWI2NGIwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmU5NGE0MmRhZjZlNmVjNzJiZjViODA2NDYwMWUwZTk3NjA5ODc1NjAwNDEyZjkxOTQyNGRmZjcyZmQ5N2Y2NiJ9"
         }
       ]
@@ -137,7 +137,7 @@
           "version": "repo-lines-v1:sha256:1fe9408bcbd20212c234a56d46f39852f1c05cd6575b62197dc0990724525e2e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MTAyYTQzZTI0MjA3MzNkMGYzMTMzOTE0NjY3YWYxNmU2NjkwNDRkOWVhZGZlODI0MjM3NjI3MTI2N2JkOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxODQ2MjFmNDhmZmEzNmVkYjM4YWNjYWNhMDI0MWNiMTY3YTg4M2YxMGJjM2FhOWNjY2YwYTc0MTU4OTc3MWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0ODUyMTNhYzkxNzZhNGRmMTIxMDU2YjM1MzA2ZTNiZTM3NDg3NDQxNTE2Yjk4MjEyYjA1NmNhZGI5NDIzZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkZDNlNGRjMmRkY2E2OWFhOGU3NTI5NTQxMGEzMWFhODk1MDg5NjBhOTViYWU1MDQzMmUyZDAxYzYzOTVmMDUifQ"
         },
         {
-          "resource": "repo://docs/adr/0007-store-batch-receipts-with-activity-transactions.md#L97-L104",
+          "resource": "repo://docs/adr/0007-store-batch-receipts-with-activity-transactions.md#L100-L107",
           "version": "repo-lines-v1:sha256:5a437846b88a28e4017faa95d1e4617886c340f40f3b379e84683726c04f7ff8:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZmYTg2MWFlYTU3ZmFiOTJhMThlNjlkMTRmMDQxNDlhNjMzYjQ5NTFkNjIxZjJmNGM1OTMyNzc0NTliN2QwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ4NjFiYjc2N2Q1NmExYzQ1MmE5OGY1YTA5MWZlMGViMzY1MWI4NWQ5NGZlY2I5MzQyODc4YzdiMjFhMGY5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUyNjIzMjc1NWMxMzdlMmI0YjEyNjdkNmI3M2JmYjgyMWNiZjNiMjYyNTQ4YmVmMGFiOGMzYzU0NzliYmJjNiJ9"
         }
       ]
@@ -185,7 +185,7 @@
           "version": "repo-lines-v1:sha256:a674afcd7e45cc803e36a80f9d77633c95714dfc5631811a4daa2a3ce5f5d78e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhlYWY3MjVmZjM3ZjU1NTAzYjU4YTdlZGJmZWVhMDJmN2ExOTM2ZjM5M2UzNWIwMjFjYzJmYmIwODcyZjJkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJmYjA3Y2E1ZmE3YWFlYjRjNjBlMGVhYmYwODQ5YzM4ZWQ5M2IxZGM5ZDU1NDY0N2NhZWI0YzA4ZjZmYjUwYiJ9"
         },
         {
-          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L76-L90",
+          "resource": "repo://docs/adr/0017-delete-account-data-in-a-retention-context.md#L79-L93",
           "version": "repo-lines-v1:sha256:a67f0ae877e6b8b1001008caee6ad8ffc23df2f5b9e69f24736f5de00947cd96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMTllZGVhMmUzNDhkYzMxYzRhYmRkZDI3YjRjODc4MGRlNDc4MTc0ZTViMDEyMWUyZGYxYjEwYmNkODcxM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1Mjc0Mzg2YmJlZDFmODIwMjQ3ZDZiNjUwMTk2NzQzMzdlMTI0MzlmNDRiMDFiN2IxNDRkYTliYjhhNWZjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNzIxZDBhYmNkZjVlNDQ2M2Y1MTkxMGQyZjRkZGUyZGRiYmU3OWNmMjk3NDIzNzQ3MzE3N2IwY2ZmNTk0YmMifQ"
         }
       ]
@@ -237,6 +237,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T14:14:00.855Z"
+    "at": "2026-12-26T03:12:05.484Z"
   }
 }

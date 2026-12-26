@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ed5060cc04cc85a56412a8fc7ec51443d3781be24a7a6d135c2ac856e1e57f5b",
+  "pageVersion": "sha256:4d4567613f76939d40bb83625da62854d4dd1e43e48ac7dd6846dba51cd23476",
   "claims": [
     {
       "id": "claim_a8566894407046f1b480ac28882ee551",
@@ -221,7 +221,7 @@
       "statement": "활동 배치 수락 경로는 Device 귀속(404) 확인 뒤 모든 원본의 observedAt이 수락 시각 기준 24시간 이내(양 끝 포함)인지 검사하며, 벗어난 원본이 있으면 발행 없이 배치 전체를 422 ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW로 거절한다. legacy 경로도 타임라인 잠금 전에 같은 검사를 하고 Consumer는 다시 검사하지 않는다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/observation/application/batches.py#L443-L530",
+          "resource": "repo://src/mosemo/observation/application/batches.py#L477-L564",
           "version": "repo-lines-v1:sha256:7c15155a95d6cea467f21fa77e64f3184f4a4b1ed0800f51ef28151f718c52b8:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NzQyZDU3NTFmMmFiNjdlMjM3MDMzNzVkMDVlNjgxNjZhNTc4YmM4NDgxYTBlYjdhODYzYzRmYjYyMTA5YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5Y2E2MjY1ZGVlOWE1ZDdkYzYyMjQ5ODRhZGRjM2FkMmJmZDQ1OWExM2I0ODEyZTFjMWE2NGRkOTc5YTBiNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2ZGZiZjQ1M2Y3ZjFiZWJhYjcyODM2MWIwZjM5M2VlYjRjMWZiNjY4ZjllYTIyYjkxNmRhY2Y1ZGZmODFkODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -253,11 +253,11 @@
       "statement": "Kafka 배치 처리(ProcessActivityBatch)는 legacy 경로와 마찬가지로 트랜잭션 시작에 계정 타임라인 advisory 잠금을 잡으며, 집중 세션 행 잠금보다 먼저 얻어 다른 쓰기 경로와 교착하지 않는다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/observation/application/batches.py#L425-L440",
+          "resource": "repo://src/mosemo/observation/application/batches.py#L459-L474",
           "version": "repo-lines-v1:sha256:4276b45d65c10d2693485ae3a925f4880676547035061fafcc594448c38a314a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5M2JlYTFlNmRjZGJjNjI3N2RlOTVmNzM3ZGMyZDg4ZmY3Nzc2ZjljNDRkODJlM2JjNTU1MjcwNmFmNTliMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MDMyZTk2NGQwOTMyMzUxZTVkMTg1MjY5MjgxYjE3MWEzYTA5YjA4YjI4NmU2NjFlYTQ3MDMyM2M4MmViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5NzU3MjQxZDU1MDQ5YzA5NTZjNDJmZmM5MDIwZDA1ZGRiNGYyMGE3NDVmNzVjZDIwMTJmZTRmMDYyYzY2NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4OWVjMmM1YmY2MjA5ZmI2MjU2ZjRlMDhlZWY5MTY1NTBlYzE3YzcxZjIwZjQxMWI1MTU0MDA5ZWRiNTIyNTYifQ"
         },
         {
-          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L165-L172",
+          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L175-L182",
           "version": "repo-lines-v1:sha256:3d7baf65efe28968fdd7c0a3c59982257d55c3ed9aa7f420425eaf612a05607d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJjNzMyYmI1ZjU2NWVkMjk3Nzc4YTdiYjM2NmY4ZjNiNGQyYjBkYmU0MjVjODc4MjM4YmJiZjZhZmVkMDVkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk1YjQ1YmNjY2VkYTk3ZWMyOTFmZDBkNzljMTE0MjcwNzBhY2I5N2Y4OTg0N2Q0YmVmNjczMWM2ODNjM2M2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhiMzdkODlmZmFlZDI3NGQ4NjIwZDFhZmJhYWYxMWQ4YjE3MzRkMTg2ZGJjNjhkYTM1OWZhNzI1Y2ZkNDNhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdhN2JiZWYzNmFiNDU5MzUzYmVkZWNhODc3ZDBiMGQwOTExNDIyZjZkNThlZWVlMGMyMWMzOGU1YjQ0Mzc3MyJ9"
         }
       ]
@@ -361,15 +361,15 @@
       "statement": "수락 경로(AcceptActivityBatch)와 legacy 배치 경로, 집중 세션 시작·완료는 Device 귀속 확인에 앞서 AccountDirectory.ensure_active를 불러 삭제됐거나 없는 계정을 AccountNotFoundError로 거절한다. 집중 세션 완료는 타임라인 잠금 뒤에 확인한다.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/observation/application/batches.py#L462-L530",
+          "resource": "repo://src/mosemo/observation/application/batches.py#L496-L564",
           "version": "repo-lines-v1:sha256:ba440842bb8d0d997b3d8328de2626ffae96ee948bd308d3861da961bdbc6b21:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMzlmY2Y3MTA5MjE4YTc0NWUzNWY1MmRmYTAwMThhNzI1ZDdkYmY4YTY5NTI4NzRjYjVlMTI2ZDhmNTRmOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5Y2E2MjY1ZGVlOWE1ZDdkYzYyMjQ5ODRhZGRjM2FkMmJmZDQ1OWExM2I0ODEyZTFjMWE2NGRkOTc5YTBiNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjN2E2YzEzOGZjMjQyMzA2Mzc0NjM1NmVjNDQ4ZTgyOGJiZGNhZDc2YjU1ZmM1Y2M5Y2Y3MTA2NzgyOGVkZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L165-L172",
+          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L175-L182",
           "version": "repo-lines-v1:sha256:3d7baf65efe28968fdd7c0a3c59982257d55c3ed9aa7f420425eaf612a05607d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJjNzMyYmI1ZjU2NWVkMjk3Nzc4YTdiYjM2NmY4ZjNiNGQyYjBkYmU0MjVjODc4MjM4YmJiZjZhZmVkMDVkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk1YjQ1YmNjY2VkYTk3ZWMyOTFmZDBkNzljMTE0MjcwNzBhY2I5N2Y4OTg0N2Q0YmVmNjczMWM2ODNjM2M2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhiMzdkODlmZmFlZDI3NGQ4NjIwZDFhZmJhYWYxMWQ4YjE3MzRkMTg2ZGJjNjhkYTM1OWZhNzI1Y2ZkNDNhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdhN2JiZWYzNmFiNDU5MzUzYmVkZWNhODc3ZDBiMGQwOTExNDIyZjZkNThlZWVlMGMyMWMzOGU1YjQ0Mzc3MyJ9"
         },
         {
-          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L94-L97",
+          "resource": "repo://src/mosemo/observation/application/focus_sessions.py#L104-L107",
           "version": "repo-lines-v1:sha256:bfec28bd21c9f07240c95a9b7edae2a2c23c7d5f30ae7157babf2e1512654614:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkxZDgwZDJmZjI5MTYzNWY3MmQ1ZmRmZmVjNjQxMzBlMjIxNTRhZGIwODY4ODg1N2NjNGM1ZmRkNzc1NjljYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY4ZmRmYzg4YzU5NTgwMDMwMGZmMmI4YjY0ZTgxMzNmNzk0ODFjZDM2ODgyOWU3ZThmNjJkZDgxZmNlNWEzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTA4MTIwYWNkYzQyNDQ1ZmFhZTdiNmQwYzM0NzRmNzQ1ZDQyZWI0NTQ4OTQxOTA4ODkzNDhmNGMwMDRlZDk2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGFhMjA4YTMwODQ1NTRmZjYwZTU1NTE4ZDcxZmM2NTI2OTEwYTQ1OGRhNGI5YjFhZGUxZjY3YzNiYzM4YjQ3MSJ9"
         }
       ]
@@ -539,10 +539,24 @@
           "version": "repo-lines-v1:sha256:9edb0c2a1f59d60492d6fbfe7b71ae7a0213b0483e7b0ea97555724eb4d885e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNmEwMTg2YTAwM2I4MzQ4OWM5MzYyMWI5YmNkMjhlYjAxYzEzYWE0OTQ0OTlmZjJiNGNlYzE1NTc2NDQ1MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMDJmODJmMjlkZGI3MjIzNjcxZjJmNzI1NjVkYjgzNWIyNjY2MTFmMjk3YjFmMTA1MGExMmVmYzI3MWE2ZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmNTBiOTViNzI0NWQ5NGIwMGIwNDkwM2JiNTM1YzVkY2VlZTE0M2ZjMDBjMWMzNjMyYmQ5ZWYwZTUwNDlkNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0MjY3YWQ2ZmRiZDJlOWNlNDIxMTZhNmRkMjdiOTRmYmRmZGQ3ZGYwMWZkNzk2NzU5OGZhYTA2MjEyMzVmNWMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_4bd8ecce0d1a40a6b26c7bf8335d6493",
+      "statement": "활동 배치 처리는 키가 비어 있는 원본의 키 조회·INSERT·기기 순서 확인을 배치 단위 질의 한 번씩으로 묶고, 키가 겹치거나 경쟁에서 진 원본만 순서대로 한 건씩 판정하며, 연결된 집중 세션은 세션마다 한 번만 읽고 잠근다.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0007-store-batch-receipts-with-activity-transactions.md#L84-L91",
+          "version": "repo-lines-v1:sha256:89ec3a8921c4ae5a685c573bfcacd9f20fd69d40b66b003eb3800b69454e656c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M1MDkxNmMzNWUxOThiZDNiNzU2MTFjNjFiMmY1NTI5ZGYxN2YyMmRiODIwOTg4NTA1OTQxMjgzZDY4Y2FiYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODViN2M2OTdjMjJlZTA3ZjkyN2QzNzE5NzkxM2M3ZDI0NmM2MDUyZTU2M2JmNzY4YzBkNWQyNzE3NmExMDkwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDA1MTY2ZWU3MWQ0ZTVlMzVhMzliYzJmOGY0MTkzMTk1ZGI1OTI0ZGI5MDA4NDUyZjNmZDdhNTZiMzY3OTA2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmRkZmUyYjkxMDJiNmZlNjI3MTMxMzYyZDNiZjc3ZGUwYzQxNzVhY2QwMDU3M2NlYTNmMWYzNTAyYzQ5NDZmYSJ9"
+        },
+        {
+          "resource": "repo://src/mosemo/observation/application/batches.py#L198-L291",
+          "version": "repo-lines-v1:sha256:0c8dd0bd05a1cee88b2b882a38d4e27a0364e2f9381a0d18c7099997154e1858:eyJzZWxlY3RlZExpbmVDb3VudCI6OTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4M2I5ODRlYTAxN2JjMzgzOWIxNDY0ZGQ2MWQxYzk2ODZlMWVjZGJmYjg4Y2Q2N2NlOWI2NDZjYzEzYWU4NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNjA5OGU3YTdjYzA2YmUzMDc1YzhkOTQ0ZDI2ODNlZDFkYjZjNmE5NWQ1MDA3NzExOTY2YmY2YWIyNDZlNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMDFjMzE0ZmZmNDNjNDIxOWE0Mjk4ZTUzMDhkMWU2MzEyYmExNWUyOTJiY2ZlMDEwMzQ1ZWFiZWYyZWM5ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0NDhmYjVlZjQ4YTEwYTNjZjgzNWQ4NGQ5N2Q5MTZlNmQ0MDQ0YTJmZjdkZWJlMDMwNDU3NDRiMWNiZWU4NDIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T02:49:21.272Z"
+    "at": "2026-12-26T03:12:05.484Z"
   }
 }
