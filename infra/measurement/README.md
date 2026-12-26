@@ -35,6 +35,7 @@
 | `dense_day_accounts.py` | 측정 B: 오늘 활동 구간이 정확히 1천·5천·1만 개인 계정을 DB에 바로 넣는다 |
 | `analytics_measurement.py` | 측정 B: 새 API 토큰(`tokens-b`), batch 반복 실행(`batch-loop`), 회차 판정(`report-b`), 전체 요약(`summary-b`) |
 | `k6-analytics-mixed.js` | 측정 B 시나리오: 고정 부하(read·write)에 일간 통계·세션 분석·구간 많은 날 조회를 회차 종류별로 더한다 |
+| `flink-buffering-report.md` | 활동 저장 처리기와 Flink 모아 쓰기의 로컬 비교 결과(2026-12-25~26). 쓴 도구는 이 저장소에 없다 |
 
 ## 대응표
 
