@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:60023ba77a8b0d6019eb8404a208953af3dac8e6844125583518dfaf866761c7",
+  "pageVersion": "sha256:59228bb726bbc4ab65041e3d6fc98d9471e2f1113e6c33bcc10250681fbe5d86",
   "claims": [
     {
       "id": "claim_2d34ecd86f17470eb1d762380fe5a7af",
@@ -149,10 +149,24 @@
           "version": "repo-lines-v1:sha256:8de2623182f0e5522bf7f79eb6fa3def60118389fd16d0788b67d12ccfd41a9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMzNkOGQ1MTdjYWQzZjBlYmRjZDMyNjBjMzU4YWQwMjEzODkzMWUyZDkyODFiOWVhNDVlYjc0NmFjN2VhMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ZTViNGJhMzhiMmU2Mzk0ZTg2YzA0OWUyMGIxNGE4MDFlMzc0ZmQ2NjRiZjliNWE0MmU2ZmM1ODAwYjIyZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMTYyN2M4MjhjYzZlYzQ4YmRhMTk5MzBjY2M4NDNhMDE3NDI3NzhmMjc5N2I1ODdkNDdkNWY1MTRkMjA0YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmRiYzhiNWQ0ZGY0NTRiNTlhMDVmY2JiYTQ2ODIyNjkwNmVjNzczMmZjMTlmODVhODhjMDE3NjYxNjllNjMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_7c29226cafef41539a51f2b00f5d9333",
+      "statement": "identity BC는 일회용 인증 코드 교환(POST /auth/token)에 더해 refresh token 회전(POST /auth/refresh)과 로그아웃(POST /auth/logout) API를 제공하며 로그인 세션은 Redis에 저장된다.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L58-L73",
+          "version": "repo-lines-v1:sha256:183180a3299ee2a3a4eef35e016707f3be1631f21b32b2df892af1e18c2646ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZDQ5YzBmNjIyOWY3NGIyNzk2ZTA5MzFhM2QwZjQ4NTgxOGJhZDhhOGJlODllN2Q1MzViYTVlNjRlMjM0ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5MzJiNjRjNmJkYzJkMGExYjQ0ZWJhZjMyNzcxZTZhZWI0ZmY0ZTE1YzU1ZWViZjdkNWExZDA4NDlhMDE4M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Y2FjNmZiY2IyYWY1MTQ4YjRjMzFjMmQ3OTIyYzkxOTdlNjQyN2E2YjMyODRmN2UxODAzOWNmMjMzZjA1NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlMTUwZDBlZjhlYTU3MjYzMjJmZDY2MDU0MTRiNTY3NGZmMDY3OWY4ODM4ODJhM2Y1MGQxMmNmODRkOWYzYzUifQ"
+        },
+        {
+          "resource": "repo://src/mosemo/identity/presentation/auth/router.py",
+          "version": "repo-file-v1:sha256:a8b2438f23c44873941adaa88d92558be3306a53317da62d32e02a3e7c9e87be"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T02:49:21.272Z"
+    "at": "2026-12-26T03:12:05.484Z"
   }
 }

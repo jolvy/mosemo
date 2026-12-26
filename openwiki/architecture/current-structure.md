@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T02:49:21.272Z
+    at: 2026-12-26T03:12:05.484Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -79,7 +79,7 @@ sources:
     resource: repo://tests/unit/agent/test_answer_model.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-23T02:49:21.272Z" }
+generated: { by: "claude-code", at: "2026-12-26T03:12:05.484Z" }
 ---
 
 # 현재 구조
@@ -178,7 +178,7 @@ BC 루트에는 세 파일만 둔다.
 | Mapper(`presentation`) | 요청 스키마와 엔티티·입출력 값 사이의 상태 없는 변환 |
 | UseCase(`application`) | 유스케이스 하나에 클래스 하나, 공개 메서드는 `async def execute`만. 쓰기는 `unit_of_work`, 읽기는 `read_snapshot`, 여러 조회가 한 스냅샷을 봐야 하는 읽기는 `consistent_snapshot`으로 트랜잭션을 연다 |
 | 공개 협력자(`application`) | 다른 BC의 UseCase가 자기 트랜잭션 안에서 부르는 입구. 첫 인자로 `db_session`을 받고 트랜잭션을 열지 않는다 |
-| Repository(`infrastructure`) | aggregate root 하나를 통째로 불러오고 저장한다. 판단과 트랜잭션은 하지 않는다 |
+| Repository(`infrastructure`) | aggregate root 하나를 통째로 불러오고 저장한다. 판단과 트랜잭션은 하지 않는다. 동시 생성은 `get_or_create`, 여러 건 생성은 `create_many`의 `ON CONFLICT DO NOTHING`으로 처리한다 |
 | Query(`infrastructure`) | 읽기 모델을 읽고 데이터를 바꾸지 않는다 |
 | 엔티티(`domain`) | dataclass aggregate와 값 객체. SQLAlchemy·FastAPI·Pydantic을 import하지 않는다 |
 

@@ -5,7 +5,7 @@ description: 운영 복제 AWS 환경(Terraform root 3개, EKS·RDS·ALB, Kubern
 tags: [operations, aws, eks, terraform, kubernetes, deployment, measurement]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T02:49:21.272Z
+    at: 2026-12-26T03:12:05.484Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
@@ -25,7 +25,7 @@ sources:
     resource: repo://infra/terraform/infrastructure/variables.tf
   - id: openwiki-source-a399ef57993632bd3c3ad8b3
     resource: repo://infra/terraform/README.md
-generated: { by: "claude-code", at: "2026-12-23T02:49:21.272Z" }
+generated: { by: "claude-code", at: "2026-12-26T03:12:05.484Z" }
 ---
 
 # AWS EKS 랩과 측정 세션
@@ -101,11 +101,13 @@ RDS 저장 공간은 terraform 변수 `db_allocated_storage`(기본 20GB, gp3, 2
 
 ## Redis 위치 미정(ADR 0020)
 
+`infra/kubernetes/configmap.yaml`은 access token TTL을 900초, refresh token TTL을 2592000초(30일), 인증 코드 TTL을 60초로 둔다.
+
 [ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md)은 로그인 세션·일회용 인증 코드·모델 호출 한도를 Redis에 두기로 했지만 AWS의 Redis 위치는 정하지 않았다. AWS 랩을 다시 띄우기 전에 정한다. 후보는 ElastiCache primary 1개+복제본 1개(Multi-AZ, 비용과 admin IAM 정책 추가), ElastiCache 노드 1개(노드가 죽으면 인증이 필요한 API가 모두 멈춤), EKS 안에 직접 띄우기(Kafka 방식, 데이터를 남기려면 EBS 볼륨·세션 종료 스크립트·볼륨 삭제 IAM 정책을 함께 바꾸고 장애 조치를 직접 만들어야 함)다. 지금은 로컬 `docker-compose.yml`의 `redis` 서비스만 있다. API는 항상 `REDIS_URL`이 필수이고(로그인 세션·일회용 인증 코드), batch는 `LABEL_PROVIDER=gemini`일 때만 `REDIS_URL`을 쓴다. 현재 배포 매니페스트와 절차에는 Redis가 없으므로 Redis를 구성하고 API에 `REDIS_URL`을 넣기 전에는 이 버전을 AWS에 배포하지 않는다. 그 전에 배포하면 API가 시작하지 못하고, gemini 설정이면 batch도 시작하지 못한다.
 
 ## 로컬 검증
 
-- `bash infra/deployment/check-local.sh`: linux/amd64 이미지로 임시 PostgreSQL·Kafka·API·consumer를 띄워 migration, consumer group Stable, OpenAPI 200, 비인증 401, 비루트 실행을 확인한다. 메시지→DB 흐름이나 Kubernetes·RDS·OAuth는 검증하지 않는다. 임시 환경 파일에 `AGENT_MODEL=openai:fake-model`을 넣어 API가 agent 설정을 읽게 하며 실제 모델은 부르지 않는다.
+- `bash infra/deployment/check-local.sh`: linux/amd64 이미지로 임시 PostgreSQL·Kafka·Redis(7.0)·API·consumer를 띄워 migration, consumer group Stable, OpenAPI 200, 비인증 401, 비루트 실행을 확인한다. 메시지→DB 흐름이나 Kubernetes·RDS·OAuth는 검증하지 않는다. 임시 환경 파일에 `AGENT_MODEL=openai:fake-model`을 넣어 API가 agent 설정을 읽게 하며 실제 모델은 부르지 않는다.
 - API Pod는 필수 설정 `AGENT_MODEL`이 있어야 뜬다. [infra/kubernetes/configmap.yaml](../../infra/kubernetes/configmap.yaml)은 `AGENT_MODEL: google:gemini-3.1-flash-lite`를 두되 `AGENT_QUESTIONS_ENABLED: "false"`로 질문 받기를 꺼 둔다. 이 상태에서 질문 API는 `AGENT_ANSWER_UNAVAILABLE`(503)을 돌려주므로 랩에서 에이전트 응답을 쓰려면 이 값을 바꿔야 한다([활동 에이전트](../domain/activity-agent.md)).
 - `bash infra/deployment/check-kafka-persistence.sh`: 같은 볼륨으로 broker 컨테이너를 교체해 메시지·offset이 이어지는지 확인한다.
 - `infra/deployment/tests/`에는 kind 기반 검사(`kind-check.sh`, `observe.sh`, `run.sh`)가 있다.

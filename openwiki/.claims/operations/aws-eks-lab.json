@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:71a0369f43cf030f37d5fe433f0f7c7d6afcd041b6ff449d64877e311260d241",
+  "pageVersion": "sha256:1f19900cdb005fdc43ea7c5032672595ad096f78f5db8eed0028984f499e5d29",
   "claims": [
     {
       "id": "claim_28b03ceb00064c7c92a5a9f450193c5f",
@@ -145,10 +145,20 @@
           "version": "repo-lines-v1:sha256:cae3f2405e32ba30f040e96c737cde54b4bb4f51d5e92d91b26cd9c367dac62b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjljMDRiNzY4NDlmY2ExODcyNjgxZjNmOWNiNTFmYWRjYzRiNDM2MzI2YmNlYzYxMjFkOWI0ZDJhNDJjZDY5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTcyYmE0NjZiOGYwZjMzYzg4ZmYzYWU0MzY5MGFlZDc2YzI1MmYzZGE2NmNjY2RhNDQ5OTRjMTg2NmM4NWMxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzM4MDI4Y2M2YmNmYjNiOWZlZGY2NzA3ODJmMGYxYjMyMWY1MTg2ZjI5MmZlNTk1MjY4YzZiN2EyNGI4M2U4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQwNzliMDJmYjA4Mzk3YmI5NThmNjQ0Nzg0YjljYmU5N2U5OGY3MzM0ZjAxMzcwNzAyOTBiODhhNTM5ZThhZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_59f088ab76e44c6ba1e895973dbae96f",
+      "statement": "ConfigMap은 access token TTL을 900초, refresh token TTL을 2592000초, 인증 코드 TTL을 60초로 설정한다.",
+      "evidence": [
+        {
+          "resource": "repo://infra/kubernetes/configmap.yaml#L13-L19",
+          "version": "repo-lines-v1:sha256:524b31fe8e5ba79435324405d4c13273b6fc980ab799571bb938158434d1c0c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM5MzU4OWQwMzJhODY5ZmY0MWE0MTY2YWM1YzE1ZTY3MDcwYjExYjVlY2Y3ZWM3NTk4YzNjYjQ4ZDNhN2VkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDVkMmQ1ZjBlNjBhZDhiZjE3YmE2YTczYjFmZWJhOTAxZWU0MzYwZWZiZjBmNmU1NDY5Mzc0NDBmY2QyMGI0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU2MjQ0ZGI5ZDc4ZjM2Nzc0NmIwNTdmNjMyMjY5MzgxNWQ3Yzc5ZDRlZjI3ZjFhNjExMzJkOTk2NDQwOTlkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjAwMGMxYWRiYjdmNjA3ZjNlMGUyMWRlMjIxMjE0MWQ0YTZmNDU2YjkzOGUyMzg5ZjQ0NTM2NDcxNmFhZjMzMyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T02:49:21.272Z"
+    "at": "2026-12-26T03:12:05.484Z"
   }
 }

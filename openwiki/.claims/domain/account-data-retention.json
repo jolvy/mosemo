@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2e3394ab50c9146a9ac8a949f2d3212ba194f7ed10d254f43da626e51d99fc50",
+  "pageVersion": "sha256:55f1aaee075e53add665df56582fb3a3a966b9bb444f9a3c8a6b915d4ea749c2",
   "claims": [
     {
       "id": "claim_cc71b027a5e3457ca2b9b5d81e044622",
@@ -77,10 +77,20 @@
           "version": "repo-lines-v1:sha256:c5c6692a9fc8ea8bc8d230e74c3a4d82943b933e765c539d5e4198be99f53ce6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhODk0NjkzODdjYTZhZmQxYzBkMzUwNTRmZWYwZWI5NDM3ZjU4M2ViOGRhYWUxMTE3ZDMwMmU2MWJmYzYyYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1YzFjNDYyZTJhMzlkNzQ3NTlmNWUxYjEyNmY3NjgzYTJiNzMwMTE4ZTE4ZjUxMjJiMDhjZWRlZWI2NTBlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MmFkY2ViYTk3ZTI1NjYwZGQyNmQyMTJiOThkZTAxNTAwNTVmMzNjNzY1Zjk4NzE4ODA3MDQwNjM3Zjc5MjYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ccb434504b5548ab8dc884ce5aaa4c78",
+      "statement": "RequestAccountDeletion은 계정 잠금 아래 한 트랜잭션으로 삭제 표시를 남긴 뒤 그 계정의 로그인 세션을 모두 지우며, 커밋 뒤 세션 저장소 장애는 경고 로그만 남기고 삭제는 확정된다.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/identity/application/accounts.py#L60-L99",
+          "version": "repo-lines-v1:sha256:549765fcd68a959780c9280583f06845b4ce67b743238a9f50817c826bb38432:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmZjA3NDYyY2U3ZDcwNjA3M2UzNjJjNWRkM2U4Mzk1ZmIxYTBjODRlNmVmOWZkNzRjNTAwMjRhNjJiNGFmMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlM2ZiMWU1OGZiYzkwNDc5NGQ1MDczMTRmYTkxYzlmMmYxOThjODhkM2ZmMzk1ZTAwODI4OTAxYzM3ZGM5MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1NDYxM2RlOGI0YmQwMjAwYjQ3NzA5YzcxNTI2Njg5YmU5NGJhYWUxYzJmYjdkN2MwNGFmYTFjODlkODg1ZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzNjUxMGFiMzRlMWU1YzQzMThhYWE0MzEyY2JkMzRkZmQzOWJlMTg4NTYxYzAyY2I3ZTMyOWJhN2E1NDdmNDAifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-22T14:14:00.855Z"
+    "at": "2026-12-26T03:12:05.484Z"
   }
 }
