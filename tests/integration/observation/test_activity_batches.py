@@ -1,7 +1,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
 import httpx2
@@ -11,7 +11,10 @@ from asgi_lifespan import LifespanManager
 from sqlalchemy import event, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from mosemo.identity.bootstrap import create_device_directory
+from mosemo.identity.bootstrap import (
+    create_account_directory,
+    create_device_directory,
+)
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
 from mosemo.observation.domain.activities import ActivityBatchReceipt, ActivityRecord
@@ -33,6 +36,7 @@ from mosemo.observation.presentation.activities.mappers import (
     batch_fingerprint,
 )
 from mosemo.observation.presentation.activities.schemas import ActivityBatchRequest
+from mosemo.observation.presentation.messages import ActivityRegistrationRequested
 from mosemo.platform.clock import utc_now
 from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.presentation.current_account import get_current_account
@@ -43,7 +47,12 @@ from tests.support.identity import (
     delete_accounts,
     issue_access_token,
 )
-from tests.support.observation import batch, record
+from tests.support.observation import (
+    ActivityService,
+    batch,
+    batch_executor,
+    record,
+)
 
 
 @pytest.fixture
@@ -1055,3 +1064,90 @@ async def test_executors_rollback_raw_projection_and_receipt(
             event.remove(
                 factory.class_.sync_session_class, "before_commit", fail_commit
             )
+
+
+RECORD_DAY_START = datetime(2026, 9, 14, tzinfo=UTC)
+NO_WINDOW = {"window": {"status": "absent"}, "web": {"kind": "not_applicable"}}
+
+
+def record_app(name):
+    return {
+        "bundleId": {"status": "captured", "value": f"com.example.{name}"},
+        "name": {"status": "captured", "value": name},
+    }
+
+
+async def process_at(factory, account_id, device_id, records, *, seconds):
+    """Run the Consumer's executor `seconds` into the record day."""
+    payload = ActivityBatchRequest.model_validate(batch(device_id, records))
+    clock = FakeClock(RECORD_DAY_START + timedelta(seconds=seconds))
+    await batch_executor(factory, clock=clock).execute(
+        ActivityRegistrationRequested.from_batch(account_id, payload)
+    )
+
+
+async def read_segments(factory, account_id, *, seconds):
+    """Read the record day's timeline `seconds` into it."""
+    async with factory() as session:
+        segments = await ActivityService(
+            session=session,
+            devices=create_device_directory(),
+            accounts=create_account_directory(),
+            clock=FakeClock(RECORD_DAY_START + timedelta(seconds=seconds)),
+        ).get_timeline(account_id=account_id, date=date(2026, 9, 14))
+    return [
+        (item["startedAt"], item["endedAt"], item["context"])
+        for item in (
+            segment.model_dump(mode="json", by_alias=True) for segment in segments
+        )
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("processed_after", [30, 90, 130])
+async def test_in_progress_window_result_does_not_depend_on_processing_time(
+    real_batch_app, processed_after
+):
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    switched = {"kind": "detailed", "app": record_app("Notes"), **NO_WINDOW}
+    editor = {"kind": "detailed", "app": record_app("Editor"), **NO_WINDOW}
+    await process_at(
+        factory,
+        accounts[0],
+        devices[0],
+        [
+            record(1, 0, context=editor),
+            record(2, 10, context=editor),
+            record(3, 30, context=switched),
+        ],
+        seconds=30 + processed_after,
+    )
+
+    assert await read_segments(factory, accounts[0], seconds=30 + 121) == [
+        ("2026-09-14T00:00:00Z", "2026-09-14T00:00:30Z", editor),
+        ("2026-09-14T00:00:30Z", "2026-09-14T00:00:30Z", switched),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_in_progress_window_batch_still_splits_after_the_observation_gap(
+    real_batch_app,
+):
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    await process_at(
+        factory,
+        accounts[0],
+        devices[0],
+        [record(1, 0), record(2, 30)],
+        seconds=30 + 90,
+    )
+
+    await process_at(
+        factory, accounts[0], devices[0], [record(3, 30 + 90)], seconds=30 + 90
+    )
+
+    segments = await read_segments(factory, accounts[0], seconds=30 + 90)
+    assert [(started_at, ended_at) for started_at, ended_at, _ in segments] == [
+        ("2026-09-14T00:00:00Z", "2026-09-14T00:00:30Z"),
+        ("2026-09-14T00:02:00Z", None),
+    ]

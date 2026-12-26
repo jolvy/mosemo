@@ -15,7 +15,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from mosemo.entrypoints.api.contexts import LABELING
+from mosemo.entrypoints.api.contexts import LABELING, OBSERVATION
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.routes import v1_api_router
 from mosemo.identity.bootstrap import IdentityConfig, create_account_directory
@@ -59,7 +59,7 @@ from mosemo.platform.database.persistence import account_lock_key
 from mosemo.shared.application.clock import Clock
 from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.presentation.current_account import get_current_account
-from tests.support.acceptance import FIXED_ACCEPTED_AT
+from tests.support.acceptance import FIXED_ACCEPTED_AT, pin_acceptance_clock
 from tests.support.batches import batch_client, post_activity, receipt_for
 from tests.support.clock import FakeClock
 from tests.support.identity import (
@@ -4658,3 +4658,114 @@ async def test_propose_label_reads_current_rows_on_a_reused_session(
         async with session_factory() as session:
             await session.execute(delete_accounts(account_id))
             await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_activity_is_labelable_only_after_in_progress_window(
+    label_api_client: tuple[
+        httpx2.AsyncClient, async_sessionmaker[AsyncSession], FastAPI
+    ],
+    identity_config: IdentityConfig,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, session_factory, _ = label_api_client
+    async with session_factory() as session:
+        account_id, device, coding_id, _ = await create_account_with_labels(session)
+        await session.commit()
+    headers = auth_headers(identity_config, account_id)
+    observed_at = datetime(2026, 9, 14, tzinfo=UTC)
+    clock = FakeClock(observed_at)
+    pin_api_clocks(monkeypatch, clock)
+    suggester = FixedSuggester(coding_id)
+    scanner = ProposalScanner(
+        session_factory,
+        ProposalProcessor(
+            session_factory,
+            suggester=suggester,
+            clock=clock,
+            labels=create_label_catalog(),
+            timeline=create_observation_timeline(),
+        ),
+        clock=clock,
+        timeline=create_observation_timeline(),
+    )
+
+    async def label_timeline_item() -> dict[str, Any]:
+        response = await client.get(
+            "/api/v1/activities/label-timeline?date=2026-09-14", headers=headers
+        )
+        assert response.status_code == 200
+        (item,) = response.json()
+        return item
+
+    try:
+        uploaded = await post_activity(
+            client,
+            headers=headers,
+            json=activity_request(
+                device_id=device.id,
+                sequence=1,
+                observed_at="2026-09-14T00:00:00Z",
+                context=detailed_context("Editor"),
+            ),
+        )
+        assert uploaded.status_code == 200
+
+        for silence in (
+            timedelta(seconds=60, microseconds=1),
+            timedelta(seconds=120),
+        ):
+            clock.now = observed_at + silence
+            item = await label_timeline_item()
+            assert item["itemType"] == "in_progress_activity"
+            segment_url = f"/api/v1/activities/segments/{item['id']}"
+            state = await client.get(f"{segment_url}/label-state", headers=headers)
+            confirmed = await client.put(
+                f"{segment_url}/label-confirmation",
+                headers=headers,
+                json={
+                    "segmentVersion": "0" * 64,
+                    "selection": {"kind": "unclassified"},
+                },
+            )
+            for response in (state, confirmed):
+                assert response.status_code == 409
+                assert response.json()["error"]["status"] == (
+                    "LABELING_SEGMENT_NOT_LABELABLE"
+                )
+            assert await scanner.run_once() == 0
+            assert suggester.inputs == []
+
+        clock.now = observed_at + timedelta(seconds=120, microseconds=1)
+        group = await label_timeline_item()
+        assert (group["itemType"], group["state"]) == ("activity_group", "pending")
+        assert await scanner.run_once() == 1
+        (segment,) = group["segments"]
+        state = await client.get(
+            f"/api/v1/activities/segments/{segment['id']}/label-state",
+            headers=headers,
+        )
+        assert state.status_code == 200
+        assert state.json()["proposal"]["status"] == "ready"
+        assert len(suggester.inputs) == 1
+    finally:
+        async with session_factory() as session:
+            await session.execute(delete_accounts(account_id))
+            await session.commit()
+
+
+def pin_api_clocks(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> None:
+    """Make the API's record storage, label reads and confirmation read `clock`."""
+    pin_acceptance_clock(
+        monkeypatch,
+        OBSERVATION.accept_activity_batch,
+        OBSERVATION.process_legacy_activity_batch,
+        clock=clock,
+    )
+    for reader in (
+        OBSERVATION.process_legacy_activity_batch._processor,
+        LABELING.get_label_timeline,
+        LABELING.get_segment_label_state,
+        LABELING.confirm_segment_label,
+    ):
+        monkeypatch.setattr(reader, "_clock", clock)

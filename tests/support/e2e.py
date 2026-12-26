@@ -51,7 +51,7 @@ READY_TIMEOUT = 30
 STOP_TIMEOUT = 30
 BATCH_TIMEOUT = 60
 SEOUL = ZoneInfo("Asia/Seoul")
-# E2E-1 uploads a session of 45 minutes; the last observation closes 60 seconds
+# E2E-1 uploads a session of 45 minutes; the last observation closes 120 seconds
 # of silence later, so 5 more minutes keep that closure in the past.
 UPLOAD_SPAN = timedelta(minutes=45)
 UPLOAD_LEAD = timedelta(hours=1)

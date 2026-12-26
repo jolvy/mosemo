@@ -833,3 +833,25 @@ async def test_api_assembly_routes_and_authenticates_the_analytics_reads(
     assert future.status_code == 200
     assert future.headers["Cache-Control"] == "no-store"
     assert future.json()["usage"]["observedUs"] == 0
+
+
+@pytest.mark.asyncio
+async def test_values_do_not_change_across_the_in_progress_window(
+    api: AnalyticsApi,
+) -> None:
+    async with api.seeding() as seed:
+        seed.activity(540, 570, EDITOR)
+        seed.activity(570, None, YOUTUBE, last=580)
+        # Ends after the last observation, so time added past it would show.
+        focus = seed.focus(540, 581, label_id=seed.coding)
+
+    results = []
+    for seconds in (60, 90, 121):
+        api.clock.now = at(580 + seconds / 60)
+        daily = await api.daily(DAY)
+        analysis = await api.session_analysis(focus.id)
+        assert daily.status_code == analysis.status_code == 200
+        results.append((daily.json(), analysis.json()))
+
+    assert results[0] == results[1] == results[2]
+    assert results[0][0]["usage"]["observedUs"] == minutes_us(40)

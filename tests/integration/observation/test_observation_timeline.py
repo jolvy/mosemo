@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -24,15 +25,22 @@ from mosemo.observation.infrastructure.timeline_segments import (
     TimelineSegmentRepository,
 )
 from mosemo.observation.presentation.activities.schemas import (
+    ActivityBatchRequest,
     ActivityRecord,
     ActivitySegmentResponse,
     CaptureGapResponse,
 )
+from mosemo.observation.presentation.messages import ActivityRegistrationRequested
 from mosemo.platform.clock import utc_now
 from mosemo.shared.domain.timezones import Timezone
 from tests.support.clock import FakeClock
 from tests.support.identity import delete_accounts
-from tests.support.observation import ActivityService
+from tests.support.observation import (
+    ActivityService,
+    batch,
+    batch_executor,
+)
+from tests.support.observation import record as batch_record
 
 record_adapter = TypeAdapter(ActivityRecord)
 
@@ -227,7 +235,7 @@ async def test_old_open_activity_is_closed_on_read_and_next_write(
 ) -> None:
     account_id, device_id, _ = await account_with_devices(integration_session)
     await integration_session.commit()
-    fake_clock = FakeClock(datetime(2026, 9, 14, 0, 0, 59, tzinfo=UTC))
+    fake_clock = FakeClock(datetime(2026, 9, 14, 0, 1, 59, tzinfo=UTC))
     service = ActivityService(
         session=integration_session,
         devices=create_device_directory(),
@@ -255,12 +263,79 @@ async def test_old_open_activity_is_closed_on_read_and_next_write(
 
     await service.create_activity(
         account_id=account_id,
-        record=state_change(device_id, 2, "2026-09-14T00:01:01Z", "active", "resumed"),
+        record=state_change(device_id, 2, "2026-09-14T00:02:01Z", "active", "resumed"),
     )
     stored = await TimelineSegmentRepository().list_account_segments(
         integration_session, account_id
     )
     assert stored[0].ended_at == observed_at
+
+
+@pytest.mark.parametrize("processed_after", [0, 90])
+@pytest.mark.asyncio
+async def test_timeline_end_appears_only_after_in_progress_window(
+    integration_session: AsyncSession,
+    processed_after: int,
+) -> None:
+    account_id, device_id, _ = await account_with_devices(integration_session)
+    await integration_session.commit()
+    observed_at = datetime(2026, 9, 14, tzinfo=UTC)
+    fake_clock = FakeClock(observed_at + timedelta(seconds=processed_after))
+    message = ActivityRegistrationRequested.from_batch(
+        account_id,
+        ActivityBatchRequest.model_validate(batch(device_id, [batch_record(1, 0)])),
+    )
+    await batch_executor(
+        lambda: nullcontext(integration_session), clock=fake_clock
+    ).execute(message)
+    service = ActivityService(
+        session=integration_session,
+        devices=create_device_directory(),
+        accounts=create_account_directory(),
+        clock=fake_clock,
+    )
+
+    fake_clock.now = observed_at + timedelta(seconds=120)
+    (in_progress,) = await service.get_timeline(
+        account_id=account_id, date=date(2026, 9, 14)
+    )
+    fake_clock.advance(timedelta(microseconds=1))
+    (closed,) = await service.get_timeline(
+        account_id=account_id, date=date(2026, 9, 14)
+    )
+
+    assert in_progress.ended_at is None
+    assert closed.ended_at == observed_at
+
+
+@pytest.mark.asyncio
+async def test_proposal_candidates_appear_only_after_in_progress_window(
+    integration_session: AsyncSession,
+) -> None:
+    account_id, device_id, _ = await account_with_devices(integration_session)
+    await integration_session.commit()
+    observed_at = datetime(2026, 9, 14, tzinfo=UTC)
+    await ActivityService(
+        session=integration_session,
+        devices=create_device_directory(),
+        accounts=create_account_directory(),
+        clock=FakeClock(observed_at),
+    ).create_activity(
+        account_id=account_id,
+        record=observation(device_id, 1, "2026-09-14T00:00:00Z", detailed_context()),
+    )
+
+    async def candidates(silence: timedelta) -> int:
+        found = await TimelineSegmentRepository().list_closed_detailed_segments(
+            integration_session,
+            after_segment_id=None,
+            now=observed_at + silence,
+            limit=1000,
+        )
+        return sum(segment.account_id == account_id for segment in found)
+
+    assert await candidates(timedelta(seconds=120)) == 0
+    assert await candidates(timedelta(seconds=120, microseconds=1)) == 1
 
 
 @pytest.mark.parametrize(
@@ -336,7 +411,7 @@ async def test_stale_midnight_observation_matches_materialized_closed_span(
         device_id, 1, "2026-09-15T14:59:30Z", {"kind": "opaque"}
     )
     at_midnight = observation(device_id, 2, "2026-09-15T15:00:00Z", {"kind": "opaque"})
-    now = datetime(2026, 9, 15, 15, 2, tzinfo=UTC)
+    now = datetime(2026, 9, 15, 15, 2, 1, tzinfo=UTC)
     for record in (before_midnight, at_midnight):
         await service.create_activity(
             account_id=account_id,
@@ -347,7 +422,7 @@ async def test_stale_midnight_observation_matches_materialized_closed_span(
     fake_clock.now = now
     assert await service.get_timeline(account_id=account_id, date=new_date) == []
 
-    active = state_change(device_id, 3, "2026-09-15T15:02:00Z", "active", "resume")
+    active = state_change(device_id, 3, "2026-09-15T15:02:01Z", "active", "resume")
     await service.create_activity(account_id=account_id, record=active)
     assert await service.get_timeline(account_id=account_id, date=new_date) == []
 

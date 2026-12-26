@@ -8,6 +8,7 @@ from typing import cast
 from uuid import UUID, uuid7
 
 from mosemo.observation.domain.activities import (
+    IN_PROGRESS_WINDOW,
     MAX_OBSERVATION_GAP,
     ActivityRecord,
     CollectionState,
@@ -55,7 +56,7 @@ class ActivityTimelineSegment(AggregateRoot):
             return self.ended_at
 
         assert self.last_observed_at is not None
-        if now - self.last_observed_at > MAX_OBSERVATION_GAP:
+        if now - self.last_observed_at > IN_PROGRESS_WINDOW:
             return self.last_observed_at
         return None
 
@@ -382,7 +383,7 @@ class TimelineProjection:
             current = self.segments[-1]
             if (
                 isinstance(current, ProjectedActivity)
-                and now - current.last_observed_at > MAX_OBSERVATION_GAP
+                and now - current.last_observed_at > IN_PROGRESS_WINDOW
             ):
                 current.ended_at = current.last_observed_at
         return self.segments
