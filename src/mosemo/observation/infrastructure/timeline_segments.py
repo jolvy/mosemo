@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    ColumnElement,
     Select,
     and_,
     delete,
@@ -136,7 +137,9 @@ class TimelineSegmentRepository:
         start: datetime,
         end: datetime,
     ) -> list[ActivityTimelineSegment]:
+        """Segments whose stored times can overlap `[start, end)`, in event order."""
         statement = _ordered_account_segments(account_id).where(
+            _from_last_start_before(account_id, start),
             or_(
                 and_(segments.c.started_at < end, segments.c.ended_at > start),
                 and_(
@@ -155,7 +158,7 @@ class TimelineSegmentRepository:
                     segments.c.ended_at.is_(None),
                     segments.c.started_at < end,
                 ),
-            )
+            ),
         )
         result = await db_session.scalars(statement)
         return list(result.all())
@@ -170,14 +173,8 @@ class TimelineSegmentRepository:
     ) -> list[ActivityTimelineSegment]:
         """Segments with `started_at < end` and a recorded end at or after `start`.
 
-        An open capture gap has no recorded end and always matches. The lower
-        bound on `started_at` relies on one account's segments never overlapping.
+        An open capture gap has no recorded end and always matches.
         """
-        last_start_before = (
-            select(func.max(segments.c.started_at))
-            .where(segments.c.account_id == account_id, segments.c.started_at < start)
-            .scalar_subquery()
-        )
         result = await db_session.scalars(
             select(ActivityTimelineSegment)
             .where(
@@ -189,8 +186,7 @@ class TimelineSegmentRepository:
                     _INFINITY,
                 )
                 >= start,
-                segments.c.started_at
-                >= func.coalesce(last_start_before, _MINUS_INFINITY),
+                _from_last_start_before(account_id, start),
             )
             .order_by(segments.c.started_at, segments.c.id)
         )
@@ -241,10 +237,21 @@ class TimelineSegmentRepository:
     async def find_last_observed_at(
         self, db_session: AsyncSession, account_id: UUID
     ) -> datetime | None:
+        """The latest `last_observed_at` of the account's activities.
+
+        Segments never overlap, so only the activities with the latest start can
+        hold it; a zero-second one may share that start with a longer one.
+        """
+        activities = (
+            segments.c.account_id == account_id,
+            segments.c.segment_type == SegmentType.ACTIVITY,
+        )
+        last_start = (
+            select(func.max(segments.c.started_at)).where(*activities).scalar_subquery()
+        )
         return await db_session.scalar(
             select(func.max(segments.c.last_observed_at)).where(
-                segments.c.account_id == account_id,
-                segments.c.segment_type == SegmentType.ACTIVITY,
+                *activities, segments.c.started_at >= last_start
             )
         )
 
@@ -394,6 +401,21 @@ class TimelineSegmentRepository:
         if old is not None and projected.can_inherit(old):
             return old.id
         return None
+
+
+def _from_last_start_before(account_id: UUID, start: datetime) -> ColumnElement[bool]:
+    """Skip the segments that ended before `start` without reading them.
+
+    One account's segments never overlap and only the last one can be open, so of
+    those starting before `start` only the ones with the latest start can reach
+    it. Several can share that start when all but one last zero seconds.
+    """
+    last_start_before = (
+        select(func.max(segments.c.started_at))
+        .where(segments.c.account_id == account_id, segments.c.started_at < start)
+        .scalar_subquery()
+    )
+    return segments.c.started_at >= func.coalesce(last_start_before, _MINUS_INFINITY)
 
 
 def _ordered_account_segments(
