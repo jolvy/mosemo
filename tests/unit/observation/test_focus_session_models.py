@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import pytest
 
+from mosemo.observation.domain.activities import AcceptanceWindow
 from mosemo.observation.domain.events import FocusSessionCompleted
 from mosemo.observation.domain.focus_sessions import (
     FocusSession,
@@ -299,7 +300,9 @@ def test_starts_within_window_includes_both_ends(
         target_seconds=0,
     )
 
-    assert session.starts_within_window(now=NOW) is within
+    window = AcceptanceWindow(accepted_at=NOW, outage=None)
+
+    assert session.starts_within(window) is within
 
 
 @pytest.mark.parametrize(

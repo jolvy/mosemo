@@ -15,12 +15,13 @@ from mosemo.observation.bootstrap import (
 )
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 from mosemo.platform.messaging.publisher import DeliveryUnavailableError, KafkaPublisher
-from mosemo.platform.messaging.runtime import kafka_publisher
+from mosemo.platform.messaging.runtime import kafka_answers, kafka_publisher
 
 
 class ActivityBatchPublisher:
-    def __init__(self, publisher: KafkaPublisher) -> None:
+    def __init__(self, publisher: KafkaPublisher, *, bootstrap_servers: str) -> None:
         self.publisher = publisher
+        self.bootstrap_servers = bootstrap_servers
 
     async def publish(self, account_id: UUID, batch: ActivityBatchRequest) -> None:
         message = ActivityRegistrationRequested.from_batch(account_id, batch)
@@ -28,6 +29,9 @@ class ActivityBatchPublisher:
             key=str(account_id).encode("utf-8"),
             value=message.model_dump_json(by_alias=True).encode("utf-8"),
         )
+
+    async def is_reachable(self) -> bool:
+        return await kafka_answers(self.bootstrap_servers)
 
 
 class ActivityBatchDelivery:
@@ -41,6 +45,9 @@ class ActivityBatchDelivery:
             await self._publisher.publish(account_id, batch)
         except DeliveryUnavailableError as exc:
             raise ActivityDeliveryUnavailableError from exc
+
+    async def is_reachable(self) -> bool:
+        return await self._publisher.is_reachable()
 
 
 def get_batch_publisher(
@@ -67,7 +74,9 @@ class MessagingRuntime:
             async with kafka_publisher(
                 self.config.bootstrap_servers, topic=self.config.topic
             ) as publisher:
-                app.state.batch_publisher = ActivityBatchPublisher(publisher)
+                app.state.batch_publisher = ActivityBatchPublisher(
+                    publisher, bootstrap_servers=self.config.bootstrap_servers
+                )
                 try:
                     yield dict(state or {})
                 finally:

@@ -18,12 +18,13 @@ from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
 from mosemo.labels.domain.labels import Label
 from mosemo.labels.infrastructure.tables import labels as label_table
-from mosemo.observation.domain.activities import ActivityRecord
+from mosemo.observation.domain.activities import ActivityRecord, OutagePeriod
 from mosemo.observation.domain.focus_sessions import FocusSession
 from mosemo.observation.infrastructure.tables import activity_records, focus_sessions
 from mosemo.platform.clock import utc_now
 from mosemo.platform.database.engine import get_session
 from mosemo.shared.presentation.current_account import get_current_account
+from tests.support.acceptance import pin_acceptance_clock
 from tests.support.batches import batch_client, post_activity
 from tests.support.clock import FakeClock
 from tests.support.identity import (
@@ -678,3 +679,145 @@ async def test_completion_rejects_a_nul_description(focus_client):
         stored = await session.get(FocusSession, focus_session_id)
     assert stored is not None
     assert stored.ended_at is None
+
+
+# Days before `ACCEPTED_AT`, so only the outage period accepts these times.
+OUTAGE = OutagePeriod(
+    start=datetime(2026, 10, 1, tzinfo=UTC), end=datetime(2026, 10, 2, tzinfo=UTC)
+)
+
+
+def use_outage(monkeypatch: pytest.MonkeyPatch, outage: OutagePeriod) -> None:
+    """Accept the outage period at `ACCEPTED_AT` on every acceptance path."""
+    from mosemo.entrypoints.api.contexts import OBSERVATION_ACCEPTANCE
+
+    pin_acceptance_clock(
+        monkeypatch,
+        OBSERVATION_ACCEPTANCE.accept_activity_batch,
+        OBSERVATION_ACCEPTANCE.process_legacy_activity_batch,
+        OBSERVATION_ACCEPTANCE.start_focus_session,
+        clock=FakeClock(ACCEPTED_AT),
+        outage=outage,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("started_at", "status"),
+    [
+        pytest.param(OUTAGE.start, 201, id="outage-start-edge"),
+        pytest.param(OUTAGE.end, 201, id="outage-end-edge"),
+        pytest.param(OUTAGE.start - MICROSECOND, 422, id="before-outage"),
+        pytest.param(OUTAGE.end + MICROSECOND, 422, id="after-outage"),
+        pytest.param(ACCEPTED_AT - timedelta(hours=24), 201, id="24-hours-before"),
+        pytest.param(ACCEPTED_AT + MICROSECOND, 422, id="future"),
+    ],
+)
+async def test_outage_start_is_judged_like_activity_records(
+    focus_client, monkeypatch, started_at, status
+):
+    client, factory, headers, _, device_id, _, _ = focus_client
+    use_outage(monkeypatch, OUTAGE)
+    request = {**start_request(device_id), "startedAt": timestamp(started_at)}
+
+    response = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+
+    assert response.status_code == status, response.text
+    async with factory() as session:
+        stored = await session.get(FocusSession, request["id"])
+    assert (stored is not None) is (status == 201)
+    if status == 422:
+        assert_invalid_argument(response)
+
+
+@pytest.mark.asyncio
+async def test_outage_start_rejects_the_future_inside_an_open_outage(
+    focus_client, monkeypatch
+):
+    client, factory, headers, _, device_id, _, _ = focus_client
+    use_outage(
+        monkeypatch,
+        OutagePeriod(start=OUTAGE.start, end=ACCEPTED_AT + timedelta(days=1)),
+    )
+    request = {
+        **start_request(device_id),
+        "startedAt": timestamp(ACCEPTED_AT + MICROSECOND),
+    }
+
+    response = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+
+    assert_invalid_argument(response)
+    async with factory() as session:
+        assert await session.get(FocusSession, request["id"]) is None
+
+
+def outage_activity(device_id, focus_session_id) -> dict:
+    return {
+        "deviceId": str(device_id),
+        "eventId": str(uuid4()),
+        "sequence": 0,
+        "recordType": "activity_observation",
+        "observedAt": "2026-10-01T00:10:00Z",
+        "timezoneId": "Asia/Seoul",
+        "utcOffsetMinutes": 540,
+        "context": {"kind": "opaque"},
+        "focusSessionId": focus_session_id,
+    }
+
+
+@pytest.mark.asyncio
+async def test_outage_link_stores_the_session_its_records_and_completion(
+    focus_client, monkeypatch
+):
+    client, factory, headers, _, device_id, label_id, _ = focus_client
+    use_outage(monkeypatch, OUTAGE)
+    request = {**start_request(device_id), "startedAt": "2026-10-01T00:00:00Z"}
+    created = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+    assert created.status_code == 201, created.text
+    activity = outage_activity(device_id, request["id"])
+
+    uploaded = await post_activity(client, headers=headers, json=activity)
+    finished = await client.put(
+        f"{FOCUS_SESSIONS_URL}/{request['id']}/completion",
+        headers=headers,
+        json=completion(label_id, endedAt="2026-10-01T00:20:00Z"),
+    )
+
+    assert uploaded.status_code == 200, uploaded.text
+    assert finished.status_code == 200, finished.text
+    async with factory() as session:
+        stored = await session.scalar(
+            select(ActivityRecord).where(
+                activity_records.c.event_id == activity["eventId"]
+            )
+        )
+    assert str(stored.focus_session_id) == request["id"]
+
+
+@pytest.mark.asyncio
+async def test_outage_link_to_a_session_started_before_the_outage_is_not_stored(
+    focus_client, monkeypatch
+):
+    client, factory, headers, _, device_id, _, _ = focus_client
+    use_outage(monkeypatch, OUTAGE)
+    request = {**start_request(device_id), "startedAt": "2026-09-30T23:00:00Z"}
+
+    created = await client.post(FOCUS_SESSIONS_URL, headers=headers, json=request)
+    activity = outage_activity(device_id, request["id"])
+    await post_activity(
+        client,
+        headers=headers,
+        json=activity,
+        expected_failure="FocusSessionNotFoundError",
+    )
+
+    assert_invalid_argument(created)
+    async with factory() as session:
+        assert (
+            await session.scalar(
+                select(ActivityRecord).where(
+                    activity_records.c.event_id == activity["eventId"]
+                )
+            )
+            is None
+        )

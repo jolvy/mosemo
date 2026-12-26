@@ -45,7 +45,8 @@ async def test_publisher_waits_for_ack_with_account_key():
 
     producer.publish.side_effect = held
     publisher = ActivityBatchPublisher(
-        KafkaPublisher(producer, topic="test.activities")
+        KafkaPublisher(producer, topic="test.activities"),
+        bootstrap_servers="localhost:9092",
     )
     assert publisher.publisher.acknowledgment_timeout == 5.0
     owner = uuid4()
@@ -90,9 +91,9 @@ async def test_publisher_translates_transport_failures(failure):
     producer = AsyncMock()
     producer.publish.side_effect = failure
     with pytest.raises(DeliveryUnavailableError):
-        await ActivityBatchPublisher(KafkaPublisher(producer, topic="test")).publish(
-            uuid4(), ActivityBatchRequest.model_validate(activity_request())
-        )
+        await ActivityBatchPublisher(
+            KafkaPublisher(producer, topic="test"), bootstrap_servers="localhost:9092"
+        ).publish(uuid4(), ActivityBatchRequest.model_validate(activity_request()))
 
 
 @pytest.mark.asyncio
@@ -112,7 +113,8 @@ async def test_ack_deadline_and_external_cancellation_clean_up_waiter(cancel):
     publisher = ActivityBatchPublisher(
         KafkaPublisher(
             producer, topic="test", acknowledgment_timeout=0.02 if not cancel else 5
-        )
+        ),
+        bootstrap_servers="localhost:9092",
     )
     pending = asyncio.create_task(
         publisher.publish(
@@ -140,9 +142,9 @@ async def test_publisher_does_not_hide_programming_or_configuration_errors(failu
     broker = AsyncMock()
     broker.publish.side_effect = failure
     with pytest.raises(type(failure), match=str(failure)):
-        await ActivityBatchPublisher(KafkaPublisher(broker, topic="test")).publish(
-            uuid4(), ActivityBatchRequest.model_validate(activity_request())
-        )
+        await ActivityBatchPublisher(
+            KafkaPublisher(broker, topic="test"), bootstrap_servers="localhost:9092"
+        ).publish(uuid4(), ActivityBatchRequest.model_validate(activity_request()))
 
 
 @pytest.mark.asyncio
@@ -154,7 +156,7 @@ async def test_publisher_validates_message_before_transport(monkeypatch):
         lambda *args: (_ for _ in ()).throw(ValueError("invalid message")),
     )
     with pytest.raises(ValueError, match="invalid message"):
-        await ActivityBatchPublisher(KafkaPublisher(broker, topic="test")).publish(
-            uuid4(), ActivityBatchRequest.model_validate(activity_request())
-        )
+        await ActivityBatchPublisher(
+            KafkaPublisher(broker, topic="test"), bootstrap_servers="localhost:9092"
+        ).publish(uuid4(), ActivityBatchRequest.model_validate(activity_request()))
     broker.publish.assert_not_called()

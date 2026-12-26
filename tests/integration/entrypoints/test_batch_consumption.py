@@ -1,9 +1,11 @@
 import asyncio
+import signal
 from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import httpx2
 import pytest
 import pytest_asyncio
 from faststream.kafka import KafkaBroker
@@ -33,6 +35,13 @@ from mosemo.platform.messaging.publisher import KafkaPublisher
 from mosemo.platform.messaging.runtime import consumer_broker
 from mosemo.platform.messaging.subscriber import MessageConsumer
 from tests.support.clock import FakeClock
+from tests.support.e2e import (
+    free_port,
+    process_environment,
+    service,
+    sign_in_account,
+    wait_until_serving,
+)
 from tests.support.identity import delete_accounts, sign_in_session
 from tests.support.kafka import GroupOffsets, KafkaTestAdmin, capture_records
 from tests.support.observation import batch, batch_executor, record
@@ -845,3 +854,97 @@ async def test_real_kafka_commit_failure_rolls_back_every_write_without_ack(
             )
     finally:
         event.remove(sessions.class_.sync_session_class, "before_commit", fail_commit)
+
+
+@pytest.mark.asyncio
+async def test_kafka_outage_recovery_procedure_keeps_the_old_records(
+    integration_kafka,
+    integration_kafka_broker,
+    integration_database_url,
+    consumption_db,
+    api_config,
+    integration_redis_url,
+    integration_redis,
+    tmp_path,
+):
+    """The API without an outage period answers 503 while Kafka is down; the
+    one restarted with it after Kafka is back accepts the same batch once.
+    """
+    config = integration_kafka.config
+    sessions, owners, devices = consumption_db
+    env = process_environment(
+        integration_database_url, api_config, config, integration_redis_url
+    )
+    access_token = await sign_in_account(
+        integration_redis_url, api_config.identity(), owners[0]
+    )
+    headers = {"Authorization": f"Bearer {access_token}"}
+    observed_at = utc_now() - timedelta(days=3)
+    body = batch(devices[0], [recent_record(0, observed_at)])
+    port = free_port()
+    base_url = f"http://127.0.0.1:{port}"
+    api_command = [
+        "uvicorn",
+        "mosemo.entrypoints.api.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(port),
+        "--lifespan",
+        "on",
+    ]
+    stopped = (0, -signal.SIGTERM)
+
+    def post() -> httpx2.Response:
+        return httpx2.post(
+            f"{base_url}/api/v1/activities/batches",
+            json=body,
+            headers=headers,
+            timeout=15,
+        )
+
+    container = integration_kafka_broker.get_wrapped_container()
+    paused = False
+    try:
+        with service(
+            "api-before", api_command, env, tmp_path, clean_exits=stopped
+        ) as api:
+            wait_until_serving(api, base_url, tmp_path / "api-before.log")
+            container.pause()
+            paused = True
+            unavailable = post()
+    finally:
+        if paused:
+            container.unpause()
+    assert unavailable.status_code == 503, unavailable.text
+
+    outage = {
+        "OUTAGE_START": (observed_at - timedelta(days=1)).isoformat(),
+        "OUTAGE_END": (observed_at + timedelta(days=1)).isoformat(),
+    }
+    with service(
+        "api-after", api_command, env | outage, tmp_path, clean_exits=stopped
+    ) as api:
+        wait_until_serving(api, base_url, tmp_path / "api-after.log")
+        accepted = post()
+    assert accepted.status_code == 202, accepted.text
+
+    async with KafkaTestAdmin(config.bootstrap_servers) as admin:
+        offsets = GroupOffsets(admin, config.group_id)
+        with service("consumer", ["mosemo.entrypoints.consumer"], env, tmp_path):
+
+            async def committed():
+                partition = BatchPartition(config.topic, 0)
+                return await offsets.committed(partition) == 1
+
+            await eventually(committed, timeout=30)
+    assert await receipt_count(sessions, owners[0]) == 1
+    async with sessions() as session:
+        assert (
+            await session.scalar(
+                select(func.count())
+                .select_from(ActivityRecord)
+                .where(activity_records.c.device_id == devices[0])
+            )
+            == 1
+        )

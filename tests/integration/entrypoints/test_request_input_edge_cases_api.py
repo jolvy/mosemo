@@ -139,6 +139,9 @@ class MemoryBatchPublisher:
     async def publish(self, account_id: UUID, batch: ActivityBatchRequest) -> None:
         self.batches.append(batch)
 
+    async def is_reachable(self) -> bool:
+        return True
+
 
 PUBLISHER = MemoryBatchPublisher()
 

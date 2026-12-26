@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.identity.public import AccountDirectory, DeviceDirectory
+from mosemo.observation.application.acceptance import AcceptanceClock
 from mosemo.observation.application.focus_sessions import FocusSessionLinks
 from mosemo.observation.application.ports import (
     ActivityBatchPublisher,
@@ -16,7 +17,7 @@ from mosemo.observation.application.ports import (
 from mosemo.observation.domain.activities import (
     ActivityDeviceNotFoundError,
     ActivityRecord,
-    ensure_within_acceptance_window,
+    ActivityRecordOutsideAcceptanceWindowError,
 )
 from mosemo.observation.domain.focus_sessions import (
     FocusSessionInvalidTimeError,
@@ -484,7 +485,7 @@ class ProcessLegacyActivityBatch(UseCase):
         devices: DeviceDirectory,
         dispatcher: EventDispatcher,
         clock: Clock,
-        acceptance_clock: Clock,
+        acceptance_clock: AcceptanceClock,
     ) -> None:
         self._processor = ActivityBatchProcessor(clock=clock, devices=devices)
         self._accounts = accounts
@@ -502,7 +503,7 @@ class ProcessLegacyActivityBatch(UseCase):
         account and `ActivityRecordOutsideAcceptanceWindowError` before taking
         the lock, `ActivityTimelineBusyError` and `TerminalBatchError`.
         """
-        accepted_at = self._acceptance_clock()
+        window = self._acceptance_clock()
         async with unit_of_work(db_session, self._dispatcher):
             # A rejected batch must not wait for the timeline lock.
             await self._accounts.ensure_active(db_session, account_id)
@@ -511,10 +512,7 @@ class ProcessLegacyActivityBatch(UseCase):
             )
             if owned is None:
                 raise TerminalBatchError("device_not_owned")
-            ensure_within_acceptance_window(
-                (record.observed_at for record in batch.records),
-                accepted_at=accepted_at,
-            )
+            window.ensure_includes(record.observed_at for record in batch.records)
             await self._segments.lock_timeline(db_session, account_id)
             return await self._processor.process(
                 db_session, account_id=account_id, batch=batch
@@ -529,7 +527,7 @@ class AcceptActivityBatch(UseCase):
         *,
         accounts: AccountDirectory,
         devices: DeviceDirectory,
-        acceptance_clock: Clock,
+        acceptance_clock: AcceptanceClock,
     ) -> None:
         self._accounts = accounts
         self._devices = devices
@@ -547,10 +545,11 @@ class AcceptActivityBatch(UseCase):
         """Raise identity's `AccountNotFoundError` for a missing or deleted
         account, `ActivityDeviceNotFoundError` for a device the account does not
         own, `ActivityRecordOutsideAcceptanceWindowError` when any record of
-        `summary` was observed outside the acceptance window, and
-        `ActivityDeliveryUnavailableError` when delivery is not confirmed.
+        `summary` was observed outside the acceptance window and delivery
+        answers, and `ActivityDeliveryUnavailableError` when delivery does not
+        answer such a batch or does not confirm the publication.
         """
-        accepted_at = self._acceptance_clock()
+        window = self._acceptance_clock()
         async with read_snapshot(db_session):
             await self._accounts.ensure_active(db_session, account_id)
             owned = await self._devices.find_owned(
@@ -558,7 +557,14 @@ class AcceptActivityBatch(UseCase):
             )
         if owned is None:
             raise ActivityDeviceNotFoundError
-        ensure_within_acceptance_window(summary.observed_at, accepted_at=accepted_at)
         if publisher is None:
             raise ActivityDeliveryUnavailableError
+        try:
+            window.ensure_includes(summary.observed_at)
+        except ActivityRecordOutsideAcceptanceWindowError:
+            # Clients discard records rejected as too old and keep them on an
+            # unavailable delivery, so reject only while delivery answers.
+            if not await publisher.is_reachable():
+                raise ActivityDeliveryUnavailableError from None
+            raise
         await publisher.publish(account_id, batch)

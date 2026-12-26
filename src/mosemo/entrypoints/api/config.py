@@ -1,5 +1,6 @@
 """Settings that the API process reads and validates at startup."""
 
+from datetime import datetime
 from functools import cache
 from urllib.parse import urlsplit
 
@@ -16,6 +17,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from mosemo.agent import bootstrap as agent_bootstrap
 from mosemo.agent.bootstrap import AgentConfig, ModelEffort
 from mosemo.identity.bootstrap import IdentityConfig
+from mosemo.observation.bootstrap import OutagePeriod
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 
 _MIN_JWT_SECRET_KEY_BYTES = 32
@@ -107,6 +109,42 @@ class AgentSettings(BaseModel):
         return value
 
 
+def _outage_time(value: str) -> datetime:
+    # Pydantic would read a number such as `20261220` as a time in 1970.
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        raise ValueError(f"{value} has no time zone")
+    return parsed
+
+
+class OutageSettings(BaseModel):
+    """The one server outage whose records are accepted after 24 hours."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    start: str = Field(default="", validation_alias="START")
+    end: str = Field(default="", validation_alias="END")
+
+    @model_validator(mode="after")
+    def reject_an_invalid_period(self) -> OutageSettings:
+        self.period()
+        return self
+
+    def period(self) -> OutagePeriod | None:
+        """`None` while both values are unset or empty."""
+        if not self.start and not self.end:
+            return None
+        if not self.start or not self.end:
+            raise ValueError("OUTAGE_START and OUTAGE_END must be set together")
+        try:
+            return OutagePeriod(
+                start=_outage_time(self.start), end=_outage_time(self.end)
+            )
+        except ValueError as error:
+            # The startup log is where an operator looks for the variable names.
+            raise ValueError(f"OUTAGE_START or OUTAGE_END: {error}") from error
+
+
 class ApiConfig(BaseSettings):
     app_env: str = Field(validation_alias="MOSEMO_ENV")
     kakao: KakaoSettings = Field(validation_alias="KAKAO")
@@ -114,6 +152,9 @@ class ApiConfig(BaseSettings):
     agent: AgentSettings = Field(validation_alias="AGENT")
     batch_delivery: BatchDeliveryConfig = Field(
         default_factory=BatchDeliveryConfig, validation_alias="BATCH"
+    )
+    outage: OutageSettings = Field(
+        default_factory=OutageSettings, validation_alias="OUTAGE"
     )
     # Login sessions and authorization codes (ADR 0020); not connected at startup.
     redis_url: SecretStr = Field(min_length=1, validation_alias="REDIS_URL")

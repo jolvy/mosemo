@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from mosemo.observation.domain.activities import ACCEPTANCE_WINDOW
+from mosemo.observation.domain.activities import AcceptanceWindow
 from mosemo.observation.domain.events import FocusSessionCompleted
 from mosemo.shared.domain.aggregates import AggregateRoot
 
@@ -92,12 +92,11 @@ class FocusSession(AggregateRoot):
             other.target_seconds,
         )
 
-    def starts_within_window(self, *, now: datetime) -> bool:
-        """Whether a new session starts at most 24 hours (the activity
-        acceptance window) before the server time `now` and not after it.
-        Both ends are included.
+    def starts_within(self, window: AcceptanceWindow) -> bool:
+        """Whether a new session starts inside the window that also accepts
+        activity records.
         """
-        return now - ACCEPTANCE_WINDOW <= self.started_at <= now
+        return window.includes(self.started_at)
 
     def complete(
         self,

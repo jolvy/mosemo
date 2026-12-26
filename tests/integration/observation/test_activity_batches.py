@@ -17,7 +17,11 @@ from mosemo.identity.bootstrap import (
 )
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
-from mosemo.observation.domain.activities import ActivityBatchReceipt, ActivityRecord
+from mosemo.observation.domain.activities import (
+    ActivityBatchReceipt,
+    ActivityRecord,
+    OutagePeriod,
+)
 from mosemo.observation.domain.focus_sessions import FocusSession
 from mosemo.observation.domain.timeline import ProjectedActivity, project_events
 from mosemo.observation.infrastructure.activity_records import (
@@ -40,7 +44,7 @@ from mosemo.observation.presentation.messages import ActivityRegistrationRequest
 from mosemo.platform.clock import utc_now
 from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.presentation.current_account import get_current_account
-from tests.support.acceptance import FIXED_ACCEPTED_AT
+from tests.support.acceptance import FIXED_ACCEPTED_AT, pin_acceptance_clock
 from tests.support.clock import FakeClock
 from tests.support.identity import (
     current_account_provider,
@@ -981,6 +985,50 @@ async def test_legacy_rejects_batch_outside_acceptance_window_before_timeline_lo
     )
     assert accepted.status_code == 200
     assert await counts(factory, devices[0]) == (1, 1)
+
+
+@pytest.mark.asyncio
+async def test_legacy_accepts_outage_records_and_stores_nothing_of_a_mixed_batch(
+    real_batch_app, monkeypatch
+):
+    from mosemo.entrypoints.api.contexts import OBSERVATION_ACCEPTANCE
+
+    _, client, factory, accounts, devices, headers, _ = real_batch_app
+    # record(s, seconds) is observed `seconds` after 2026-09-14T00:00:00Z, days
+    # before this acceptance time; the outage covers the first 60 seconds.
+    pin_acceptance_clock(
+        monkeypatch,
+        OBSERVATION_ACCEPTANCE.process_legacy_activity_batch,
+        clock=FakeClock(datetime(2026, 9, 20, tzinfo=UTC)),
+        outage=OutagePeriod(
+            start=datetime(2026, 9, 14, tzinfo=UTC),
+            end=datetime(2026, 9, 14, 0, 1, tzinfo=UTC),
+        ),
+    )
+    url = "/api/v1/activities/batches/legacy"
+
+    rejected = await client.post(
+        url,
+        headers=headers[0],
+        json=batch(devices[0], [record(0, 0), record(1, 61)]),
+    )
+
+    assert rejected.status_code == 422
+    assert [d["loc"] for d in rejected.json()["error"]["details"]] == [
+        ["body", "records", 1, "observedAt"]
+    ]
+    assert await counts(factory, devices[0]) == (0, 0)
+    assert await segment_count(factory, accounts[0]) == 0
+
+    accepted = await client.post(
+        url,
+        headers=headers[0],
+        json=batch(devices[0], [record(0, 0), record(1, 60)]),
+    )
+
+    assert accepted.status_code == 200, accepted.text
+    assert await counts(factory, devices[0]) == (2, 1)
+    assert await segment_count(factory, accounts[0]) > 0
 
 
 @pytest.mark.asyncio

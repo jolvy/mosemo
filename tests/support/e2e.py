@@ -46,6 +46,7 @@ SETTING_PREFIXES = (
     "LABEL_",
     "REDIS_",
     "GEMINI_",
+    "OUTAGE_",
 )
 READY_TIMEOUT = 30
 STOP_TIMEOUT = 30

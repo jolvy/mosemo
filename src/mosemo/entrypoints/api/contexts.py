@@ -50,6 +50,13 @@ OBSERVATION = observation_bootstrap.Observation(
     dispatcher=get_event_dispatcher(),
     clock=utc_now,
 )
+OBSERVATION_ACCEPTANCE = observation_bootstrap.ObservationAcceptance(
+    accounts=IDENTITY.account_directory,
+    devices=IDENTITY.device_directory,
+    dispatcher=get_event_dispatcher(),
+    clock=utc_now,
+    outage=get_api_config().outage.period(),
+)
 LABELING = labeling_bootstrap.Labeling(
     accounts=IDENTITY.account_directory,
     labels=LABELS.label_catalog,

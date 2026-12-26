@@ -28,6 +28,7 @@ SETTINGS_PREFIXES = (
     "LABEL_",
     "REDIS_",
     "GEMINI_",
+    "OUTAGE_",
 )
 API_ENVIRONMENT = runpy.run_path(str(ROOT / "scripts/export_openapi.py"))[
     "EXPORT_ENVIRONMENT"
@@ -290,3 +291,44 @@ def test_a_batch_that_fails_to_start_does_not_print_the_redis_url() -> None:
     assert result.returncode != 0
     assert "Batch job process failed" in result.stderr
     assert "redis-url-secret" not in result.stdout + result.stderr
+
+
+PRINT_OUTAGE_PERIODS = """
+import mosemo.entrypoints.api.main
+from mosemo.entrypoints.api.contexts import OBSERVATION_ACCEPTANCE as acceptance
+
+for use_case in (
+    acceptance.accept_activity_batch,
+    acceptance.process_legacy_activity_batch,
+    acceptance.start_focus_session,
+):
+    outage = use_case._acceptance_clock().outage
+    print(outage.start.isoformat(), outage.end.isoformat())
+"""
+
+
+def test_api_starts_with_an_outage_period_that_every_acceptance_use_case_reads() -> (
+    None
+):
+    start, end = "2026-12-20T00:00:00+09:00", "2026-12-23T00:00:00+09:00"
+
+    result = run_python(
+        "-c",
+        PRINT_OUTAGE_PERIODS,
+        environment=only(API_ENVIRONMENT | {"OUTAGE_START": start, "OUTAGE_END": end}),
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [f"{start} {end}"] * 3
+
+
+def test_api_fails_at_startup_with_an_invalid_outage_period() -> None:
+    result = run_python(
+        "-c",
+        "import mosemo.entrypoints.api.main",
+        environment=only(API_ENVIRONMENT | {"OUTAGE_START": "20261220"}),
+    )
+
+    assert result.returncode != 0
+    assert "ValidationError" in result.stderr
+    assert "OUTAGE" in result.stderr

@@ -14,3 +14,7 @@ class ActivityBatchPublisher[B](Protocol):
     """
 
     async def publish(self, account_id: UUID, batch: B, /) -> None: ...
+
+    async def is_reachable(self) -> bool:
+        """Whether delivery answers right now, without publishing anything."""
+        ...

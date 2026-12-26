@@ -18,6 +18,7 @@ from mosemo.entrypoints.api.activity_batches import (
 )
 from mosemo.entrypoints.api.config import ApiConfig
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
+from mosemo.observation.application.acceptance import AcceptanceClock
 from mosemo.observation.application.activities import GetObservationTimeline
 from mosemo.observation.application.batches import (
     AcceptActivityBatch,
@@ -113,7 +114,9 @@ def make_app(api_config: ApiConfig, *, acceptance_clock: Clock | None = None):
     """An activities API on mocked devices; by default it accepts the shared
     fixed test records (`FIXED_ACCEPTED_AT`).
     """
-    acceptance_clock = acceptance_clock or FakeClock(FIXED_ACCEPTED_AT)
+    acceptance = AcceptanceClock(
+        clock=acceptance_clock or FakeClock(FIXED_ACCEPTED_AT), outage=None
+    )
     identity_config = api_config.identity()
     api = FastAPI()
     accounts = AsyncMock()
@@ -121,14 +124,14 @@ def make_app(api_config: ApiConfig, *, acceptance_clock: Clock | None = None):
     api.include_router(
         create_router(
             accept_activity_batch=AcceptActivityBatch(
-                accounts=accounts, devices=devices, acceptance_clock=acceptance_clock
+                accounts=accounts, devices=devices, acceptance_clock=acceptance
             ),
             process_legacy_activity_batch=ProcessLegacyActivityBatch(
                 accounts=accounts,
                 devices=devices,
                 dispatcher=EventDispatcher(),
                 clock=utc_now,
-                acceptance_clock=acceptance_clock,
+                acceptance_clock=acceptance,
             ),
             get_observation_timeline=create_autospec(
                 GetObservationTimeline, instance=True

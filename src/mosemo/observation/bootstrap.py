@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from mosemo.identity.public import AccountDirectory, DeviceDirectory
 from mosemo.labels.public import LabelCatalog
+from mosemo.observation.application.acceptance import AcceptanceClock
 from mosemo.observation.application.activities import (
     GetObservationTimeline,
     RecordActivity,
@@ -26,6 +27,7 @@ from mosemo.observation.application.ports import (
 )
 from mosemo.observation.application.purge import ObservationPurger
 from mosemo.observation.application.timeline import ObservationTimeline
+from mosemo.observation.domain.activities import OutagePeriod
 from mosemo.observation.infrastructure.activity_records import (
     ActivityRecordRepository,
 )
@@ -57,6 +59,8 @@ __all__ = [
     "ActivityDeliveryUnavailableError",
     "ActivityRegistrationRequested",
     "Observation",
+    "ObservationAcceptance",
+    "OutagePeriod",
     "ProcessActivityBatch",
     "TerminalBatchError",
     "create_focus_session_log",
@@ -93,6 +97,38 @@ def create_process_activity_batch(
     return ProcessActivityBatch(devices=devices, dispatcher=dispatcher, clock=clock)
 
 
+class ObservationAcceptance:
+    """The use cases that accept observed times, over one acceptance clock."""
+
+    def __init__(
+        self,
+        *,
+        accounts: AccountDirectory,
+        devices: DeviceDirectory,
+        dispatcher: EventDispatcher,
+        clock: Clock,
+        outage: OutagePeriod | None,
+    ) -> None:
+        acceptance_clock = AcceptanceClock(clock=clock, outage=outage)
+        self.accept_activity_batch = AcceptActivityBatch(
+            accounts=accounts, devices=devices, acceptance_clock=acceptance_clock
+        )
+        self.process_legacy_activity_batch = ProcessLegacyActivityBatch(
+            accounts=accounts,
+            devices=devices,
+            dispatcher=dispatcher,
+            clock=clock,
+            acceptance_clock=acceptance_clock,
+        )
+        self.start_focus_session = StartFocusSession(
+            accounts=accounts,
+            focus_sessions=FocusSessionRepository(),
+            devices=devices,
+            dispatcher=dispatcher,
+            acceptance_clock=acceptance_clock,
+        )
+
+
 class Observation:
     """Stateless observation objects built once when an assembly root starts."""
 
@@ -113,25 +149,8 @@ class Observation:
         self.get_observation_timeline = GetObservationTimeline(
             timeline=self.observation_timeline, accounts=accounts, clock=clock
         )
-        self.accept_activity_batch = AcceptActivityBatch(
-            accounts=accounts, devices=devices, acceptance_clock=clock
-        )
         self.process_activity_batch = create_process_activity_batch(
             devices=devices, dispatcher=dispatcher, clock=clock
-        )
-        self.process_legacy_activity_batch = ProcessLegacyActivityBatch(
-            accounts=accounts,
-            devices=devices,
-            dispatcher=dispatcher,
-            clock=clock,
-            acceptance_clock=clock,
-        )
-        self.start_focus_session = StartFocusSession(
-            accounts=accounts,
-            focus_sessions=focus_sessions,
-            devices=devices,
-            dispatcher=dispatcher,
-            clock=clock,
         )
         self.complete_focus_session = CompleteFocusSession(
             accounts=accounts,
@@ -145,18 +164,21 @@ class Observation:
         )
 
     def activities_router(
-        self, *, get_batch_publisher: BatchPublisherProvider
+        self,
+        acceptance: ObservationAcceptance,
+        *,
+        get_batch_publisher: BatchPublisherProvider,
     ) -> APIRouter:
         return create_activities_router(
-            accept_activity_batch=self.accept_activity_batch,
-            process_legacy_activity_batch=self.process_legacy_activity_batch,
+            accept_activity_batch=acceptance.accept_activity_batch,
+            process_legacy_activity_batch=acceptance.process_legacy_activity_batch,
             get_observation_timeline=self.get_observation_timeline,
             get_batch_publisher=get_batch_publisher,
         )
 
-    def focus_sessions_router(self) -> APIRouter:
+    def focus_sessions_router(self, acceptance: ObservationAcceptance) -> APIRouter:
         return create_focus_sessions_router(
-            start_focus_session=self.start_focus_session,
+            start_focus_session=acceptance.start_focus_session,
             complete_focus_session=self.complete_focus_session,
             list_completed_focus_sessions=self.list_completed_focus_sessions,
         )

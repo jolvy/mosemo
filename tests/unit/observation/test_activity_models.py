@@ -6,11 +6,11 @@ import pytest
 
 from mosemo.observation.domain.activities import (
     MAX_OBSERVATION_GAP,
+    AcceptanceWindow,
     ActivityRecord,
     ActivityRecordOutsideAcceptanceWindowError,
+    OutagePeriod,
     RecordType,
-    ensure_within_acceptance_window,
-    is_within_acceptance_window,
 )
 from mosemo.observation.domain.timeline import (
     ActivityTimelineKind,
@@ -229,6 +229,12 @@ SEOUL = timezone(timedelta(hours=9))
 NEW_YORK = timezone(timedelta(hours=-5))
 
 
+def acceptance_window(
+    *, accepted_at: datetime = ACCEPTED_AT, outage: OutagePeriod | None = None
+) -> AcceptanceWindow:
+    return AcceptanceWindow(accepted_at=accepted_at, outage=outage)
+
+
 @pytest.mark.parametrize(
     ("observed_at", "within"),
     [
@@ -242,17 +248,12 @@ NEW_YORK = timezone(timedelta(hours=-5))
 def test_acceptance_window_includes_both_ends_only(
     observed_at: datetime, *, within: bool
 ) -> None:
-    assert is_within_acceptance_window(observed_at, accepted_at=ACCEPTED_AT) is within
+    assert acceptance_window().includes(observed_at) is within
     for zone in (SEOUL, NEW_YORK):
+        assert acceptance_window().includes(observed_at.astimezone(zone)) is within
         assert (
-            is_within_acceptance_window(
-                observed_at.astimezone(zone), accepted_at=ACCEPTED_AT
-            )
-            is within
-        )
-        assert (
-            is_within_acceptance_window(
-                observed_at, accepted_at=ACCEPTED_AT.astimezone(zone)
+            acceptance_window(accepted_at=ACCEPTED_AT.astimezone(zone)).includes(
+                observed_at
             )
             is within
         )
@@ -266,13 +267,55 @@ def test_acceptance_window_check_names_every_outside_record_in_order() -> None:
     ]
 
     with pytest.raises(ActivityRecordOutsideAcceptanceWindowError) as raised:
-        ensure_within_acceptance_window(observed_at, accepted_at=ACCEPTED_AT)
+        acceptance_window().ensure_includes(observed_at)
 
     assert raised.value.indexes == (0, 2)
 
 
 def test_acceptance_window_check_passes_records_inside() -> None:
-    ensure_within_acceptance_window(
-        [datetime(2026, 11, 19, 15, tzinfo=UTC), ACCEPTED_AT.astimezone(SEOUL)],
-        accepted_at=ACCEPTED_AT,
+    acceptance_window().ensure_includes(
+        [datetime(2026, 11, 19, 15, tzinfo=UTC), ACCEPTED_AT.astimezone(SEOUL)]
     )
+
+
+# Ended long before the last 24 hours of `ACCEPTED_AT`.
+OUTAGE = OutagePeriod(
+    start=datetime(2026, 11, 15, tzinfo=UTC), end=datetime(2026, 11, 18, tzinfo=UTC)
+)
+MICROSECOND = timedelta(microseconds=1)
+
+
+@pytest.mark.parametrize(
+    ("observed_at", "within"),
+    [
+        pytest.param(OUTAGE.start, True, id="outage-start"),
+        pytest.param(OUTAGE.end, True, id="outage-end"),
+        pytest.param(OUTAGE.start - MICROSECOND, False, id="before-outage"),
+        pytest.param(OUTAGE.end + MICROSECOND, False, id="after-outage"),
+        pytest.param(ACCEPTED_AT - timedelta(hours=24), True, id="24-hours-before"),
+        pytest.param(ACCEPTED_AT, True, id="same-instant"),
+        pytest.param(ACCEPTED_AT + MICROSECOND, False, id="future"),
+    ],
+)
+def test_outage_period_extends_the_acceptance_window(
+    observed_at: datetime, *, within: bool
+) -> None:
+    window = acceptance_window(outage=OUTAGE)
+
+    assert window.includes(observed_at) is within
+    for zone in (SEOUL, NEW_YORK):
+        assert window.includes(observed_at.astimezone(zone)) is within
+
+
+def test_outage_period_does_not_accept_a_future_observation_inside_it() -> None:
+    still_open = OutagePeriod(start=OUTAGE.start, end=ACCEPTED_AT + timedelta(days=1))
+    window = acceptance_window(outage=still_open)
+
+    assert window.includes(ACCEPTED_AT)
+    assert not window.includes(ACCEPTED_AT + MICROSECOND)
+
+
+def test_outage_period_rejects_a_start_after_its_end() -> None:
+    OutagePeriod(start=OUTAGE.start, end=OUTAGE.start)
+    with pytest.raises(ValueError, match="must not be after"):
+        OutagePeriod(start=OUTAGE.start + MICROSECOND, end=OUTAGE.start)
