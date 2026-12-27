@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1f19900cdb005fdc43ea7c5032672595ad096f78f5db8eed0028984f499e5d29",
+  "pageVersion": "sha256:49a361c67fa98709c7fd4a2b04b157b02618dbfaccad802315a8e38727635cfb",
   "claims": [
     {
       "id": "claim_28b03ceb00064c7c92a5a9f450193c5f",
@@ -41,7 +41,7 @@
       "statement": "측정 프로필 세션은 loadgen 노드 그룹을 더하고 batch를 빼며 m7i.large 노드, app 4대, 토픽 파티션 8개, API·consumer 4 replica를 쓴다.",
       "evidence": [
         {
-          "resource": "repo://infra/deployment/README.md#L224-L237",
+          "resource": "repo://infra/deployment/README.md#L268-L281",
           "version": "repo-lines-v1:sha256:1f68d6c92b088d1d75adcf249bd266e91b5733c61510039fbc6d9d3e7dbab913:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwZTE0Y2RjNjEzMWVlZjRmZjg3MGIxZjE0OWQyOWUyYzI2YTdlYmYwMDkwNmUzOTkxZTljY2U3ZDlhZjVmYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNDRlMjcwNTcyZGRkYTdjODMwMGY2ZmFjMDAyMGFjZWUzODI2MzQ3NjBjNzMxOTIzNWRlMGUyNzVlMDRkMWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZDU3ZTdmN2EzMGI0ZWY1NmVhZmZkMDE4NmIzN2MwYjFhNzJlNGM5MTU3OGIwM2QyMjIyZjVmODA0NzQ2YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyY2M4ZDcwNTE3YjNjOTI4NmRlMjA0YzE0ZDIzNzg0NGY1NGZjNDIxNWQ0NzYxMmRhOTNkZjU2ZDMzNTYzZjkifQ"
         }
       ]
@@ -155,10 +155,24 @@
           "version": "repo-lines-v1:sha256:524b31fe8e5ba79435324405d4c13273b6fc980ab799571bb938158434d1c0c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM5MzU4OWQwMzJhODY5ZmY0MWE0MTY2YWM1YzE1ZTY3MDcwYjExYjVlY2Y3ZWM3NTk4YzNjYjQ4ZDNhN2VkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDVkMmQ1ZjBlNjBhZDhiZjE3YmE2YTczYjFmZWJhOTAxZWU0MzYwZWZiZjBmNmU1NDY5Mzc0NDBmY2QyMGI0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU2MjQ0ZGI5ZDc4ZjM2Nzc0NmIwNTdmNjMyMjY5MzgxNWQ3Yzc5ZDRlZjI3ZjFhNjExMzJkOTk2NDQwOTlkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjAwMGMxYWRiYjdmNjA3ZjNlMGUyMWRlMjIxMjE0MWQ0YTZmNDU2YjkzOGUyMzg5ZjQ0NTM2NDcxNmFhZjMzMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_9f2393cebc134129ad6da8a5e6345449",
+      "statement": "ConfigMap의 OUTAGE_START·OUTAGE_END로 정한 장애 기간(양 끝 포함)에 관찰한 기록은 24시간이 지나도 서버가 받으며, 평소에는 빈 값이고 값은 API 시작 시에만 읽는다.",
+      "evidence": [
+        {
+          "resource": "repo://infra/deployment/README.md#L224-L266",
+          "version": "repo-lines-v1:sha256:49a42151b0a0ac005acef9a701dac69af0491f4d1faf5fba9a092557b5aecad7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhNWEyNjNkOTQ0NzBlMWJhNzdhODgwYWJkMzE1MmI5MDg1ODA5MTEzNWEzZDJjMjU1OGEzNGNjZDZiOTU5MGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMjdlNTU2ODg1YjY4NmViNjk4YmUyODNjYjJhNjc5Njc1MWVmODBlYWRmM2IzOGNlZDk5NTA2MTkxMjE4NDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzZTk2OWE0MTk3Y2RlZmU4YzljNDU1M2E3N2Q1ZjIxNGI0MjUwMzA4NzhkOTk3ZGZmZWNhZDBlOGFiZTJlOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3ZDIzMDc3YWM4NTZlZGRjOWZlNTQxOWM2ZDk0NGFhMDNjZjQ4MDQxZDcwZDk3ZGNmOGNiMTVjMTcxNzhiOTUifQ"
+        },
+        {
+          "resource": "repo://infra/kubernetes/configmap.yaml#L29-L31",
+          "version": "repo-lines-v1:sha256:f53163587a65717807de0885b77f85f0d0673c4b10e5525fa6c4b8968ac366ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVhMGM3OGI1MWZkOGIwM2U2MmIyMmI5YjFlNDZjN2QyMWIwM2RmZWNiMjE5MzcyNjllODhlNDE5YWJjZmU2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlhMmU4Yzg3MDIwYTgxZTIyZDI3M2IyNGIxZDMxNWVkZDkxN2M5MTRhNmUzZDQ4ZmEyNWRmY2NjN2I2MzZjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDk3ZWViY2JlYjI4ZjdmMmFiN2NhZjNmMGRlMGI5YTJmYTdjODc3ZTY0NDY5OWQwM2VjYmVmMDBkNTM1NWIwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-26T03:12:05.484Z"
+    "at": "2026-12-27T06:12:04.741Z"
   }
 }
