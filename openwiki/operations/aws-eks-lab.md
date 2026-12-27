@@ -5,7 +5,7 @@ description: 운영 복제 AWS 환경(Terraform root 3개, EKS·RDS·ALB, Kubern
 tags: [operations, aws, eks, terraform, kubernetes, deployment, measurement]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T03:12:05.484Z
+    at: 2026-12-27T06:12:04.741Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
@@ -25,7 +25,7 @@ sources:
     resource: repo://infra/terraform/infrastructure/variables.tf
   - id: openwiki-source-a399ef57993632bd3c3ad8b3
     resource: repo://infra/terraform/README.md
-generated: { by: "claude-code", at: "2026-12-26T03:12:05.484Z" }
+generated: { by: "claude-code", at: "2026-12-27T06:12:04.741Z" }
 ---
 
 # AWS EKS 랩과 측정 세션
@@ -98,6 +98,15 @@ RDS 저장 공간은 terraform 변수 `db_allocated_storage`(기본 20GB, gp3, 2
 | `session-cost.sh` | 다음 날 Cost Explorer 비용 조회 |
 
 측정 운영자 권한은 `measurement-rbac.yaml`의 ServiceAccount `step5-operator`(Pod 생성·삭제·exec·logs, consumer scale)이며 기대 매트릭스는 `measurement-rbac-matrix.txt`다.
+
+## 서버 장애 뒤 기록 받기
+
+서버는 관찰한 지 24시간이 넘은 활동 기록과 새 집중 세션을 거절한다. ConfigMap `mosemo-config`의 `OUTAGE_START`·`OUTAGE_END`(시간대가 있는 ISO 8601 시각)로 장애 기간을 정하면 그 구간(양 끝 포함)에 관찰한 것은 24시간이 지나도 받는다. 평소에는 둘 다 빈 값이다. 하나만 있거나 시간대가 없거나 시작이 끝보다 늦으면 API가 시작에 실패한다. 값은 API가 시작할 때만 읽으므로 바꾼 뒤에는 API를 다시 시작해야 한다.
+
+- 1시간 이상 이어진 장애부터 이 절차를 한다. 시작은 장애가 난 날짜 0시로 앞당기고, 끝은 수락을 다시 열 시각보다 넉넉히 잡는다. 장애 시작에서 24시간이 되기 전에 값을 바꾼다.
+- Kafka가 멈춘 채 24시간에 가까워지면 값을 바꾼 뒤 StatefulSet `mosemo-kafka`를 replicas 0으로 꺼 둔다. 멈춘 Kafka가 있는 동안에는 API를 다시 시작하지 않는다(API는 Kafka에 연결해야 시작이 끝난다).
+- 꺼 두었거나 24시간 넘게 멈춘 Kafka는 살리기 직전에 API(`mosemo-server`)를 replicas 0으로 내리고, Kafka Ready를 확인한 뒤 API를 되돌린다. 옛 설정의 API가 살아난 Kafka를 만나 422를 주지 않게 하는 순서다.
+- `session-up.sh`는 값을 저장소의 빈 값으로 되돌리므로 랩을 다시 띄웠다면 `deploy.sh` 전에 다시 설정한다. 끝 시각에서 7일이 지나면 두 값을 비우고 API를 다시 시작한다. 원본은 [infra/deployment/README.md](../../infra/deployment/README.md)다.
 
 ## Redis 위치 미정(ADR 0020)
 
