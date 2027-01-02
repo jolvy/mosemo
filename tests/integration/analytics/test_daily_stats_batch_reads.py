@@ -376,3 +376,43 @@ async def test_definition_mark_process_exits_zero_with_the_test_settings(
     assert completed["operation"] == "analytics-definition-mark"
     assert (completed["accounts"], completed["markers"]) == (0, 0)
     assert await world.marker_rows() == []
+
+
+@pytest.mark.parametrize("label_provider", [None, "gemini"])
+async def test_daily_stats_process_completes_without_the_label_model_settings(
+    world: BatchWorld, tmp_path, label_provider: str | None
+) -> None:
+    """`run analytics-daily-stats` needs no model key and, even with the gemini
+    provider chosen, no REDIS_URL."""
+    seed = await world.account()
+    async with world.seeding(seed):
+        seed.activity(540, 570, EDITOR)
+    await world.mark_days(seed, DAY)
+    environment = BatchProcess(world.url, tmp_path).environment()
+    for name in ("TYPESAFE_API_KEY", "GOOGLE_API_KEY", "REDIS_URL"):
+        environment.pop(name, None)
+    if label_provider is not None:
+        environment["LABEL_PROVIDER"] = label_provider
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mosemo.entrypoints.batch",
+            "run",
+            "analytics-daily-stats",
+        ],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = [json.loads(line) for line in result.stdout.splitlines()]
+    (completed,) = [line for line in lines if line["event"] == "batch job completed"]
+    assert completed["operation"] == "analytics-daily-stats"
+    assert await world.marker_rows(seed.account_id) == []
+    assert await world.stored(seed.account_id, DAY) is not None

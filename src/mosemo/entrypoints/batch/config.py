@@ -1,4 +1,7 @@
-"""Settings that the batch job process reads and validates at startup."""
+"""Settings that the batch job process reads and validates at startup.
+
+Each class belongs to one job, so `run JOB_NAME` checks only that job's settings.
+"""
 
 from functools import cache
 from pathlib import Path
@@ -17,7 +20,7 @@ DEFAULT_GEMINI_DECISION_REQUESTS_PER_MINUTE = 150
 DEFAULT_GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE = 40_000
 
 
-class BatchJobsConfig(BaseSettings):
+class LabelProposalConfig(BaseSettings):
     typesafe_api_key: SecretStr = Field(
         min_length=1, validation_alias="TYPESAFE_API_KEY"
     )
@@ -36,17 +39,6 @@ class BatchJobsConfig(BaseSettings):
         DEFAULT_GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE,
         ge=1000,
         validation_alias="GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE",
-    )
-    analytics_reprocess_per_run: int = Field(
-        DEFAULT_REPROCESS_PER_RUN, ge=0, validation_alias="ANALYTICS_REPROCESS_PER_RUN"
-    )
-    # Test-only: comma-separated wait point names and the directory of their
-    # signal files. Production settings never set them.
-    analytics_test_wait_points: str = Field(
-        "", validation_alias="ANALYTICS_TEST_WAIT_POINTS"
-    )
-    analytics_test_wait_directory: Path | None = Field(
-        None, validation_alias="ANALYTICS_TEST_WAIT_DIRECTORY"
     )
 
     model_config = SettingsConfigDict(
@@ -69,6 +61,22 @@ class BatchJobsConfig(BaseSettings):
             input_tokens=self.gemini_decision_input_tokens_per_minute,
         )
 
+
+class AnalyticsJobsConfig(BaseSettings):
+    analytics_reprocess_per_run: int = Field(
+        DEFAULT_REPROCESS_PER_RUN, ge=0, validation_alias="ANALYTICS_REPROCESS_PER_RUN"
+    )
+    # Test-only: comma-separated wait point names and the directory of their
+    # signal files. Production settings never set them.
+    analytics_test_wait_points: str = Field(
+        "", validation_alias="ANALYTICS_TEST_WAIT_POINTS"
+    )
+    analytics_test_wait_directory: Path | None = Field(
+        None, validation_alias="ANALYTICS_TEST_WAIT_DIRECTORY"
+    )
+
+    model_config = SettingsConfigDict(populate_by_name=True)
+
     def analytics(self) -> AnalyticsBatchConfig:
         names = self.analytics_test_wait_points.split(",")
         return AnalyticsBatchConfig(
@@ -79,5 +87,10 @@ class BatchJobsConfig(BaseSettings):
 
 
 @cache
-def get_batch_jobs_config() -> BatchJobsConfig:
-    return BatchJobsConfig()
+def get_label_proposal_config() -> LabelProposalConfig:
+    return LabelProposalConfig()
+
+
+@cache
+def get_analytics_jobs_config() -> AnalyticsJobsConfig:
+    return AnalyticsJobsConfig()
