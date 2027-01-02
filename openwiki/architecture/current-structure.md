@@ -5,7 +5,7 @@ description: Mosemo 서버의 Bounded Context(identity·labels·observation·lab
 tags: [architecture, bounded-context, layering, import-linter]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T14:37:34.710Z
+    at: 2027-01-02T11:39:26.842Z
 sources:
   - id: openwiki-source-362e06c30ccfdafd87339cb0
     resource: repo://ARCHITECTURE.md
@@ -79,7 +79,7 @@ sources:
     resource: repo://tests/unit/agent/test_answer_model.py
   - id: openwiki-source-fe1140fea79716d25a3b3efa
     resource: repo://tests/unit/harness/test_assembly_roots.py
-generated: { by: "claude-code", at: "2026-12-26T14:37:34.710Z" }
+generated: { by: "claude-code", at: "2027-01-02T11:39:26.842Z" }
 ---
 
 # 현재 구조
@@ -193,6 +193,10 @@ BC 루트에는 세 파일만 둔다.
 ## API 요청 본문 제한
 
 API 프로세스는 [middleware.py](../../src/mosemo/entrypoints/api/middleware.py)의 `RequestBodyLimitMiddleware`로 활동 배치(`POST /api/v1/activities/batches`, `/batches/legacy`)를 뺀 모든 HTTP 요청의 본문을 256KiB(`REQUEST_BODY_LIMIT`)까지만 받는다. 청크를 모으다 한도를 넘으면 앱을 부르지 않고 `413 REQUEST_BODY_TOO_LARGE`(`CommonErrorCode`) 오류 envelope를 돌려주고, 경로가 no-store 대상이면 `Cache-Control: no-store`도 붙인다. 배치 경로는 기존 `BatchBodyLimitMiddleware`가 따로 제한하며, 두 미들웨어는 `is_batch_body_request`로 같은 경로 판정을 공유한다. [main.py](../../src/mosemo/entrypoints/api/main.py)는 이 미들웨어를 `RedactSensitiveQueryStringMiddleware`보다 안쪽에 등록해 413에서도 콜백 쿼리가 지워지게 한다. 공개 OpenAPI는 `_document_body_limit`이 요청 본문을 받는 operation(배치 제외)에만 413 응답을 선언한다. 이 미들웨어는 `shared` 오류 계약을 쓰므로 `pyproject.toml`의 import-linter 계약 `source_modules`에도 올라 있다.
+
+## API 문서 노출과 `/health`
+
+[main.py](../../src/mosemo/entrypoints/api/main.py)의 `create_app`은 `config.app_env == "prod"`이면 `openapi_url=None`으로 앱을 만든다. FastAPI는 스키마 URL이 없으면 `/docs`·`/redoc`도 제공하지 않으므로 운영 환경에서는 API 문서가 모두 숨겨지고, 그 밖의 환경에서는 `/openapi.json`이 열린다. 별도로 `/health` 경로를 `include_in_schema=False`로 등록한다. 이 핸들러는 프로세스가 HTTP에 응답하는지만 확인하며 DB·Redis는 보지 않는다. 동작은 `tests/integration/entrypoints/test_api_docs_exposure.py`가 검증한다.
 
 ## Redis 도입 결정(ADR 0020)과 현재 상태
 

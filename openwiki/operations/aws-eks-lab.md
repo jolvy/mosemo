@@ -5,7 +5,7 @@ description: 운영 복제 AWS 환경(Terraform root 3개, EKS·RDS·ALB, Kubern
 tags: [operations, aws, eks, terraform, kubernetes, deployment, measurement]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T06:12:04.741Z
+    at: 2027-01-02T11:39:26.842Z
 sources:
   - id: openwiki-source-b4c3599391634fa467609ba0
     resource: repo://docs/activity-analytics-operations.md
@@ -25,7 +25,7 @@ sources:
     resource: repo://infra/terraform/infrastructure/variables.tf
   - id: openwiki-source-a399ef57993632bd3c3ad8b3
     resource: repo://infra/terraform/README.md
-generated: { by: "claude-code", at: "2026-12-27T06:12:04.741Z" }
+generated: { by: "claude-code", at: "2027-01-02T11:39:26.842Z" }
 ---
 
 # AWS EKS 랩과 측정 세션
@@ -51,7 +51,7 @@ generated: { by: "claude-code", at: "2026-12-27T06:12:04.741Z" }
 
 | 프로세스 | manifest(`infra/kubernetes/`) | 실행 |
 | --- | --- | --- |
-| API | `deployment.yaml` | uvicorn `mosemo.entrypoints.api.main:app`, port 8000. probe는 `/openapi.json` |
+| API | `deployment.yaml` | uvicorn `mosemo.entrypoints.api.main:app`, port 8000. probe는 `/health`(프로세스가 HTTP에 응답하는지만 확인). `MOSEMO_ENV=prod`인 공개 ConfigMap에서는 `/docs`·`/redoc`·`/openapi.json`을 제공하지 않는다 |
 | 활동 consumer | `consumer-deployment.yaml` | `python -m mosemo.entrypoints.consumer`. HTTP Service·probe 없음. 영구 실패·분류에 없는 예외 배치는 로그 후 ACK하고 건너뛴다(Pod 신호 없음, `"outcome":"skipped"` 로그로만 확인). 일시 실패는 5회 재시도 뒤 ACK 없이 종료해 Kubernetes가 재시작한다. 다만 마지막 예외가 SQLSTATE 22·23인 DB 오류이면 ERROR 로그(`error_code`가 다섯 글자 SQLSTATE) 후 ACK하고 건너뛴다. 업무 규칙 거절을 뺀 건너뛴 배치는 원문을 별도 토픽 `BATCH_SKIPPED_TOPIC`(`activities.registration-requested.skipped`, 파티션 1, 보관 30일)에 먼저 넣고, 발행이 실패하면 ACK 없이 종료한다. 원인을 고쳐 배포한 뒤에는 `kubectl -n mosemo exec deploy/mosemo-consumer -- python -m mosemo.entrypoints.consumer replay-skipped`로 그 배치를 전부 원래 토픽에 다시 넣고 넣은 것을 별도 토픽에서 지운다(성공은 `"operation":"skipped_batch_replay"` 줄의 `replayed`와 `unread`이며 `unread`가 0보다 크면 WARNING으로 그만큼이 다시 넣기 전에 별도 토픽에서 사라졌다는 뜻이고, 실패는 `"outcome":"failed"` ERROR 줄과 0이 아닌 종료 코드이며 `error_code`가 원인 예외의 클래스 이름(`TimeoutError`·`DeliveryUnavailableError`는 Kafka 연결·지연 문제)이고 같은 명령을 다시 실행한다. consumer 컨테이너의 메모리 한도를 함께 쓴다). 이 토픽은 kafka-init Job이 만들며 `deploy.sh`는 이 Job을 실행하지 않으므로 기존 클러스터에는 Job을 다시 실행해야 한다. 종료 유예 45초 > drain 30초. 배포 뒤 `kubectl -n mosemo logs deploy/mosemo-consumer`에서 `skipped`·`failed` 줄을 확인하며, 로그는 Pod 교체 시 사라진다([ADR 0006](../../docs/adr/0006-deliver-activity-batches-through-kafka.md) 「처리 실패 정책」) |
 | 배치 job | `batch-deployment.yaml` | `python -m mosemo.entrypoints.batch serve`. 라벨 제안 job과 analytics 일간 통계 job(`analytics-daily-stats`)을 주기 실행한다. replicas=1·maxSurge=0으로 중복 실행 방지. 라벨 제안 엔진은 ConfigMap의 `LABEL_PROVIDER`(기본 `jev`)로 고른다. `jev`는 Secret의 `TYPESAFE_API_KEY`로 TypeSafe Jev를, `gemini`는 `GOOGLE_API_KEY`로 Gemini Decisions API(`gemini-decision-2`)를 부르며, 그 밖의 값이면 시작 시 실패한다. `gemini`는 모든 batch 프로세스가 분당 호출 한도를 함께 지키도록 `REDIS_URL`도 필수라 없으면 시작 시 실패하는데, 지금 AWS에는 Redis가 없으므로 AWS에서 `LABEL_PROVIDER=gemini`로 바꾸면 안 된다(Redis는 7.0 이상, `jev`는 Redis 없이 동작). 되돌릴 때는 `LABEL_PROVIDER=jev`로 바꾸고 batch를 재시작한다. 매 실행 앞에서 Secret의 `GOOGLE_API_KEY`로 Gemini 임베딩을 불러 확정한 활동 문맥의 빠진 임베딩을 채운다. ConfigMap의 `LABEL_MODEL`은 없어졌다. 세션 `secrets.env`에도 두 키를 둔다 |
 | 마이그레이션 | `migration-job.yaml` | `alembic upgrade head` |
@@ -77,7 +77,7 @@ bash infra/deployment/session-audit.sh # 남은 리소스 0개 확인
 비밀값과 전용 kubeconfig는 저장소 밖 `$MOSEMO_SESSION_DIR`(기본 `~/.mosemo/lab`)에 둔다. 각 스크립트는 단계마다 검증하고 실패하면 즉시 멈추며 비밀값을 출력하지 않는다.
 
 1. **session-up.sh**: 세션 스택 apply(plan 검토 후 yes) → 다시 plan해 변경 없음 확인 → 노드 Ready·prefix delegation·allocatable memory·CSI 확인 → namespace·PriorityClass·LimitRange·ConfigMap·Secret(server-side apply)·RDS CA·NetworkPolicy → Kafka StatefulSet·PVC → 토픽 초기화 Job 성공.
-2. **deploy.sh**: 깨끗한 작업 트리의 커밋 SHA 태그로 ECR 이미지를 찾고 없을 때만 linux/amd64로 빌드·push한다. 같은 digest로 migration Job 성공을 확인한 뒤 API·consumer·batch를 rollout하고, HTTPS `/openapi.json` 200·비인증 `/api/v1/accounts/me` 401·HTTP 301, CNAME, consumer group Stable, batch 성공 로그를 확인한다.
+2. **deploy.sh**: 깨끗한 작업 트리의 커밋 SHA 태그로 ECR 이미지를 찾고 없을 때만 linux/amd64로 빌드·push한다. 같은 digest로 migration Job 성공을 확인한 뒤 API·consumer·batch를 rollout하고, HTTPS `/health` 200·비인증 `/api/v1/accounts/me` 401·HTTP 301, CNAME, consumer group Stable, batch 성공 로그를 확인한다.
 3. **session-down.sh**: Kafka StatefulSet·PVC와 Retain EBS를 지우고, RDS 최종 스냅샷을 건너뛰도록 apply한 뒤 RDS·ALB 삭제 보호를 풀고 세션 스택을 destroy한다. foundation은 건드리지 않는다.
 4. **session-audit.sh**: state가 비었고 EKS·인스턴스·RDS·LB·EBS·EIP·VPC·ENI가 0개인지, 측정 창이 있으면 그 구간 CloudTrail 변경 이벤트가 0건인지 확인한다. 남은 것이 있으면 exit 1.
 

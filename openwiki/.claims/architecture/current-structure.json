@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c9be9228f9fff7e9c57d54f36d2cc1ced86dca8c755bfafca853c1eafe0cc87f",
+  "pageVersion": "sha256:cdf391b9259ef38d0843c83a09ad9dc065ce0330308abb36dc3952187eaf540a",
   "claims": [
     {
       "id": "claim_b48355b6436343bf8eac85c414c21763",
@@ -393,8 +393,8 @@
       "statement": "The body-limit middleware is registered inside RedactSensitiveQueryStringMiddleware so a 413 still clears the callback query string, and the public OpenAPI declares 413 only on operations with a request body other than the batches.",
       "evidence": [
         {
-          "resource": "repo://src/mosemo/entrypoints/api/main.py#L85-L91",
-          "version": "repo-lines-v1:sha256:ad33e7deb55e77b307c8eb838a7594e6ba94648126ac0b769f53de7545d75b4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAwOTU3MjdlNDkzMTMyMmJkYWE1MmM0OGNmOGZmYzBlYmY5M2FlODM1ODYxNGE5ZDEyMDQyYTM3ZDNmNmNmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDQzODg2ZmE2YThhOGRiNGVlZGZkNTRjYWY0NDdlYzcxMWQ2ZDgwYzczMjk5MDIxMzNhOGZkNjkwMDljYmEyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWU1ZWU2NjgxMTFiNTczZjUzYjM2YzYwNmY3OWFiOTY0MjFlMzRjMjI0NDQ1NGRmYjE0ZGFmYzU5MTZjZjBlZCJ9"
+          "resource": "repo://src/mosemo/entrypoints/api/main.py#L96-L98",
+          "version": "repo-lines-v1:sha256:3b634f6d9b520dbe98066a7db56292de0559df28c5a1069fa321b20b09c63f4e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RiYTgxNDU4NWY3ODQ0N2Y4ZDhlMGJlNTU4YTBiYjM4ODEzOTZiMmE4ZTdhZTQzY2VjNWMyYmZmNWU2MDhkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNiOTU4Yzg3YTRmMGJiZDFjNDU0NTYwNTM1NGNiYzQ0ZTM0ZTVjYjE3NmM5NWU1NjA4MTlmZWVjN2Q1MGU5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmEwNWJkYjZhNzQxNDIzOGYwYTAxMDZkZDE0OTQ5YjE5NjczNTQzMDJmMWEwZGQxNzY5MWJjNGFhNWEwMWQ0MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjc1NzE3MmE2NWU3MDA3YWY3ZDdhYzNlNDJjNTE2NmEyYTc2NDdjNWVkOGYwYTkxNDdmMDI5N2E3ZmMzNDhkNiJ9"
         },
         {
           "resource": "repo://src/mosemo/entrypoints/api/openapi.py#L124-L148",
@@ -433,10 +433,20 @@
           "version": "repo-lines-v1:sha256:41a5f04619bc60074b19206788dc50f3707842acb42a4baf2d486d27fedcfd60:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWE0OTAwZDk0NjllM2VmYTUyZGUzZTExNzhkMTQ5ZmMxNjVmYjBkZGUzMTk4ZTE5YjA4NmQzMDUwMDIyNmI5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjZiMTQ2MGQyNzE1OGU4NWVmOTUxZTExY2I5Y2M5NDZiODM5M2UyNWVhNDY4MmZhNWFiOTg0MGJmY2NjMzc0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjlhZjI1YTBiYmUzYzE3OGY3NjNkZjlkZjJlMWU2NjVkZGEwOTdjM2I2MGUwZjBiZWI5ZjgzYzZkYWI4ZmExNyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_83e09a9187e34b3fade3642f269b6aa0",
+      "statement": "In prod (app_env == \"prod\") the API app is created with openapi_url=None so /docs, /redoc and /openapi.json are not served, and a /health route excluded from the schema only checks that the process answers HTTP.",
+      "evidence": [
+        {
+          "resource": "repo://src/mosemo/entrypoints/api/main.py#L79-L93",
+          "version": "repo-lines-v1:sha256:878d9b78679a63f661296e17d56416a9598397ac0895d97d0fa626ac6225be3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNDFkZWM1NGRmMzUzMGQ3MjczMmI3N2RlOGE4MzQ2ZDUxNzBiNWNjYTEwN2YyOTQ3OWRlODJkNThmMDFjZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhODllNmZkYmM1M2JjYTMzYWQyYjcxMWJkODRmOTlhNmUzYzRkOWQ4ZmU4ZjQ5YTM2YTIyMGFiMzY2NmQ1YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMjBiZmQ0MDM2NjZiYmFlMjA3NzEyYjk3MmE2YjFlNzRiZmQxMDc1OWQ5NTVlNDM0YjcyY2NlMTIwMjYxMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4MTk3M2JiODgyZWUzMjczYzExYWQ2OTRkNjVmNDU4MGJmMmZhNjc0NDJmNmI4NWI2MTc1ODc3MjYzMjU5YzEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-26T14:37:34.710Z"
+    "at": "2027-01-02T11:39:26.842Z"
   }
 }
