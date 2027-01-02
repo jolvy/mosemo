@@ -179,12 +179,8 @@ A stable group resumes valid committed offsets; otherwise it starts at the
 earliest retained record. DB commit and offset commit are separate: receipt
 idempotency protects a replay after a crash between them.
 
-The direct `/api/v1/activities/batches/legacy` route uses LegacyBatchExecutor,
-which owns a transaction and the account advisory lock (3-second timeout).
-It returns success only after commit. Never use Kafka and legacy concurrently
-for the same account; finish that account's work on the old path before switching.
 Changing consumer groups, key mapping or partition count requires revisiting
-account serialization. Deploy or roll back Processor and Executors together.
+account serialization. Deploy or roll back Processor and Executor together.
 
 SIGINT/SIGTERM stops new batch execution and allows only in-flight batches up to
 30 seconds for DB and offset commit, then cancels them and closes resources.
@@ -240,8 +236,6 @@ and at WARNING otherwise. On failure it logs `skipped batch replay failed` with
 Later batches of the same device are not held back; each log line carries the
 `topic`, `partition` and `offset` to find the message in Kafka while the
 original topic retains it.
-The `/activities/batches/legacy` route continues to return 200 after direct DB
-processing.
 
 Stop Kafka while retaining data:
 

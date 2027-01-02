@@ -59,7 +59,7 @@ macOS 클라이언트는 수집한 활동 레코드를 함께 전송하고, 서�
   (아래 「처리 실패」).
 
 현재 서버의 공개 수락 경로는 Kafka Publisher만 실행하며 Consumer는 별도
-프로세스로 실행한다. 직접 DB 처리용 `/activities/batches/legacy`는 별도 계약이다.
+프로세스로 실행한다.
 정상 전달 경로의 재현 명령과 TC-1~9 테스트 대응은
 [README](../../README.md#real-broker-tests), 실행 결과와 검증한 revision·diff는
 [검증 Issue #66](https://github.com/jolvy/mosemo/issues/66)에서 관리한다.
@@ -123,8 +123,6 @@ macOS 클라이언트는 수집한 활동 레코드를 함께 전송하고, 서�
 무관한 절대 시간이며 계정 시간대와 원본의 timezoneId·utcOffsetMinutes는 쓰지 않는다.
 미래 쪽 허용 오차는 없다. 원본 하나라도 수락 기간을 벗어나면 발행하지 않고 배치
 전체를 거절한다. 판단은 HTTP 수락 시점에 한 번만 하며 Handler는 다시 검사하지 않는다.
-직접 처리 경로 `/activities/batches/legacy`도 같은 규칙으로 거절하고 receipt·원본·
-타임라인을 저장하지 않는다.
 
 **장애 기간**은 서버 장애가 있었던 구간(시작, 끝)이며 운영자가 서버에 설정한다. 그 안에
 관찰한 원본은 24시간이 지나도 받는다. 장애 기간 안이어도 수락 시각보다 늦은 원본은
@@ -148,12 +146,11 @@ macOS 클라이언트는 수집한 활동 레코드를 함께 전송하고, 서�
 | 수락 기간을 벗어난 원본 포함(`/activities/batches`는 Kafka가 응답할 때) | 422 `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW` |
 | 발행 실패·ACK 제한 시간 초과·미시작·종료 중·용량 부족, `/activities/batches`에서 Kafka가 응답하지 않는 동안의 수락 기간을 벗어난 원본 | 503 |
 
-검사 순서는 두 경로가 같다: 본문 검증 → 인증 → Device 귀속 → 수락 기간 → 발행
-(legacy는 타임라인 잠금과 처리). `/activities/batches`는 수락 기간을 벗어난 원본이 있으면
+검사 순서는 본문 검증 → 인증 → Device 귀속 → 수락 기간 → 발행이다. `/activities/batches`는 수락 기간을 벗어난 원본이 있으면
 Kafka가 응답하는지 확인해, 응답하면 위 422를, 응답하지 않으면 `Retry-After: 1`과 함께 503
 `ACTIVITY_DELIVERY_UNAVAILABLE`을 반환하고 발행하지 않는다(**Kafka가 멈춘 동안의 응답**).
 앱은 422를 받은 원본을 버리고 503을 받은 원본은 보관하기 때문이다. 미래 원본도 같다.
-벗어난 원본이 없으면 확인 없이 발행한다. legacy는 Kafka를 쓰지 않으므로 바로 422를 준다.
+벗어난 원본이 없으면 확인 없이 발행한다.
 수락 기간 오류의 `details`는 벗어난 원본마다 요청
 순서대로 하나씩 담는다. `loc`는 `["body", "records", i, "observedAt"]`(i는 0부터 센
 원본 위치), `type`은 `activity_record_outside_acceptance_window`, `msg`는 오류
@@ -238,7 +235,7 @@ Consumer를 끝내고, 재시작한 Consumer가 같은 메시지부터 다시 �
   이상이고 모든 `loc`이 `["body", "records", 3, ...]`처럼 `records`의 순번을 가리키면(둘째
   원소가 `records`, 셋째 원소가 정수) 그 원본만 버리고 남은 원본을 새 batchId로 보낸다.
   `details`가 비었거나 순번을 가리키지 않는 `loc`이 하나라도 있으면 배치 전체를 버린다.
-  봉투 오류와 legacy의 `projection_time_regression`처럼 `details` 없이 오는 422
+  봉투 오류와 `details` 없이 오는 422
   `INVALID_ARGUMENT`가 여기에 든다. 버리고 남은 원본이 없으면 보내지 않는다. 이 규칙은
   422 `INVALID_ARGUMENT` 전체에 적용한다. 같은 내용의 재시도는 같은 422를 반복해 Device의
   뒤 배치를 모두 막는다. sequence 연속성은 요구하지 않으므로 틀린 원본만 버려도 된다.
@@ -255,7 +252,7 @@ commit·consumer offset commit은 뜻하지 않는다. 보존과 장애 내성�
 | 경계 | 결과 |
 | --- | --- |
 | HTTP 스키마·필드 검증 실패 | 배치 전체 미전달 |
-| 수락 기간을 벗어난 원본 포함 | 배치 전체 미전달(legacy는 저장 없음) |
+| 수락 기간을 벗어난 원본 포함 | 배치 전체 미전달 |
 | Kafka가 응답하지 않는 동안 `/activities/batches`의 수락 기간을 벗어난 원본 | 422가 아닌 503, 미전달 |
 | Handler의 원본 중복 | 기존 저장 결과 보존, 중복 반영 없음 |
 | Handler의 sequence 충돌 | 해당 원본 제외, 나머지 채택 원본 반영 |
@@ -370,9 +367,8 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
 
 - AC-6026: observedAt이 수락 시각보다 늦지 않고 `수락 시각 − 24시간 ≤ observedAt`이거나
   장애 기간 안이어야 한다(모두 양 끝 포함, 시간대와 무관). 이를 벗어난 원본이 하나라도 있는
-  배치는 `/activities/batches`(Kafka가 응답할 때)와 `/activities/batches/legacy` 모두 422
-  `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`로 전체 거절한다. details는 벗어난 원본의 위치를 요청 순서대로 가리키고, 발행하지 않으며 legacy는
-  receipt·원본·타임라인을 저장하지 않는다. Device 귀속 불일치 404가 이 오류보다 우선한다.
+  배치는 `/activities/batches`(Kafka가 응답할 때)에서 422
+  `ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW`로 전체 거절한다. details는 벗어난 원본의 위치를 요청 순서대로 가리키고, 발행하지 않는다. Device 귀속 불일치 404가 이 오류보다 우선한다.
 - AC-6027: Handler는 수락 기간을 다시 검사하지 않는다. 수락된 배치는 처리 시각이 관찰
   시각보다 24시간 넘게 뒤여도 저장한다.
 - AC-6028: 클라이언트는 못 보낸 원본을 관찰 시각부터 7일까지 보관하고 오래된 것부터 보낸다.

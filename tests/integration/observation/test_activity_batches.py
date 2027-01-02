@@ -4,13 +4,11 @@ from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
-import httpx2
 import pytest
 import pytest_asyncio
-from asgi_lifespan import LifespanManager
 from sqlalchemy import event, func, select, text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from mosemo.identity.bootstrap import (
     create_account_directory,
@@ -22,10 +20,13 @@ from mosemo.observation.application.batches import TerminalBatchError
 from mosemo.observation.domain.activities import (
     ActivityBatchReceipt,
     ActivityRecord,
-    OutagePeriod,
 )
 from mosemo.observation.domain.focus_sessions import FocusSession
-from mosemo.observation.domain.timeline import ProjectedActivity, project_events
+from mosemo.observation.domain.timeline import (
+    ActivityTimelineBusyError,
+    ProjectedActivity,
+    project_events,
+)
 from mosemo.observation.infrastructure.activity_records import (
     ActivityRecordRepository,
 )
@@ -45,14 +46,10 @@ from mosemo.observation.presentation.activities.schemas import ActivityBatchRequ
 from mosemo.observation.presentation.messages import ActivityRegistrationRequested
 from mosemo.platform.clock import utc_now
 from mosemo.shared.application.events import EventDispatcher
-from mosemo.shared.presentation.current_account import get_current_account
-from tests.support.acceptance import FIXED_ACCEPTED_AT, pin_acceptance_clock
 from tests.support.batches import process_batch
 from tests.support.clock import FakeClock
 from tests.support.identity import (
-    current_account_provider,
     delete_accounts,
-    issue_access_token,
 )
 from tests.support.observation import (
     ActivityService,
@@ -68,44 +65,10 @@ def fake_clock() -> FakeClock:
 
 
 @pytest_asyncio.fixture
-async def real_batch_app(
-    integration_database_url,
-    monkeypatch,
-    fake_clock: FakeClock,
-    acceptance_clock: FakeClock,
-) -> AsyncIterator:
-    # Exercise the direct-processing route against isolated PostgreSQL. Kafka
-    # publication is tested independently; Consumer execution belongs to #65.
-    from mosemo.entrypoints.api.config import get_api_config
-    from mosemo.entrypoints.api.main import create_app
-    from mosemo.platform.database import engine as database
-
-    acceptance_clock.now = FIXED_ACCEPTED_AT
-    app = create_app()
-    app.state.batch_runtime.config = app.state.batch_runtime.config.model_copy(
-        update={"enabled": False}
-    )
-
+async def batch_db(integration_database_url) -> AsyncIterator:
+    """Two accounts, each with a device, in isolated PostgreSQL."""
     engine = create_async_engine(integration_database_url)
-    closed_sessions = []
-
-    class ObservedSession(AsyncSession):
-        async def close(self):
-            closed_sessions.append(self)
-            await super().close()
-
-    factory = async_sessionmaker(engine, class_=ObservedSession, expire_on_commit=False)
-    monkeypatch.setattr(database, "get_session_factory", lambda: factory)
-    # Tokens are signed with the app's identity config, read from the explicit
-    # non-secret test environment.
-    from mosemo.platform.providers import get_clock
-
-    app.dependency_overrides[get_clock] = lambda: fake_clock
-    # Without Redis: the token's session ID is its account ID.
-    identity_config = get_api_config().identity()
-    app.dependency_overrides[get_current_account] = current_account_provider(
-        identity_config
-    )
+    factory = async_sessionmaker(engine, expire_on_commit=False)
     accounts = []
     devices = []
     async with factory() as session:
@@ -121,27 +84,9 @@ async def real_batch_app(
             accounts.append(account.id)
             devices.append(device.id)
         await session.commit()
-    closed_sessions.clear()
     try:
-        async with (
-            LifespanManager(app) as manager,
-            httpx2.AsyncClient(
-                transport=httpx2.ASGITransport(
-                    app=manager.app, raise_app_exceptions=False
-                ),
-                base_url="http://test",
-            ) as client,
-        ):
-            headers = [
-                {
-                    "Authorization": "Bearer "
-                    + issue_access_token(identity_config, owner, utc_now())
-                }
-                for owner in accounts
-            ]
-            yield app, client, factory, accounts, devices, headers, closed_sessions
+        yield factory, accounts, devices
     finally:
-        app.dependency_overrides.clear()
         async with factory() as session:
             await session.execute(delete_accounts(*accounts))
             await session.commit()
@@ -179,9 +124,9 @@ async def open_focus_session(factory, account_id, device_id, *, seconds=0):
 
 @pytest.mark.asyncio
 async def test_batch_winners_duplicates_gaps_lower_sequence_and_scoped_receipts(
-    real_batch_app,
+    batch_db,
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     first, later = record(10, 10), record(90, 90)
     conflicting = record(10, 15)
     payload = batch(devices[0], [first, first, conflicting, later])
@@ -223,9 +168,9 @@ async def test_batch_winners_duplicates_gaps_lower_sequence_and_scoped_receipts(
 
 @pytest.mark.asyncio
 async def test_event_rejected_for_its_sequence_is_stored_later_in_the_same_batch(
-    real_batch_app,
+    batch_db,
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     await process_batch(factory, accounts[0], batch(devices[0], [record(0, 0)]))
     event_id = uuid4()
     results = await process_batch(
@@ -245,9 +190,9 @@ async def test_event_rejected_for_its_sequence_is_stored_later_in_the_same_batch
 @pytest.mark.asyncio
 @pytest.mark.parametrize("links", ["unlinked", "alternating_focus_links"])
 async def test_statement_count_does_not_grow_with_the_records_of_a_batch(
-    real_batch_app, links
+    batch_db, links
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     focus = await open_focus_session(factory, accounts[0], devices[0])
     statements = []
     engine = factory.kw["bind"].sync_engine
@@ -284,9 +229,9 @@ async def test_statement_count_does_not_grow_with_the_records_of_a_batch(
     ],
 )
 async def test_invalid_focus_link_among_valid_records_stores_nothing(
-    real_batch_app, invalid, error_code
+    batch_db, invalid, error_code
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     focus = await open_focus_session(factory, accounts[0], devices[0], seconds=10)
     linked = {"focusSessionId": focus}
     records = {
@@ -308,14 +253,14 @@ async def test_invalid_focus_link_among_valid_records_stores_nothing(
 
 @pytest.mark.asyncio
 async def test_postgres_projection_failure_rolls_back_whole_batch_and_other_account_continues(
-    real_batch_app, monkeypatch
+    batch_db, monkeypatch
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     original = TimelineSegmentRepository.replace_account_segments
 
     async def fail_after_flush(self, db_session, **kwargs):
         await original(self, db_session, **kwargs)
-        if kwargs["account_id"] == real_batch_app[3][0]:
+        if kwargs["account_id"] == accounts[0]:
             await db_session.execute(text("SELECT 1/0"))
 
     monkeypatch.setattr(
@@ -328,7 +273,7 @@ async def test_postgres_projection_failure_rolls_back_whole_batch_and_other_acco
     async with factory() as session:
         assert (
             await TimelineSegmentRepository().list_account_segments(
-                session, real_batch_app[3][0]
+                session, accounts[0]
             )
             == []
         )
@@ -338,9 +283,9 @@ async def test_postgres_projection_failure_rolls_back_whole_batch_and_other_acco
 
 @pytest.mark.asyncio
 async def test_append_and_past_replay_match_full_reference_and_stop_reading_suffix(
-    real_batch_app, monkeypatch, fake_clock
+    batch_db, monkeypatch, fake_clock
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
 
     # Many changes exceed one page. Every point has distinct context, making
     # an unchanged closed segment a safe early convergence boundary.
@@ -415,8 +360,8 @@ async def test_append_and_past_replay_match_full_reference_and_stop_reading_suff
 
 
 @pytest.mark.asyncio
-async def test_regressing_clock_rolls_back_batch(real_batch_app):
-    _, _client, factory, accounts, devices, _, _ = real_batch_app
+async def test_regressing_clock_rolls_back_batch(batch_db):
+    factory, accounts, devices = batch_db
     source = batch(devices[0], [record(10, 10), record(11, 5)])
     with pytest.raises(TerminalBatchError, match="projection_time_regression"):
         await process_batch(factory, accounts[0], source)
@@ -430,9 +375,9 @@ async def test_regressing_clock_rolls_back_batch(real_batch_app):
     ids=["earlier_than_stored_previous", "later_than_stored_next"],
 )
 async def test_regressing_clock_against_stored_records_rolls_back_batch(
-    real_batch_app, seconds
+    batch_db, seconds
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     stored = batch(devices[0], [record(0, 10), record(10, 100)])
     await process_batch(factory, accounts[0], stored)
     # Sequence 5 sits between the stored records, so it must be observed between
@@ -448,9 +393,9 @@ async def test_regressing_clock_against_stored_records_rolls_back_batch(
     "with_neighbours", [False, True], ids=["alone", "among_others"]
 )
 async def test_two_concurrent_transactions_reread_concurrent_event_id_winner(
-    real_batch_app, monkeypatch, with_neighbours
+    batch_db, monkeypatch, with_neighbours
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     entered = asyncio.Event()
     release = asyncio.Event()
     arrivals = 0
@@ -514,9 +459,9 @@ async def test_two_concurrent_transactions_reread_concurrent_event_id_winner(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("first_batch", ["append", "late", "duplicate", "rollback"])
 async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_processing(
-    real_batch_app, monkeypatch, first_batch, fake_clock
+    batch_db, monkeypatch, first_batch, fake_clock
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
 
     def context(name):
         return {
@@ -641,12 +586,12 @@ async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_proces
 
 @pytest.mark.asyncio
 async def test_first_receipt_detects_legacy_clock_regression_without_rewriting_raw(
-    real_batch_app,
+    batch_db,
 ):
     from mosemo.observation.domain.activities import RecordType
     from mosemo.shared.domain.timezones import Timezone
 
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     async with factory() as session:
         for sequence, second in [(0, 10), (1, 5)]:
             session.add(
@@ -669,44 +614,10 @@ async def test_first_receipt_detects_legacy_clock_regression_without_rewriting_r
 
 
 @pytest.mark.asyncio
-async def test_legacy_commits_projection_retries_and_rolls_back_invalid_batch(
-    real_batch_app,
-):
-    _app, client, factory, accounts, devices, headers, _ = real_batch_app
-    path = "/api/v1/activities/batches/legacy"
-    source = batch(devices[0], [record(0, 0), record(1, 10)])
-    response = await client.post(path, headers=headers[0], json=source)
-    assert response.status_code == 200
-    assert [item["status"] for item in response.json()["results"]] == [
-        "stored",
-        "stored",
-    ]
-    assert await counts(factory, devices[0]) == (2, 1)
-    async with factory() as session:
-        segments = await TimelineSegmentRepository().list_segment_range(
-            session, accounts[0], start=datetime.min.replace(tzinfo=UTC)
-        )
-        assert segments
-    retry = await client.post(path, headers=headers[0], json=source)
-    assert retry.json() == response.json()
-    assert await counts(factory, devices[0]) == (2, 1)
-    changed = source | {"records": [record(2, 20)]}
-    assert (
-        await client.post(path, headers=headers[0], json=changed)
-    ).status_code == 409
-    assert (await client.post(path, headers=headers[1], json=source)).status_code == 404
-    invalid = batch(devices[0], [record(2, 20), record(3, 15)])
-    assert (
-        await client.post(path, headers=headers[0], json=invalid)
-    ).status_code == 422
-    assert await counts(factory, devices[0]) == (2, 1)
-
-
-@pytest.mark.asyncio
 async def test_normalized_retry_and_conflict_preserve_receipt_and_timeline(
-    real_batch_app,
+    batch_db,
 ):
-    _, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     payload = batch(devices[0], [record(0, 0), record(1, 10)])
 
     async def snapshot():
@@ -755,13 +666,13 @@ async def test_normalized_retry_and_conflict_preserve_receipt_and_timeline(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("fail_first", [False, True])
-async def test_legacy_serializes_until_commit_or_rollback(
-    real_batch_app, monkeypatch, fail_first
+async def test_processing_serializes_until_commit_or_rollback(
+    batch_db, monkeypatch, fail_first
 ):
     from mosemo.observation.application.batches import ActivityBatchProcessor
     from mosemo.platform.database.persistence import account_lock_key
 
-    _, client, factory, accounts, devices, headers, _ = real_batch_app
+    factory, accounts, devices = batch_db
     entered, release = asyncio.Event(), asyncio.Event()
     original = ActivityBatchProcessor.process
     calls = []
@@ -777,17 +688,14 @@ async def test_legacy_serializes_until_commit_or_rollback(
         return result
 
     monkeypatch.setattr(ActivityBatchProcessor, "process", held)
-    path = "/api/v1/activities/batches/legacy"
     first = asyncio.create_task(
-        client.post(path, headers=headers[0], json=batch(devices[0], [record(0, 0)]))
+        process_batch(factory, accounts[0], batch(devices[0], [record(0, 0)]))
     )
     second = None
     try:
         await asyncio.wait_for(entered.wait(), 3)
         second = asyncio.create_task(
-            client.post(
-                path, headers=headers[0], json=batch(devices[0], [record(1, 10)])
-            )
+            process_batch(factory, accounts[0], batch(devices[0], [record(1, 10)]))
         )
         key = account_lock_key(accounts[0])
         # Wait for PostgreSQL itself to confirm the second request is blocked.
@@ -805,162 +713,40 @@ async def test_legacy_serializes_until_commit_or_rollback(
         assert not second.done()
         assert await counts(factory, devices[0]) == (0, 0)
         release.set()
-        assert (await first).status_code == (500 if fail_first else 200)
-        assert (await second).status_code == 200
+        if fail_first:
+            with pytest.raises(RuntimeError, match="rollback first request"):
+                await first
+        else:
+            await first
+        await second
         assert len(calls) == 2
         assert await counts(factory, devices[0]) == ((1, 1) if fail_first else (2, 2))
     finally:
         release.set()
-        await asyncio.gather(first, *([second] if second else []))
+        await asyncio.gather(
+            first, *([second] if second else []), return_exceptions=True
+        )
 
 
 @pytest.mark.asyncio
-async def test_legacy_lock_timeout_keeps_http_contract_and_releases_transaction(
-    real_batch_app,
+async def test_processing_lock_timeout_stores_nothing_and_releases_transaction(
+    batch_db,
 ):
-
-    _, client, factory, accounts, devices, headers, _ = real_batch_app
+    factory, accounts, devices = batch_db
     payload = batch(devices[0], [record(0, 0)])
     async with factory() as holder, holder.begin():
         await TimelineSegmentRepository().lock_timeline(holder, accounts[0])
-        response = await asyncio.wait_for(
-            client.post(
-                "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-            ),
-            5,
-        )
-        assert response.status_code == 503
-        assert response.headers["retry-after"] == "1"
+        with pytest.raises(ActivityTimelineBusyError):
+            await asyncio.wait_for(process_batch(factory, accounts[0], payload), 5)
         assert await counts(factory, devices[0]) == (0, 0)
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-        )
-    ).status_code == 200
-
-
-async def segment_count(factory, account_id):
-    async with factory() as session:
-        return await session.scalar(
-            select(func.count())
-            .select_from(activity_timeline_segments)
-            .where(activity_timeline_segments.c.account_id == account_id)
-        )
-
-
-@pytest.mark.asyncio
-async def test_legacy_rejects_batch_outside_acceptance_window_before_timeline_lock(
-    real_batch_app, acceptance_clock
-):
-    _, client, factory, accounts, devices, headers, _ = real_batch_app
-    # record(s, seconds) is observed `seconds` after 2026-09-14T00:00:00Z: the
-    # first is just over 24 hours old, the second exactly 24 and the last future.
-    acceptance_clock.now = datetime(2026, 9, 15, 0, 0, 30, tzinfo=UTC)
-    payload = batch(devices[0], [record(0, 0), record(1, 30), record(2, 86431)])
-    message = "Activity record is outside the acceptance window"
-    # A rejected batch does not wait for a held timeline lock.
-    async with factory() as holder, holder.begin():
-        await TimelineSegmentRepository().lock_timeline(holder, accounts[0])
-        response = await asyncio.wait_for(
-            client.post(
-                "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-            ),
-            2,
-        )
-    assert response.status_code == 422
-    assert response.json() == {
-        "error": {
-            "status": "ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW",
-            "code": 422,
-            "message": message,
-            "details": [
-                {
-                    "loc": ["body", "records", index, "observedAt"],
-                    "msg": message,
-                    "type": "activity_record_outside_acceptance_window",
-                }
-                for index in (0, 2)
-            ],
-        }
-    }
-    assert await counts(factory, devices[0]) == (0, 0)
-    assert await segment_count(factory, accounts[0]) == 0
-
-    accepted = await client.post(
-        "/api/v1/activities/batches/legacy",
-        headers=headers[0],
-        json=batch(devices[0], [record(1, 30)]),
-    )
-    assert accepted.status_code == 200
+    await process_batch(factory, accounts[0], payload)
     assert await counts(factory, devices[0]) == (1, 1)
 
 
 @pytest.mark.asyncio
-async def test_legacy_accepts_outage_records_and_stores_nothing_of_a_mixed_batch(
-    real_batch_app, monkeypatch
-):
-    from mosemo.entrypoints.api.contexts import OBSERVATION_ACCEPTANCE
-
-    _, client, factory, accounts, devices, headers, _ = real_batch_app
-    # record(s, seconds) is observed `seconds` after 2026-09-14T00:00:00Z, days
-    # before this acceptance time; the outage covers the first 60 seconds.
-    pin_acceptance_clock(
-        monkeypatch,
-        OBSERVATION_ACCEPTANCE.process_legacy_activity_batch,
-        clock=FakeClock(datetime(2026, 9, 20, tzinfo=UTC)),
-        outage=OutagePeriod(
-            start=datetime(2026, 9, 14, tzinfo=UTC),
-            end=datetime(2026, 9, 14, 0, 1, tzinfo=UTC),
-        ),
-    )
-    url = "/api/v1/activities/batches/legacy"
-
-    rejected = await client.post(
-        url,
-        headers=headers[0],
-        json=batch(devices[0], [record(0, 0), record(1, 61)]),
-    )
-
-    assert rejected.status_code == 422
-    assert [d["loc"] for d in rejected.json()["error"]["details"]] == [
-        ["body", "records", 1, "observedAt"]
-    ]
-    assert await counts(factory, devices[0]) == (0, 0)
-    assert await segment_count(factory, accounts[0]) == 0
-
-    accepted = await client.post(
-        url,
-        headers=headers[0],
-        json=batch(devices[0], [record(0, 0), record(1, 60)]),
-    )
-
-    assert accepted.status_code == 200, accepted.text
-    assert await counts(factory, devices[0]) == (2, 1)
-    assert await segment_count(factory, accounts[0]) > 0
-
-
-@pytest.mark.asyncio
-async def test_legacy_hides_unowned_device_before_acceptance_window(
-    real_batch_app, acceptance_clock
-):
-    _, client, factory, accounts, devices, headers, _ = real_batch_app
-    acceptance_clock.now = datetime(2026, 10, 14, tzinfo=UTC)
-    response = await client.post(
-        "/api/v1/activities/batches/legacy",
-        headers=headers[0],
-        json=batch(devices[1], [record(0, 0)]),
-    )
-    assert response.status_code == 404
-    assert response.json()["error"]["status"] == "ACTIVITY_DEVICE_NOT_FOUND"
-    assert await counts(factory, devices[1]) == (0, 0)
-    assert await segment_count(factory, accounts[1]) == 0
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("path", ["legacy", "kafka"])
 @pytest.mark.parametrize("failure", ["projection", "commit"])
-async def test_executors_rollback_raw_projection_and_receipt(
-    real_batch_app, monkeypatch, path, failure, fake_clock
+async def test_executor_rollback_raw_projection_and_receipt(
+    batch_db, monkeypatch, failure, fake_clock
 ):
     from sqlalchemy import event
 
@@ -970,7 +756,7 @@ async def test_executors_rollback_raw_projection_and_receipt(
     from mosemo.observation.domain.timeline import ActivityTimelineSegment
     from mosemo.observation.presentation.messages import ActivityRegistrationRequested
 
-    _, client, factory, accounts, devices, headers, _ = real_batch_app
+    factory, accounts, devices = batch_db
     payload = ActivityBatchRequest.model_validate(batch(devices[0], [record(0, 0)]))
     original = ActivityBatchProcessor._project
 
@@ -986,25 +772,15 @@ async def test_executors_rollback_raw_projection_and_receipt(
     else:
         event.listen(factory.class_.sync_session_class, "before_commit", fail_commit)
     try:
-        if path == "legacy":
-            response = await client.post(
-                "/api/v1/activities/batches/legacy",
-                headers=headers[0],
-                json=payload.model_dump(mode="json", by_alias=True),
-            )
-            assert response.status_code == 500
-        else:
-            with pytest.raises(RuntimeError, match=f"injected {failure} failure"):
-                await BatchProcessingExecutor(
-                    factory,
-                    process_batch=create_process_activity_batch(
-                        devices=create_device_directory(),
-                        dispatcher=EventDispatcher(),
-                        clock=fake_clock,
-                    ),
-                ).execute(
-                    ActivityRegistrationRequested.from_batch(accounts[0], payload)
-                )
+        with pytest.raises(RuntimeError, match=f"injected {failure} failure"):
+            await BatchProcessingExecutor(
+                factory,
+                process_batch=create_process_activity_batch(
+                    devices=create_device_directory(),
+                    dispatcher=EventDispatcher(),
+                    clock=fake_clock,
+                ),
+            ).execute(ActivityRegistrationRequested.from_batch(accounts[0], payload))
         assert await counts(factory, devices[0]) == (0, 0)
         async with factory() as session:
             assert (
@@ -1062,9 +838,9 @@ async def read_segments(factory, account_id, *, seconds):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("processed_after", [30, 90, 130])
 async def test_in_progress_window_result_does_not_depend_on_processing_time(
-    real_batch_app, processed_after
+    batch_db, processed_after
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     switched = {"kind": "detailed", "app": record_app("Notes"), **NO_WINDOW}
     editor = {"kind": "detailed", "app": record_app("Editor"), **NO_WINDOW}
     await process_at(
@@ -1087,9 +863,9 @@ async def test_in_progress_window_result_does_not_depend_on_processing_time(
 
 @pytest.mark.asyncio
 async def test_in_progress_window_batch_still_splits_after_the_observation_gap(
-    real_batch_app,
+    batch_db,
 ):
-    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    factory, accounts, devices = batch_db
     await process_at(
         factory,
         accounts[0],

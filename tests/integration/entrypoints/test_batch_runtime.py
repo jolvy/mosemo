@@ -8,7 +8,6 @@ from asgi_lifespan import LifespanManager
 from fastapi import FastAPI
 
 from mosemo.entrypoints.api.activity_batches import compose_messaging_app
-from mosemo.observation.application.batches import ProcessLegacyActivityBatch
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 from tests.support.batches import make_app
 from tests.support.observation import activity_request as payload
@@ -111,120 +110,6 @@ async def test_disabled_publication_still_runs_api_lifecycle(api_config, monkeyp
             "/api/v1/activities/batches", headers=headers, json=payload()
         )
         assert response.status_code == 503
-        assert response.headers["retry-after"] == "1"
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("delivery_enabled", [True, False])
-async def test_legacy_waits_for_processing_without_admission_or_publish(
-    api_config, monkeypatch, delivery_enabled
-):
-    from mosemo.platform.database.engine import get_session
-
-    api_config.batch_delivery.enabled = delivery_enabled
-    app, _, owner, headers = make_app(api_config)
-    session = object()
-    app.dependency_overrides[get_session] = lambda: session
-    entered, release = asyncio.Event(), asyncio.Event()
-    source = payload()
-
-    async def held_process(self, db_session, *, account_id, batch):
-        assert db_session is session
-        assert account_id == owner
-        assert str(batch.batch_id) == source["batchId"]
-        entered.set()
-        await release.wait()
-        return [{"eventId": source["records"][0]["eventId"], "status": "stored"}]
-
-    monkeypatch.setattr(ProcessLegacyActivityBatch, "execute", held_process)
-    publish = AsyncMock(side_effect=AssertionError("must not publish"))
-    monkeypatch.setattr(app.state, "batch_publisher", AsyncMock(publish=publish))
-    async with (
-        httpx2.AsyncClient(
-            transport=httpx2.ASGITransport(app=app), base_url="http://test"
-        ) as client,
-    ):
-        pending = asyncio.create_task(
-            client.post(
-                "/api/v1/activities/batches/legacy", headers=headers, json=source
-            )
-        )
-        try:
-            await asyncio.wait_for(entered.wait(), 3)
-            assert not pending.done()
-        finally:
-            release.set()
-        response = await asyncio.wait_for(pending, 3)
-        assert response.status_code == 200
-        assert response.json() == {
-            "batchId": source["batchId"],
-            "status": "processed",
-            "results": [
-                {"eventId": source["records"][0]["eventId"], "status": "stored"}
-            ],
-        }
-        publish.assert_not_called()
-    responses = app.openapi()["paths"]["/api/v1/activities/batches/legacy"]["post"][
-        "responses"
-    ]
-    assert responses["503"]["headers"]["Retry-After"]["schema"]["const"] == "1"
-
-
-@pytest.mark.asyncio
-async def test_legacy_auth_validation_and_body_limit(api_config, monkeypatch):
-    from mosemo.platform.database.engine import get_session
-
-    app, _, _, headers = make_app(api_config)
-    app.dependency_overrides[get_session] = object
-    process = AsyncMock()
-    monkeypatch.setattr(ProcessLegacyActivityBatch, "execute", process)
-    async with httpx2.AsyncClient(
-        transport=httpx2.ASGITransport(app=app), base_url="http://test"
-    ) as client:
-        path = "/api/v1/activities/batches/legacy"
-        assert (await client.post(path, json=payload())).status_code == 401
-        assert (
-            await client.post(path, headers=headers, json=payload() | {"records": []})
-        ).status_code == 422
-        assert (
-            await client.post(path, headers=headers, content=b" " * (512 * 1024 + 1))
-        ).status_code == 413
-    process.assert_not_called()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("error", "expected"),
-    [
-        ("device_not_owned", 404),
-        ("batch_content_conflict", 409),
-        ("projection_time_regression", 422),
-        ("FocusSessionNotFoundError", 404),
-        ("FocusSessionInvalidTimeError", 409),
-        ("busy", 503),
-    ],
-)
-async def test_legacy_processing_errors(api_config, monkeypatch, error, expected):
-    from mosemo.observation.application.batches import TerminalBatchError
-    from mosemo.observation.domain.timeline import ActivityTimelineBusyError
-    from mosemo.platform.database.engine import get_session
-
-    app, _, _, headers = make_app(api_config)
-    app.dependency_overrides[get_session] = object
-    failure = (
-        ActivityTimelineBusyError() if error == "busy" else TerminalBatchError(error)
-    )
-    monkeypatch.setattr(
-        ProcessLegacyActivityBatch, "execute", AsyncMock(side_effect=failure)
-    )
-    async with httpx2.AsyncClient(
-        transport=httpx2.ASGITransport(app=app), base_url="http://test"
-    ) as client:
-        response = await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers, json=payload()
-        )
-    assert response.status_code == expected
-    if error == "busy":
         assert response.headers["retry-after"] == "1"
 
 

@@ -178,7 +178,7 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
                 client, headers=headers, json={"deviceId": str(device_id), **record}
             )
             assert stored.status_code == 200
-        legacy_batch = {
+        activity_batch = {
             "batchId": str(uuid4()),
             "deviceId": str(device_id),
             "records": records,
@@ -237,11 +237,7 @@ async def test_every_bearer_route_rejects_a_deleted_accounts_token(
             ),
             ("POST", "/api/v1/activities/batches"): lambda: (
                 "/api/v1/activities/batches",
-                {"json": legacy_batch},
-            ),
-            ("POST", "/api/v1/activities/batches/legacy"): lambda: (
-                "/api/v1/activities/batches/legacy",
-                {"json": legacy_batch},
+                {"json": activity_batch},
             ),
             ("GET", "/api/v1/activities/timeline"): lambda: (
                 f"/api/v1/activities/timeline?date={DAY}",

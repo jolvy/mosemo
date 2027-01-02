@@ -28,7 +28,7 @@ DB에 반영된 관찰 타임라인을 주기적으로 조회한다.
   배치 규칙 위반을 뺀 건너뜀은 건너뛴 배치 토픽에 30일([ADR 0022](../adr/0022-keep-activity-originals-in-s3-and-three-days-in-db.md) 적용 뒤 7일) 남기고 같은 Device의 뒤 배치를 보류하지 않는다.
 
 현재 서버의 공개 수락 경로는 Kafka Publisher만 실행하며 Consumer는 별도
-프로세스로 실행한다. 직접 DB 처리용 `/activities/batches/legacy`는 별도 계약이다.
+프로세스로 실행한다.
 정상 전달 경로의 재현 명령과 TC-1~9 테스트 대응은
 [README](../../README.md#real-broker-tests), 실행 결과와 검증한 revision·diff는
 [검증 Issue #66](https://github.com/jolvy/mosemo/issues/66)에서 관리한다.
@@ -143,7 +143,7 @@ DB에 반영된 관찰 타임라인을 주기적으로 조회한다.
   `details`가 한 개 이상이고 모든 `loc`의 둘째 원소가 `records`, 셋째 원소가 정수이면
   그 순번의 원본만 버리고 남은 원본을 새 batchId로 보낸다.
   `details`가 비었거나 순번을 가리키지 않는 `loc`이 하나라도 있으면 배치 전체를 버린다.
-  봉투 오류와 legacy 경로의 `details` 없는 422 `INVALID_ARGUMENT`가 여기에 든다.
+  봉투 오류와 `details` 없는 422 `INVALID_ARGUMENT`가 여기에 든다.
   버리고 남은 원본이 없으면 보내지 않는다. 이 규칙은 422 `INVALID_ARGUMENT` 전체에 적용한다.
 - FR-20: 화면을 열거나 재활성화하면 즉시 조회하고 열린 화면은 초기 5초 간격으로
   polling한다. 숨김 상태에서는 중단하며 겹치는 요청·오래된 응답 반영을 방지한다.

@@ -777,7 +777,7 @@ async def test_kafka_waits_for_account_advisory_lock_then_commits(
                 {"high": (key >> 32) & 0xFFFFFFFF, "low": key & 0xFFFFFFFF},
             )
 
-    # This is an independent lock holder, not concurrent legacy processing.
+    # This is an independent lock holder, not a concurrent batch.
     async with sessions() as holder:
         transaction = await holder.begin()
         try:

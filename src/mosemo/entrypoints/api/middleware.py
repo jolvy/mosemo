@@ -8,9 +8,7 @@ from mosemo.shared.errors import CommonErrorCode
 from mosemo.shared.presentation.responses import error_response
 
 SENSITIVE_QUERY_PATHS = frozenset({"/api/v1/auth/kakao/callback"})
-BATCH_BODY_PATHS = frozenset(
-    {"/api/v1/activities/batches", "/api/v1/activities/batches/legacy"}
-)
+BATCH_BODY_PATHS = frozenset({"/api/v1/activities/batches"})
 REQUEST_BODY_LIMIT = 256 * 1024
 
 
@@ -108,10 +106,6 @@ class BatchBodyLimitMiddleware:
         from mosemo.observation.public import ObservationErrorCode
         from mosemo.shared.presentation.responses import error_response
 
-        if scope["path"] == "/api/v1/activities/batches/legacy":
-            await self._bounded_request(scope, receive, send)
-            return
-
         response_started = False
 
         async def tracked_send(message: Message) -> None:
@@ -139,27 +133,19 @@ class BatchBodyLimitMiddleware:
         from mosemo.shared.presentation.responses import error_response
 
         body = bytearray()
-        try:
-            async with asyncio.timeout(self._admission_timeout):
-                while True:
-                    message = await receive()
-                    if message["type"] == "http.disconnect":
-                        return
-                    chunk = message.get("body", b"")
-                    if len(body) + len(chunk) > self._limit:
-                        await error_response(
-                            ObservationErrorCode.ACTIVITY_BATCH_TOO_LARGE
-                        )(scope, receive, send)
-                        return
-                    body.extend(chunk)
-                    if not message.get("more_body", False):
-                        break
-        except TimeoutError:
-            await error_response(
-                ObservationErrorCode.ACTIVITY_DELIVERY_UNAVAILABLE,
-                headers={"Retry-After": "1"},
-            )(scope, receive, send)
-            return
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > self._limit:
+                await error_response(ObservationErrorCode.ACTIVITY_BATCH_TOO_LARGE)(
+                    scope, receive, send
+                )
+                return
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
         consumed = False
 
         async def bounded_receive() -> Message:

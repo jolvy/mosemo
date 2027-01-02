@@ -483,10 +483,7 @@ def test_public_error_examples_match_status_and_common_schema(
 def test_body_operations_document_the_body_limit_413(
     openapi_document: dict[str, Any],
 ) -> None:
-    batches = {
-        ("post", "/api/v1/activities/batches"),
-        ("post", "/api/v1/activities/batches/legacy"),
-    }
+    batches = {("post", "/api/v1/activities/batches")}
     for path, method, operation in _iter_operations(openapi_document):
         too_large = operation["responses"].get("413")
         if "requestBody" not in operation:
@@ -793,7 +790,6 @@ def test_openapi_documents_the_outage_exception_to_the_24_hour_window(
 ) -> None:
     paths = openapi_document["paths"]
     batches = paths["/api/v1/activities/batches"]["post"]
-    legacy = paths["/api/v1/activities/batches/legacy"]["post"]
     start = paths["/api/v1/focus-sessions"]["post"]
     started_at = openapi_document["components"]["schemas"]["FocusSessionCreateRequest"][
         "properties"
@@ -801,7 +797,7 @@ def test_openapi_documents_the_outage_exception_to_the_24_hour_window(
     outside_window = batches["responses"]["422"]["content"]["application/json"][
         "examples"
     ]["ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW"]
-    for text in (batches, legacy, outside_window, start, started_at):
+    for text in (batches, outside_window, start, started_at):
         description = text["description"]
         assert "장애 기간으로 설정한 구간에" in description
         assert "24시간이 지나도 받습니다" in description

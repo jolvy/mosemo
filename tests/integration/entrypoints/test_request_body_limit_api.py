@@ -9,12 +9,7 @@ from starlette.types import Message
 from mosemo.entrypoints.api.main import create_app
 
 HTTP_METHODS = frozenset({"delete", "get", "patch", "post", "put"})
-BATCH_OPERATIONS = frozenset(
-    {
-        ("post", "/api/v1/activities/batches"),
-        ("post", "/api/v1/activities/batches/legacy"),
-    }
-)
+BATCH_OPERATIONS = frozenset({("post", "/api/v1/activities/batches")})
 OVER_LIMIT_BODY = b"x" * (256 * 1024 + 1)
 TOO_LARGE = {
     "error": {
