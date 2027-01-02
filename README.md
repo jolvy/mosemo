@@ -302,8 +302,10 @@ quality gate (Docker must be running):
 bash .codex/skills/verification/scripts/validate.sh
 ```
 
-DB feature regressions in `tests/support/batches.py` use the direct `/batches/legacy`
-route; they verify processing rules, not Kafka delivery. The real broker tests
+DB feature regressions in `tests/support/batches.py` call `ProcessActivityBatch`,
+the Consumer's use case, directly; `post_activity` first sends the record through
+the `/activities/batches` accept route with an in-memory stand-in for Kafka. They
+verify processing rules, not Kafka delivery. The real broker tests
 above exercise the delivery path, including skipping a terminal batch while the
 next batch of the same device is processed and surfacing a commit failure after
 the retries without an ACK. Passing this gate does not establish production

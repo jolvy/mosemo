@@ -9,6 +9,7 @@ import pytest
 import pytest_asyncio
 from asgi_lifespan import LifespanManager
 from sqlalchemy import event, func, select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from mosemo.identity.bootstrap import (
@@ -17,6 +18,7 @@ from mosemo.identity.bootstrap import (
 )
 from mosemo.identity.domain.accounts import Account, AccountProvider
 from mosemo.identity.domain.devices import Device
+from mosemo.observation.application.batches import TerminalBatchError
 from mosemo.observation.domain.activities import (
     ActivityBatchReceipt,
     ActivityRecord,
@@ -45,6 +47,7 @@ from mosemo.platform.clock import utc_now
 from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.acceptance import FIXED_ACCEPTED_AT, pin_acceptance_clock
+from tests.support.batches import process_batch
 from tests.support.clock import FakeClock
 from tests.support.identity import (
     current_account_provider,
@@ -178,14 +181,11 @@ async def open_focus_session(factory, account_id, device_id, *, seconds=0):
 async def test_batch_winners_duplicates_gaps_lower_sequence_and_scoped_receipts(
     real_batch_app,
 ):
-    _app, client, factory, accounts, devices, headers, _ = real_batch_app
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
     first, later = record(10, 10), record(90, 90)
     conflicting = record(10, 15)
     payload = batch(devices[0], [first, first, conflicting, later])
-    response = await client.post(
-        "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-    )
-    assert response.status_code == 200
+    await process_batch(factory, accounts[0], payload)
     async with factory() as session:
         receipt = await session.get(
             ActivityBatchReceipt, (accounts[0], devices[0], UUID(payload["batchId"]))
@@ -201,38 +201,23 @@ async def test_batch_winners_duplicates_gaps_lower_sequence_and_scoped_receipts(
         )
         assert receipt.processed_at is not None
         assert await session.get(ActivityRecord, UUID(conflicting["eventId"])) is None
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-        )
-    ).status_code == 200
+    await process_batch(factory, accounts[0], payload)
     assert await counts(factory, devices[0]) == (2, 1)
     lower = batch(devices[0], [record(0, 0), record(30, 30)])
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=lower
-        )
-    ).status_code == 200
+    await process_batch(factory, accounts[0], lower)
     assert await counts(factory, devices[0]) == (4, 2)
     foreign = batch(
         devices[1], [record(0, 0, event_id=UUID(first["eventId"])), record(1, 1)]
     )
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[1], json=foreign
-        )
-    ).status_code == 200
+    await process_batch(factory, accounts[1], foreign)
     async with factory() as session:
         receipt = await session.get(
             ActivityBatchReceipt, (accounts[1], devices[1], UUID(foreign["batchId"]))
         )
         assert [r["status"] for r in receipt.results] == ["event_id_rejected", "stored"]
     changed = payload | {"records": [record(100, 100)]}
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=changed
-        )
-    ).status_code == 409
+    with pytest.raises(TerminalBatchError, match="batch_content_conflict"):
+        await process_batch(factory, accounts[0], changed)
     assert await counts(factory, devices[0]) == (4, 2)
 
 
@@ -240,22 +225,18 @@ async def test_batch_winners_duplicates_gaps_lower_sequence_and_scoped_receipts(
 async def test_event_rejected_for_its_sequence_is_stored_later_in_the_same_batch(
     real_batch_app,
 ):
-    _app, client, _, _, devices, headers, _ = real_batch_app
-    await client.post(
-        "/api/v1/activities/batches/legacy",
-        headers=headers[0],
-        json=batch(devices[0], [record(0, 0)]),
-    )
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
+    await process_batch(factory, accounts[0], batch(devices[0], [record(0, 0)]))
     event_id = uuid4()
-    response = await client.post(
-        "/api/v1/activities/batches/legacy",
-        headers=headers[0],
-        json=batch(
+    results = await process_batch(
+        factory,
+        accounts[0],
+        batch(
             devices[0],
             [record(0, 7, event_id=event_id), record(8, 8, event_id=event_id)],
         ),
     )
-    assert [r["status"] for r in response.json()["results"]] == [
+    assert [r["status"] for r in results] == [
         "sequence_rejected",
         "stored",
     ]
@@ -266,7 +247,7 @@ async def test_event_rejected_for_its_sequence_is_stored_later_in_the_same_batch
 async def test_statement_count_does_not_grow_with_the_records_of_a_batch(
     real_batch_app, links
 ):
-    _app, client, factory, accounts, devices, headers, _ = real_batch_app
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
     focus = await open_focus_session(factory, accounts[0], devices[0])
     statements = []
     engine = factory.kw["bind"].sync_engine
@@ -283,13 +264,8 @@ async def test_statement_count_does_not_grow_with_the_records_of_a_batch(
             for linked in records[::2]:
                 linked["focusSessionId"] = focus
         statements.clear()
-        response = await client.post(
-            "/api/v1/activities/batches/legacy",
-            headers=headers[0],
-            json=batch(devices[0], records),
-        )
-        assert response.status_code == 200
-        assert {r["status"] for r in response.json()["results"]} == {"stored"}
+        results = await process_batch(factory, accounts[0], batch(devices[0], records))
+        assert {r["status"] for r in results} == {"stored"}
         return len(statements)
 
     # The account's first batch also runs the one-time legacy check.
@@ -301,16 +277,16 @@ async def test_statement_count_does_not_grow_with_the_records_of_a_batch(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("invalid", "status_code", "error_status"),
+    ("invalid", "error_code"),
     [
-        ("unknown_session", 404, "FOCUS_SESSION_NOT_FOUND"),
-        ("before_session_start", 409, "FOCUS_SESSION_CONFLICT"),
+        ("unknown_session", "FocusSessionNotFoundError"),
+        ("before_session_start", "FocusSessionInvalidTimeError"),
     ],
 )
 async def test_invalid_focus_link_among_valid_records_stores_nothing(
-    real_batch_app, invalid, status_code, error_status
+    real_batch_app, invalid, error_code
 ):
-    _app, client, factory, accounts, devices, headers, _ = real_batch_app
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
     focus = await open_focus_session(factory, accounts[0], devices[0], seconds=10)
     linked = {"focusSessionId": focus}
     records = {
@@ -325,13 +301,8 @@ async def test_invalid_focus_link_among_valid_records_stores_nothing(
             record(2, 20) | linked,
         ],
     }[invalid]
-    response = await client.post(
-        "/api/v1/activities/batches/legacy",
-        headers=headers[0],
-        json=batch(devices[0], records),
-    )
-    assert response.status_code == status_code
-    assert response.json()["error"]["status"] == error_status
+    with pytest.raises(TerminalBatchError, match=error_code):
+        await process_batch(factory, accounts[0], batch(devices[0], records))
     assert await counts(factory, devices[0]) == (0, 0)
 
 
@@ -339,7 +310,7 @@ async def test_invalid_focus_link_among_valid_records_stores_nothing(
 async def test_postgres_projection_failure_rolls_back_whole_batch_and_other_account_continues(
     real_batch_app, monkeypatch
 ):
-    _app, client, factory, _, devices, headers, _ = real_batch_app
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
     original = TimelineSegmentRepository.replace_account_segments
 
     async def fail_after_flush(self, db_session, **kwargs):
@@ -351,11 +322,8 @@ async def test_postgres_projection_failure_rolls_back_whole_batch_and_other_acco
         TimelineSegmentRepository, "replace_account_segments", fail_after_flush
     )
     payload = batch(devices[0], [record(0, 0), record(20, 20)])
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-        )
-    ).status_code == 500
+    with pytest.raises(DBAPIError, match="division by zero"):
+        await process_batch(factory, accounts[0], payload)
     assert await counts(factory, devices[0]) == (0, 0)
     async with factory() as session:
         assert (
@@ -364,13 +332,7 @@ async def test_postgres_projection_failure_rolls_back_whole_batch_and_other_acco
             )
             == []
         )
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy",
-            headers=headers[1],
-            json=batch(devices[1], [record(0, 0)]),
-        )
-    ).status_code == 200
+    await process_batch(factory, accounts[1], batch(devices[1], [record(0, 0)]))
     assert await counts(factory, devices[1]) == (1, 1)
 
 
@@ -378,7 +340,7 @@ async def test_postgres_projection_failure_rolls_back_whole_batch_and_other_acco
 async def test_append_and_past_replay_match_full_reference_and_stop_reading_suffix(
     real_batch_app, monkeypatch, fake_clock
 ):
-    _app, client, factory, accounts, devices, headers, _ = real_batch_app
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
 
     # Many changes exceed one page. Every point has distinct context, making
     # an unchanged closed segment a safe early convergence boundary.
@@ -398,11 +360,7 @@ async def test_append_and_past_replay_match_full_reference_and_stop_reading_suff
             devices[0],
             [record(i * 10, i, context=context(i)) for i in range(start, start + 200)],
         )
-        assert (
-            await client.post(
-                "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-            )
-        ).status_code == 200
+        await process_batch(factory, accounts[0], payload)
     pages = []
     original = ActivityRecordRepository.list_record_page
 
@@ -413,11 +371,7 @@ async def test_append_and_past_replay_match_full_reference_and_stop_reading_suff
 
     monkeypatch.setattr(ActivityRecordRepository, "list_record_page", counted)
     appended = batch(devices[0], [record(4000, 400, context=context(400))])
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=appended
-        )
-    ).status_code == 200
+    await process_batch(factory, accounts[0], appended)
     assert pages == []
     async with factory() as session:
         before = await TimelineSegmentRepository().list_account_segments(
@@ -430,11 +384,7 @@ async def test_append_and_past_replay_match_full_reference_and_stop_reading_suff
             record(106, 10.6, context=context("late")),
         ],
     )
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=late
-        )
-    ).status_code == 200
+    await process_batch(factory, accounts[0], late)
     assert pages == [128]
     async with factory() as session:
         source = await ActivityRecordRepository().list_account_records(
@@ -466,12 +416,10 @@ async def test_append_and_past_replay_match_full_reference_and_stop_reading_suff
 
 @pytest.mark.asyncio
 async def test_regressing_clock_rolls_back_batch(real_batch_app):
-    _, client, factory, _, devices, headers, _ = real_batch_app
+    _, _client, factory, accounts, devices, _, _ = real_batch_app
     source = batch(devices[0], [record(10, 10), record(11, 5)])
-    response = await client.post(
-        "/api/v1/activities/batches/legacy", headers=headers[0], json=source
-    )
-    assert response.status_code == 422
+    with pytest.raises(TerminalBatchError, match="projection_time_regression"):
+        await process_batch(factory, accounts[0], source)
     assert await counts(factory, devices[0]) == (0, 0)
 
 
@@ -484,15 +432,14 @@ async def test_regressing_clock_rolls_back_batch(real_batch_app):
 async def test_regressing_clock_against_stored_records_rolls_back_batch(
     real_batch_app, seconds
 ):
-    _app, client, factory, _, devices, headers, _ = real_batch_app
-    path = "/api/v1/activities/batches/legacy"
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
     stored = batch(devices[0], [record(0, 10), record(10, 100)])
-    assert (await client.post(path, headers=headers[0], json=stored)).status_code == 200
+    await process_batch(factory, accounts[0], stored)
     # Sequence 5 sits between the stored records, so it must be observed between
     # them; the record after both is in order on its own.
     source = batch(devices[0], [record(11, 200), record(5, seconds)])
-    response = await client.post(path, headers=headers[0], json=source)
-    assert response.status_code == 422
+    with pytest.raises(TerminalBatchError, match="projection_time_regression"):
+        await process_batch(factory, accounts[0], source)
     assert await counts(factory, devices[0]) == (2, 1)
 
 
@@ -500,20 +447,10 @@ async def test_regressing_clock_against_stored_records_rolls_back_batch(
 @pytest.mark.parametrize(
     "with_neighbours", [False, True], ids=["alone", "among_others"]
 )
-async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
+async def test_two_concurrent_transactions_reread_concurrent_event_id_winner(
     real_batch_app, monkeypatch, with_neighbours
 ):
-    from mosemo.entrypoints.api.main import create_app
-
-    _app, client, factory, accounts, devices, headers, _ = real_batch_app
-    second = create_app()
-    second.state.batch_runtime.config = second.state.batch_runtime.config.model_copy(
-        update={"enabled": False}
-    )
-    # The same session-free provider as the first app (no Redis).
-    second.dependency_overrides[get_current_account] = _app.dependency_overrides[
-        get_current_account
-    ]
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
     entered = asyncio.Event()
     release = asyncio.Event()
     arrivals = 0
@@ -538,29 +475,13 @@ async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
             records.append(record(2, 20))
     first_source = batch(devices[0], first_records)
     second_source = batch(devices[1], second_records)
-    async with (
-        LifespanManager(second) as manager,
-        httpx2.AsyncClient(
-            transport=httpx2.ASGITransport(app=manager.app, raise_app_exceptions=False),
-            base_url="http://test",
-        ) as other,
-    ):
-        requests = asyncio.gather(
-            client.post(
-                "/api/v1/activities/batches/legacy",
-                headers=headers[0],
-                json=first_source,
-            ),
-            other.post(
-                "/api/v1/activities/batches/legacy",
-                headers=headers[1],
-                json=second_source,
-            ),
-        )
-        await asyncio.wait_for(entered.wait(), 3)
-        release.set()
-        responses = await asyncio.wait_for(requests, 5)
-        assert [response.status_code for response in responses] == [200, 200]
+    processing = asyncio.gather(
+        process_batch(factory, accounts[0], first_source),
+        process_batch(factory, accounts[1], second_source),
+    )
+    await asyncio.wait_for(entered.wait(), 3)
+    release.set()
+    await asyncio.wait_for(processing, 5)
     async with factory() as session:
         receipts = [
             await session.get(
@@ -595,7 +516,7 @@ async def test_two_http_process_runtimes_reread_concurrent_event_id_winner(
 async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_processing(
     real_batch_app, monkeypatch, first_batch, fake_clock
 ):
-    _app, client, factory, accounts, devices, headers, _ = real_batch_app
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
 
     def context(name):
         return {
@@ -682,12 +603,9 @@ async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_proces
             raise RuntimeError("controlled failure after legacy rebuild")
 
         monkeypatch.setattr(ActivityRecordRepository, "create_many", fail_insert)
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-        )
-    ).status_code == (500 if first_batch == "rollback" else 200)
     if first_batch == "rollback":
+        with pytest.raises(RuntimeError, match="controlled failure"):
+            await process_batch(factory, accounts[0], payload)
         assert await counts(factory, devices[0]) == (len(stored), 0)
         async with factory() as session:
             rolled_back = await TimelineSegmentRepository().list_account_segments(
@@ -697,10 +615,7 @@ async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_proces
             (s.id, shape(s)) for s in original
         ]
         monkeypatch.setattr(ActivityRecordRepository, "create_many", original_insert)
-        response = await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-        )
-        assert response.status_code == 200
+    await process_batch(factory, accounts[0], payload)
     assert await counts(factory, devices[0]) == (
         len(stored) + (first_batch != "duplicate"),
         1,
@@ -719,11 +634,7 @@ async def test_first_receipt_rebuilds_legacy_tie_order_before_incremental_proces
         payload,
         batch(devices[0], [record(80, 230, context=context("E"))]),
     ]:
-        assert (
-            await client.post(
-                "/api/v1/activities/batches/legacy", headers=headers[0], json=following
-            )
-        ).status_code == 200
+        await process_batch(factory, accounts[0], following)
         assert pages == []
     await assert_matches_full_replay()
 
@@ -735,7 +646,7 @@ async def test_first_receipt_detects_legacy_clock_regression_without_rewriting_r
     from mosemo.observation.domain.activities import RecordType
     from mosemo.shared.domain.timezones import Timezone
 
-    _app, client, factory, _, devices, headers, _ = real_batch_app
+    _app, _client, factory, accounts, devices, _, _ = real_batch_app
     async with factory() as session:
         for sequence, second in [(0, 10), (1, 5)]:
             session.add(
@@ -752,11 +663,8 @@ async def test_first_receipt_detects_legacy_clock_regression_without_rewriting_r
             )
         await session.commit()
     payload = batch(devices[0], [record(2, 20)])
-    assert (
-        await client.post(
-            "/api/v1/activities/batches/legacy", headers=headers[0], json=payload
-        )
-    ).status_code == 422
+    with pytest.raises(TerminalBatchError, match="projection_time_regression"):
+        await process_batch(factory, accounts[0], payload)
     assert await counts(factory, devices[0]) == (2, 0)
 
 
@@ -798,8 +706,7 @@ async def test_legacy_commits_projection_retries_and_rolls_back_invalid_batch(
 async def test_normalized_retry_and_conflict_preserve_receipt_and_timeline(
     real_batch_app,
 ):
-    _, client, factory, accounts, devices, headers, _ = real_batch_app
-    path = "/api/v1/activities/batches/legacy"
+    _, _client, factory, accounts, devices, _, _ = real_batch_app
     payload = batch(devices[0], [record(0, 0), record(1, 10)])
 
     async def snapshot():
@@ -818,8 +725,7 @@ async def test_normalized_retry_and_conflict_preserve_receipt_and_timeline(
                 [(s.id, s.started_at, s.ended_at) for s in segments],
             )
 
-    first = await client.post(path, headers=headers[0], json=payload)
-    assert first.status_code == 200
+    first = await process_batch(factory, accounts[0], payload)
     original = await snapshot()
     # Different wire bytes and equivalent validated timestamps have the same hash.
     normalized = payload | {
@@ -828,19 +734,21 @@ async def test_normalized_retry_and_conflict_preserve_receipt_and_timeline(
             for item in payload["records"]
         ]
     }
-    retry = await client.post(
-        path,
-        headers=headers[0] | {"Content-Type": "application/json"},
-        content=json.dumps(normalized, indent=2, sort_keys=True),
+    retry = await process_batch(
+        factory,
+        accounts[0],
+        ActivityBatchRequest.model_validate_json(
+            json.dumps(normalized, indent=2, sort_keys=True)
+        ),
     )
-    assert retry.json() == first.json()
+    assert retry == first
     assert await snapshot() == original
     for changed in [
         payload | {"records": list(reversed(payload["records"]))},
         payload | {"records": [record(2, 20)]},
     ]:
-        conflict = await client.post(path, headers=headers[0], json=changed)
-        assert conflict.status_code == 409
+        with pytest.raises(TerminalBatchError, match="batch_content_conflict"):
+            await process_batch(factory, accounts[0], changed)
         assert await snapshot() == original
     assert await counts(factory, devices[0]) == (2, 1)
 

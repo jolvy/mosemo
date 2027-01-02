@@ -15,7 +15,11 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from mosemo.entrypoints.api.contexts import LABELING, OBSERVATION_ACCEPTANCE
+from mosemo.entrypoints.api.contexts import (
+    LABELING,
+    OBSERVATION,
+    OBSERVATION_ACCEPTANCE,
+)
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
 from mosemo.entrypoints.api.routes import v1_api_router
 from mosemo.identity.bootstrap import IdentityConfig, create_account_directory
@@ -4759,11 +4763,10 @@ def pin_api_clocks(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> None:
     pin_acceptance_clock(
         monkeypatch,
         OBSERVATION_ACCEPTANCE.accept_activity_batch,
-        OBSERVATION_ACCEPTANCE.process_legacy_activity_batch,
         clock=clock,
     )
     for reader in (
-        OBSERVATION_ACCEPTANCE.process_legacy_activity_batch._processor,
+        OBSERVATION.process_activity_batch._processor,
         LABELING.get_label_timeline,
         LABELING.get_segment_label_state,
         LABELING.confirm_segment_label,

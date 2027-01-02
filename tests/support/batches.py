@@ -1,4 +1,4 @@
-"""Direct batch processing for DB feature regressions, without a consumer."""
+"""Batch processing for DB feature regressions, without Kafka or a consumer."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, create_autospec, sentinel
 from uuid import UUID, uuid4
 
 import httpx2
+import pytest
 from asgi_lifespan import LifespanManager
 from fastapi import FastAPI
 from sqlalchemy import select
@@ -23,10 +24,13 @@ from mosemo.observation.application.activities import GetObservationTimeline
 from mosemo.observation.application.batches import (
     AcceptActivityBatch,
     ProcessLegacyActivityBatch,
+    TerminalBatchError,
 )
 from mosemo.observation.domain.activities import ActivityBatchReceipt
 from mosemo.observation.infrastructure.tables import activity_batch_receipts
 from mosemo.observation.presentation.activities.router import create_router
+from mosemo.observation.presentation.activities.schemas import ActivityBatchRequest
+from mosemo.observation.presentation.messages import ActivityRegistrationRequested
 from mosemo.platform.clock import utc_now
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 from mosemo.platform.providers import get_session
@@ -41,9 +45,23 @@ from tests.support.identity import (
 )
 
 
+class AcceptedBatches:
+    """Stands in for Kafka delivery: keeps what the accept route publishes."""
+
+    def __init__(self) -> None:
+        self.batches: dict[UUID, tuple[UUID, ActivityBatchRequest]] = {}
+
+    async def is_reachable(self) -> bool:
+        return True
+
+    async def publish(self, account_id: UUID, batch: ActivityBatchRequest) -> None:
+        self.batches[batch.batch_id] = (account_id, batch)
+
+
 class BatchClient(httpx2.AsyncClient):
     api: FastAPI
     session_factory: async_sessionmaker[AsyncSession]
+    accepted: AcceptedBatches
 
 
 @asynccontextmanager
@@ -51,6 +69,8 @@ async def batch_client(
     api: FastAPI, factory: async_sessionmaker[AsyncSession]
 ) -> AsyncIterator[BatchClient]:
     app = compose_messaging_app(api, BatchDeliveryConfig(enabled=False))
+    accepted = AcceptedBatches()
+    app.dependency_overrides[get_batch_publisher] = lambda: accepted
     async with (
         LifespanManager(app) as manager,
         BatchClient(
@@ -60,6 +80,7 @@ async def batch_client(
     ):
         client.api = app
         client.session_factory = factory
+        client.accepted = accepted
         yield client
 
 
@@ -77,6 +98,25 @@ async def receipt_for(
     return receipt
 
 
+async def process_batch(
+    factory: async_sessionmaker[AsyncSession],
+    account_id: UUID,
+    batch: dict[str, Any] | ActivityBatchRequest,
+) -> list[dict[str, str]]:
+    """Process a batch in a fresh session with the API's `ProcessActivityBatch`,
+    the use case the Consumer runs. Acceptance checks are not repeated.
+    """
+    from mosemo.entrypoints.api.contexts import OBSERVATION
+
+    message = ActivityRegistrationRequested.from_batch(
+        account_id, ActivityBatchRequest.model_validate(batch)
+    )
+    async with factory() as db_session:
+        return await OBSERVATION.process_activity_batch.execute(
+            db_session, account_id=account_id, batch=message.to_activity_batch()
+        )
+
+
 async def post_activity(
     client: httpx2.AsyncClient,
     *,
@@ -86,28 +126,41 @@ async def post_activity(
     expected_result: str | None = None,
     expected_failure: str | None = None,
 ) -> httpx2.Response:
+    """Send one record through the accept route, then process it if accepted.
+
+    A processed batch is answered with 200 and its record results. A rejected
+    request returns the accept route's response. `expected_failure` names the
+    error processing skips an accepted batch with; the response stays 202.
+    """
+    test_client = cast(BatchClient, client)
+    batch_id = batch_id or uuid4()
     batch = {
-        "batchId": str(batch_id or uuid4()),
+        "batchId": str(batch_id),
         "deviceId": json["deviceId"],
         "records": [{key: value for key, value in json.items() if key != "deviceId"}],
     }
     response = await client.post(
-        "/api/v1/activities/batches/legacy", headers=headers, json=batch
+        "/api/v1/activities/batches", headers=headers, json=batch
     )
+    if response.status_code != 202:
+        assert expected_failure is None, response.text
+        return response
+    account_id, accepted = test_client.accepted.batches.pop(batch_id)
     if expected_failure is not None:
-        expected = {
-            "FocusSessionInvalidTimeError": (409, "FOCUS_SESSION_CONFLICT"),
-            "FocusSessionNotFoundError": (404, "FOCUS_SESSION_NOT_FOUND"),
-        }[expected_failure]
-        assert response.status_code == expected[0]
-        assert response.json()["error"]["status"] == expected[1]
-    elif response.status_code == 200:
-        receipt = await receipt_for(client, response)
-        assert receipt.results[0]["eventId"] == json["eventId"]
-        assert receipt.results[0]["status"] in (
-            {expected_result} if expected_result else {"stored", "duplicate"}
-        )
-    return response
+        with pytest.raises(TerminalBatchError, match=expected_failure):
+            await process_batch(test_client.session_factory, account_id, accepted)
+        return response
+    results = await process_batch(test_client.session_factory, account_id, accepted)
+    processed = httpx2.Response(
+        200,
+        json={"batchId": str(batch_id), "status": "processed", "results": results},
+    )
+    receipt = await receipt_for(client, processed)
+    assert receipt.results[0]["eventId"] == json["eventId"]
+    assert receipt.results[0]["status"] in (
+        {expected_result} if expected_result else {"stored", "duplicate"}
+    )
+    return processed
 
 
 def make_app(api_config: ApiConfig, *, acceptance_clock: Clock | None = None):

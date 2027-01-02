@@ -4,7 +4,7 @@ Both HTTP acceptance paths reject records observed more than 24 hours before
 the server's acceptance time or after it. Tests that send records at fixed past
 times request `acceptance_clock` and set its `now` before each request; tests
 that do not request it keep the real clock. Only the acceptance clock changes:
-the legacy projection clock keeps its own value.
+batch processing clocks keep their own value.
 
 `focus_session_clock` does the same for the focus session start and completion
 time range.

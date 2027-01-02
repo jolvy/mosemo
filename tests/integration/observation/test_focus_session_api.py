@@ -347,7 +347,8 @@ async def test_invalid_activity_focus_link_rolls_back_and_retains_original(
         if invalid_link == "time"
         else "FocusSessionNotFoundError",
     )
-    assert response.status_code == (409 if invalid_link == "time" else 404)
+    # Accepted, then skipped by processing.
+    assert response.status_code == 202
     async with factory() as session:
         assert await session.get(ActivityRecord, activity["eventId"]) is None
 
@@ -694,7 +695,6 @@ def use_outage(monkeypatch: pytest.MonkeyPatch, outage: OutagePeriod) -> None:
     pin_acceptance_clock(
         monkeypatch,
         OBSERVATION_ACCEPTANCE.accept_activity_batch,
-        OBSERVATION_ACCEPTANCE.process_legacy_activity_batch,
         OBSERVATION_ACCEPTANCE.start_focus_session,
         clock=FakeClock(ACCEPTED_AT),
         outage=outage,

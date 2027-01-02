@@ -66,6 +66,7 @@ from mosemo.platform.providers import get_event_dispatcher, get_http_client
 from mosemo.platform.redis.client import create_redis_client
 from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.agent import FakeAnswerModel, add_conversation
+from tests.support.batches import process_batch
 from tests.support.identity import (
     current_account_provider,
     delete_accounts,
@@ -1013,10 +1014,7 @@ async def prepare(world: World) -> None:
         "deviceId": str(world.device_id),
         "records": records,
     }
-    stored = await send(
-        world, ("POST", "/api/v1/activities/batches/legacy"), Call(body=batch)
-    )
-    assert stored.status_code == 200, stored.text
+    await process_batch(SESSIONS, world.account_id, batch)
     async with SESSIONS() as session:
         account = await session.get(Account, world.account_id)
         assert account is not None
