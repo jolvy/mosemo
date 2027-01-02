@@ -24,17 +24,21 @@ from mosemo.observation.domain.timeline import (
     SegmentType,
     timeline_changed,
 )
-from mosemo.observation.infrastructure.tables import (
-    activity_records,
-    activity_timeline_segments,
-)
+from mosemo.observation.infrastructure.tables import activity_timeline_segments
 from mosemo.platform.database.persistence import (
     AccountLockTimeoutError,
     lock_account,
 )
 
 segments = activity_timeline_segments
-records = activity_records
+
+# The order of the segments' first records: `observation_key` over stored columns.
+_EVENT_ORDER = (
+    segments.c.started_at,
+    segments.c.first_device_id,
+    segments.c.first_sequence,
+    segments.c.first_event_id,
+)
 
 _INFINITY = literal_column("'infinity'::timestamptz")
 _MINUS_INFINITY = literal_column("'-infinity'::timestamptz")
@@ -65,12 +69,7 @@ class TimelineSegmentRepository:
         return await db_session.scalar(
             _ordered_account_segments(account_id)
             .order_by(None)
-            .order_by(
-                segments.c.started_at.desc(),
-                records.c.device_id.desc(),
-                records.c.sequence.desc(),
-                records.c.event_id.desc(),
-            )
+            .order_by(*(column.desc() for column in _EVENT_ORDER))
             .limit(1)
         )
 
@@ -83,38 +82,30 @@ class TimelineSegmentRepository:
         through: datetime | None = None,
     ) -> list[ActivityTimelineSegment]:
         # Page only the calculated prefix, never pre-read the unaffected suffix.
-        base = (
-            select(
-                ActivityTimelineSegment,
-                records.c.device_id,
-                records.c.sequence,
-                records.c.event_id,
-            )
-            .join(records, segments.c.first_event_id == records.c.event_id)
-            .where(segments.c.account_id == account_id, segments.c.started_at >= start)
+        base = select(ActivityTimelineSegment).where(
+            segments.c.account_id == account_id, segments.c.started_at >= start
         )
         if through is not None:
             base = base.where(segments.c.started_at <= through)
         after = None
         found: list[ActivityTimelineSegment] = []
-        ordering = (
-            segments.c.started_at,
-            records.c.device_id,
-            records.c.sequence,
-            records.c.event_id,
-        )
         while True:
             statement = base
             if after is not None:
-                statement = statement.where(tuple_(*ordering) > after)
-            rows = (
-                await db_session.execute(statement.order_by(*ordering).limit(128))
+                statement = statement.where(tuple_(*_EVENT_ORDER) > after)
+            page = (
+                await db_session.scalars(statement.order_by(*_EVENT_ORDER).limit(128))
             ).all()
-            if not rows:
+            if not page:
                 return found
-            found.extend(row[0] for row in rows)
-            last = rows[-1]
-            after = (last[0].started_at, last[1], last[2], last[3])
+            found.extend(page)
+            last = page[-1]
+            after = (
+                last.started_at,
+                last.first_device_id,
+                last.first_sequence,
+                last.first_event_id,
+            )
 
     async def list_account_segments(
         self,
@@ -423,12 +414,6 @@ def _ordered_account_segments(
 ) -> Select[tuple[ActivityTimelineSegment]]:
     return (
         select(ActivityTimelineSegment)
-        .join(records, segments.c.first_event_id == records.c.event_id)
         .where(segments.c.account_id == account_id)
-        .order_by(
-            segments.c.started_at,
-            records.c.device_id,
-            records.c.sequence,
-            records.c.event_id,
-        )
+        .order_by(*_EVENT_ORDER)
     )

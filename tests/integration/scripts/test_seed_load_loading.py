@@ -32,6 +32,8 @@ SEGMENT_COLUMNS = (
     "started_at",
     "ended_at",
     "first_event_id",
+    "first_device_id",
+    "first_sequence",
     "last_event_id",
     "last_observed_at",
     "context",

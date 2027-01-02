@@ -142,6 +142,8 @@ class SourceSeed:
             started_at=at(start),
             ended_at=None if end is None else at(end),
             first_event_id=first.event_id,
+            first_device_id=first.device_id,
+            first_sequence=first.sequence,
             last_event_id=final.event_id,
             last_observed_at=last_observed_at,
             context=context,
@@ -159,6 +161,8 @@ class SourceSeed:
             started_at=at(start),
             ended_at=None if end is None else at(end),
             first_event_id=first.event_id,
+            first_device_id=first.device_id,
+            first_sequence=first.sequence,
             reason="user_paused",
         )
         self.session.add(segment)

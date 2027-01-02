@@ -46,6 +46,9 @@ class ActivityTimelineSegment(AggregateRoot):
     started_at: datetime
     ended_at: datetime | None = None
     first_event_id: UUID
+    # The first record's sort values, kept so reads do not need the record.
+    first_device_id: UUID
+    first_sequence: int
     last_event_id: UUID | None = None
     last_observed_at: datetime | None = None
     context: dict[str, object] | None = None
@@ -128,6 +131,8 @@ def segment_version(
 class ProjectedActivity:
     started_at: datetime
     first_event_id: UUID
+    first_device_id: UUID
+    first_sequence: int
     last_event_id: UUID
     last_observed_at: datetime
     context: dict[str, object]
@@ -174,6 +179,8 @@ class ProjectedActivity:
             started_at=self.started_at,
             ended_at=self.ended_at,
             first_event_id=self.first_event_id,
+            first_device_id=self.first_device_id,
+            first_sequence=self.first_sequence,
             last_event_id=self.last_event_id,
             last_observed_at=self.last_observed_at,
             context=self.context,
@@ -196,6 +203,8 @@ class ProjectedActivity:
 class ProjectedGap:
     started_at: datetime
     first_event_id: UUID
+    first_device_id: UUID
+    first_sequence: int
     reason: str
     ended_at: datetime | None = None
 
@@ -234,6 +243,8 @@ class ProjectedGap:
             started_at=self.started_at,
             ended_at=self.ended_at,
             first_event_id=self.first_event_id,
+            first_device_id=self.first_device_id,
+            first_sequence=self.first_sequence,
             last_event_id=None,
             last_observed_at=None,
             context=None,
@@ -352,6 +363,8 @@ class TimelineProjection:
             ProjectedActivity(
                 started_at=record.observed_at,
                 first_event_id=record.event_id,
+                first_device_id=record.device_id,
+                first_sequence=record.sequence,
                 last_event_id=record.event_id,
                 last_observed_at=record.observed_at,
                 context=context,
@@ -373,6 +386,8 @@ class TimelineProjection:
             ProjectedGap(
                 started_at=record.observed_at,
                 first_event_id=record.event_id,
+                first_device_id=record.device_id,
+                first_sequence=record.sequence,
                 reason=cast(str, record.payload["reason"]),
             )
         )

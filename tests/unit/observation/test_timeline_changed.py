@@ -27,6 +27,8 @@ def stored_activity(
         started_at=at(start),
         ended_at=None if end is None else at(end),
         first_event_id=first_event or uuid4(),
+        first_device_id=uuid4(),
+        first_sequence=0,
         last_event_id=uuid4(),
         last_observed_at=at(last),
         context={"kind": "opaque"},
@@ -39,6 +41,8 @@ def stored_gap(start: int) -> ActivityTimelineSegment:
         segment_type=SegmentType.CAPTURE_GAP,
         started_at=at(start),
         first_event_id=uuid4(),
+        first_device_id=uuid4(),
+        first_sequence=0,
         reason="user_paused",
     )
 
@@ -54,6 +58,8 @@ def test_same_segments_are_no_change() -> None:
     same = ProjectedActivity(
         started_at=old.started_at,
         first_event_id=old.first_event_id,
+        first_device_id=old.first_device_id,
+        first_sequence=old.first_sequence,
         last_event_id=old.last_event_id or uuid4(),
         last_observed_at=at(10),
         context={"kind": "opaque"},
@@ -70,7 +76,9 @@ def test_range_covers_removed_and_added_recorded_ends() -> None:
         ACCOUNT, removed=[stored_activity(0, 10, None)], added=[]
     ) == changed(0, 10)
     assert timeline_changed(
-        ACCOUNT, removed=[], added=[ProjectedGap(at(5), uuid4(), "user_paused")]
+        ACCOUNT,
+        removed=[],
+        added=[ProjectedGap(at(5), uuid4(), uuid4(), 0, "user_paused")],
     ) == changed(5, 5)
     assert timeline_changed(ACCOUNT, removed=[stored_gap(30)], added=[]) == changed(
         30, 30
@@ -83,6 +91,8 @@ def test_range_covers_removed_and_added_recorded_ends() -> None:
             ProjectedActivity(
                 started_at=at(10),
                 first_event_id=uuid4(),
+                first_device_id=uuid4(),
+                first_sequence=0,
                 last_event_id=uuid4(),
                 last_observed_at=at(20),
                 context={"kind": "opaque"},

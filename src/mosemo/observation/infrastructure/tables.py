@@ -195,6 +195,8 @@ activity_timeline_segments = Table(
         ),
         nullable=False,
     ),
+    Column("first_device_id", Uuid, nullable=False),
+    Column("first_sequence", BigInteger, nullable=False),
     Column(
         "last_event_id",
         Uuid,

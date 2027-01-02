@@ -116,7 +116,7 @@ BEGIN
 
     -- 구간: 마지막 레코드가 이 묶음에 있는 활동 구간(last_event_id FK가 묶음 COMMIT에서 검사됨) + 공백 구간(첫 레코드 = 일시정지 레코드 kg-1)
     t := clock_timestamp();
-    INSERT INTO activity_timeline_segments (id, account_id, segment_type, started_at, ended_at, first_event_id, last_event_id, last_observed_at, context, reason)
+    INSERT INTO activity_timeline_segments (id, account_id, segment_type, started_at, ended_at, first_event_id, last_event_id, last_observed_at, context, reason, first_device_id, first_sequence)
     SELECT * FROM (
       SELECT x7b_v7(x7b_wall(ds, x7b_a(r.phase, x7b_s0(s))), 'g' || r.u || '.' || p_dn || '.' || s), r.account_id, 'activity',
              x7b_wall(ds, x7b_a(r.phase, x7b_s0(s))),
@@ -124,13 +124,13 @@ BEGIN
              x7b_ev(ds, r.phase, r.u, p_dn, x7b_s0(s)),
              x7b_ev(ds, r.phase, r.u, p_dn, CASE WHEN s = 409 THEN 5499 ELSE x7b_s0(s + 1) - 1 END),
              x7b_wall(ds, x7b_a(r.phase, CASE WHEN s = 409 THEN 5499 ELSE x7b_s0(s + 1) - 1 END)),
-             x.ctx, NULL::text
+             x.ctx, NULL::text, r.device_id, p_dn::bigint * 10000 + x7b_s0(s)
       FROM x7b_kr r
       CROSS JOIN LATERAL generate_series(((r.kf + 1) * 410 + 5499) / 5500 - 1, ((r.kt + 2) * 410 + 5499) / 5500 - 2) s  -- 마지막 레코드가 이 묶음에 있는 구간(닫힐 때 기록)
       JOIN x7b_ctx x ON x.i = (r.u + s) % 8
       UNION ALL
       SELECT x7b_v7(ds + interval '4 hours', 'gap' || r.u || '.' || p_dn), r.account_id, 'capture_gap',
-             ds + interval '4 hours', ds + interval '5 hours', x7b_ev(ds, r.phase, r.u, p_dn, kg - 1), NULL, NULL, NULL, 'screen_sleep'
+             ds + interval '4 hours', ds + interval '5 hours', x7b_ev(ds, r.phase, r.u, p_dn, kg - 1), NULL, NULL, NULL, 'screen_sleep', r.device_id, p_dn::bigint * 10000 + kg - 1
       FROM x7b_kr r CROSS JOIN LATERAL (SELECT ceil((14400 - r.phase) / stp)::int AS kg) q
       WHERE kg - 1 BETWEEN r.kf AND r.kt
     ) z ORDER BY 4, 2;

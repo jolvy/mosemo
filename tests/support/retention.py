@@ -109,7 +109,11 @@ async def _seed_focus_session(
 
 
 async def _seed_labeling(
-    session: AsyncSession, account_id: UUID, event_ids: list[UUID], label_id: UUID
+    session: AsyncSession,
+    account_id: UUID,
+    device_id: UUID,
+    event_ids: list[UUID],
+    label_id: UUID,
 ) -> None:
     await session.execute(
         insert(activity_timeline_segments).values(
@@ -118,6 +122,8 @@ async def _seed_labeling(
             started_at=START,
             ended_at=START + timedelta(minutes=1),
             first_event_id=event_ids[0],
+            first_device_id=device_id,
+            first_sequence=0,
             reason="test",
         )
     )
@@ -208,7 +214,7 @@ async def seed_account(
             .where(activity_records.c.event_id == event_ids[-1])
             .values(focus_session_id=session_id)
         )
-        await _seed_labeling(session, account_id, event_ids, label_id)
+        await _seed_labeling(session, account_id, device_id, event_ids, label_id)
         await session.execute(
             insert(activity_batch_receipts).values(
                 account_id=account_id,

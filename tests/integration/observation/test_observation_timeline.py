@@ -781,6 +781,8 @@ async def test_projection_database_rejects_wrong_kind_fields(
         "started_at": record.observed_at,
         "ended_at": record.observed_at,
         "first_event_id": record.event_id,
+        "first_device_id": device_id,
+        "first_sequence": record.sequence,
         "last_event_id": record.event_id,
         "last_observed_at": record.observed_at,
         "context": {"kind": "opaque"},
@@ -811,9 +813,9 @@ async def test_projection_database_rejects_unsupported_segment_type(
             text(
                 "INSERT INTO activity_timeline_segments "
                 "(id, account_id, segment_type, started_at, "
-                "first_event_id) "
+                "first_event_id, first_device_id, first_sequence) "
                 "VALUES (:segment_id, :account_id, :segment_type, "
-                ":started_at, :first_event_id)"
+                ":started_at, :first_event_id, :first_device_id, 1)"
             ),
             {
                 "segment_id": uuid4(),
@@ -821,6 +823,7 @@ async def test_projection_database_rejects_unsupported_segment_type(
                 "segment_type": "unsupported",
                 "started_at": record.observed_at,
                 "first_event_id": record.event_id,
+                "first_device_id": device_id,
             },
         )
 

@@ -34,6 +34,7 @@ THRESHOLD_REVISION = "d2e3f4a5b6c7"
 EMBEDDING_REVISION = "e3f4a5b6c7d8"
 ANSWER_STOP_REVISION = "f4a5b6c7d8e9"
 DROP_AUTH_CODES_REVISION = "a5b6c7d8e9f0"
+SEGMENT_SORT_REVISION = "b6c7d8e9f0a1"
 # Drift that already existed at c9d0e1f2a3b4; any other difference fails.
 ALLOWED_METADATA_DRIFT = [
     ("modify_type", "activity_records", "timezone_id"),
@@ -264,7 +265,7 @@ def test_schema_migration_round_trip_and_label_backfill(
     integration_database_url: str,
 ) -> None:
     config = alembic_config(integration_database_url)
-    assert ScriptDirectory.from_config(config).get_heads() == [DROP_AUTH_CODES_REVISION]
+    assert ScriptDirectory.from_config(config).get_heads() == [SEGMENT_SORT_REVISION]
     # The assertions below describe the schema up to the batch receipts revision.
     command.downgrade(config, RECEIPT_REVISION)
     account_id = uuid4()
@@ -1986,3 +1987,147 @@ def test_auth_code_drop_migration_drops_the_table_and_downgrade_recreates_it(
         "native_auth_codes_account_id_fkey",
         "native_auth_codes_pkey",
     ]
+
+
+async def insert_segments_without_sort_values(database_url: str) -> dict[str, Any]:
+    """Two devices observing at the same time, as the previous revision stored it.
+
+    Event ids run against the device order, so only the devices and sequences
+    give the segment order.
+    """
+    account_id = uuid4()
+    low, high = sorted((uuid4(), uuid4()))
+    later_event, middle_event, earlier_event = sorted((uuid4(), uuid4(), uuid4()))
+    records = [
+        (earlier_event, low, 7),
+        (middle_event, low, 8),
+        (later_event, high, 3),
+    ]
+    at = datetime(2026, 9, 14, tzinfo=UTC)
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            await connection.execute(
+                text(
+                    "INSERT INTO accounts (id, provider, provider_subject) "
+                    "VALUES (:id, 'KAKAO', :subject)"
+                ),
+                {"id": account_id, "subject": f"migration-{account_id}"},
+            )
+            for device_id in (low, high):
+                await connection.execute(
+                    text(
+                        "INSERT INTO devices (id, account_id, idempotency_key) "
+                        "VALUES (:id, :account_id, :id)"
+                    ),
+                    {"id": device_id, "account_id": account_id},
+                )
+            for event_id, device_id, sequence in records:
+                values = {
+                    "event_id": event_id,
+                    "device_id": device_id,
+                    "sequence": sequence,
+                    "account_id": account_id,
+                    "segment_id": uuid4(),
+                    "at": at,
+                }
+                await connection.execute(
+                    text(
+                        "INSERT INTO activity_records (event_id, device_id, sequence, "
+                        "record_type, observed_at, timezone_id, utc_offset_minutes, "
+                        "payload) VALUES (:event_id, :device_id, :sequence, "
+                        "'collection_state_changed', :at, 'Asia/Seoul', 540, '{}')"
+                    ),
+                    values,
+                )
+                await connection.execute(
+                    text(
+                        "INSERT INTO activity_timeline_segments (id, account_id, "
+                        "segment_type, started_at, ended_at, first_event_id, reason) "
+                        "VALUES (:segment_id, :account_id, 'capture_gap', :at, :at, "
+                        ":event_id, 'user_paused')"
+                    ),
+                    values,
+                )
+    finally:
+        await engine.dispose()
+    return {"account_id": account_id, "records": records}
+
+
+async def segment_sort_state(database_url: str, account_id: UUID) -> dict[str, Any]:
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            columns = (
+                await connection.execute(
+                    text(
+                        "SELECT column_name, data_type, is_nullable "
+                        "FROM information_schema.columns "
+                        "WHERE table_name = 'activity_timeline_segments' "
+                        "AND column_name IN ('first_device_id', 'first_sequence') "
+                        "ORDER BY column_name"
+                    )
+                )
+            ).all()
+            segment_count = await connection.scalar(
+                text(
+                    "SELECT count(*) FROM activity_timeline_segments "
+                    "WHERE account_id = :account_id"
+                ),
+                {"account_id": account_id},
+            )
+            ordered: list[tuple[Any, ...]] = []
+            if columns:
+                rows = await connection.execute(
+                    text(
+                        "SELECT first_event_id, first_device_id, first_sequence "
+                        "FROM activity_timeline_segments "
+                        "WHERE account_id = :account_id ORDER BY started_at, "
+                        "first_device_id, first_sequence, first_event_id"
+                    ),
+                    {"account_id": account_id},
+                )
+                ordered = [tuple(row) for row in rows]
+    finally:
+        await engine.dispose()
+    return {
+        "columns": [tuple(column) for column in columns],
+        "segments": segment_count,
+        "ordered": ordered,
+    }
+
+
+def test_segment_sort_migration_fills_existing_rows_and_drops_the_columns(
+    integration_database_url: str,
+) -> None:
+    config = alembic_config(integration_database_url)
+    command.downgrade(config, DROP_AUTH_CODES_REVISION)
+    try:
+        inserted = asyncio.run(
+            insert_segments_without_sort_values(integration_database_url)
+        )
+        account_id = inserted["account_id"]
+        command.upgrade(config, SEGMENT_SORT_REVISION)
+        upgraded = asyncio.run(segment_sort_state(integration_database_url, account_id))
+        command.downgrade(config, DROP_AUTH_CODES_REVISION)
+        downgraded = asyncio.run(
+            segment_sort_state(integration_database_url, account_id)
+        )
+        command.upgrade(config, SEGMENT_SORT_REVISION)
+        upgraded_again = asyncio.run(
+            segment_sort_state(integration_database_url, account_id)
+        )
+        asyncio.run(delete_accounts_by_id(integration_database_url, account_id))
+    finally:
+        command.upgrade(config, "head")
+
+    assert upgraded == {
+        "columns": [
+            ("first_device_id", "uuid", "NO"),
+            ("first_sequence", "bigint", "NO"),
+        ],
+        "segments": 3,
+        "ordered": inserted["records"],
+    }
+    assert downgraded == {"columns": [], "segments": 3, "ordered": []}
+    assert upgraded_again == upgraded
