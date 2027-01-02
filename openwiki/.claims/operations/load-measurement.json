@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6633d5e971e1c07f4a68dc1ae06f487e61a4641b5a086f4d68ed7f4469e79145",
+  "pageVersion": "sha256:2a83871316719e7d1b561f40dcda05c3be98987b5512d046255f7a71fa3456d1",
   "claims": [
     {
       "id": "claim_34da0c15bde84504ad7669648c70aa23",
@@ -127,10 +127,24 @@
           "version": "repo-lines-v1:sha256:b069c65af6a684eb6ae25ca32fb45c8d108c83e9c4c5c29184d16e2887f68b60:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZGZhMDliNmI0YzNkODQ4N2Y0MDEyZGQyYTRiOTM4NGNjMTEzNGUwYTU2ZjBmZmRjZTA5NjFlZjU1M2Y3ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmMjQ1MTUxODQzYzYzMWExOGY0ZTU5Y2NhZDI4OGQ4NmMxMTVkOGVkMjdiZDBkYTRlMDA5MTY4NGU0ZjAzNTYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_26cc58eba53c4790b8791ed2dba54dc0",
+      "statement": "Flink 모아 쓰기 비교에서 초당 102묶음은 앱이 60초마다 한 묶음을 보낼 때 동시 약 6천 명에 해당하며, 하루 1천 명이 모두 동시에 써도 약 초당 17묶음이라 시험한 부하는 그 약 6배다.",
+      "evidence": [
+        {
+          "resource": "repo://infra/measurement/flink-buffering-report.md#L245-L245",
+          "version": "repo-lines-v1:sha256:ada98f553df65710e638d80e54b81df597f75731e69e60254f1b78c350287a38:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRhOThmNTUzZGY2NTcxMGU2MzhkODBlNTRiODFkZjU5N2Y3NTczMWU2OWU2MDI1NGYxYjc4YzM1MDI4N2EzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRhOThmNTUzZGY2NTcxMGU2MzhkODBlNTRiODFkZjU5N2Y3NTczMWU2OWU2MDI1NGYxYjc4YzM1MDI4N2EzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDA3MzM3MGNmNWQ0Njk2ZjFiMzA2M2U4ZjAwMTc0MDA3NjNhY2EzYmJlMGY4MTI5YWY5NjZkMGZjNmUwOTQ0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzk5ZGEzZmMwYTcwM2RmZjViMzBmYmExNGY0MzIxYjBjMjIyY2QyZjIwYzYzMzk0NjVlYWQ0YzRkOTUyZWJhNiJ9"
+        },
+        {
+          "resource": "repo://infra/measurement/flink-buffering-report.md#L65-L68",
+          "version": "repo-lines-v1:sha256:b3e29f1b101b19d3908a5789bcdfc36c0b73d6d29b3a458ff821e00ad1ed0fd1:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWIyOTljYzk1YWUwZWQxMGFmMDg5MjQzODA5YTcxODRhNGRjN2NlNTA5MDE1MDYwNzljZmRjZWMxNDYxYWVhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmVhN2E1ODljZjk4MzgzYzk4NjBlYjVkMTcyNzUyMTNmODVjNjhkNzk0ZDI5ZDFmMTQwZWE5NWJiNjZmNGY3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGUwYzE4ZTY2ZDcyZDEwODQwNWI1YzY4Yzg4ODA4YjQwMjU4ODBlMmE3ZTc3ZDkyMjllYmNmMDFkZDQ5OWY3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDE5OWU2N2VlMWVlN2RiZGJkYzc0ZGU0NmNmMmM1YmUwNTk2Zjc3ZWNlYTJhMjQ0YmE0NGVkOTliMmZmMGYwNiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-27T06:12:04.741Z"
+    "at": "2027-01-02T11:39:26.842Z"
   }
 }
