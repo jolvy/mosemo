@@ -1,6 +1,6 @@
 """Opt-in acceptance time for the activity batch routes.
 
-Both HTTP acceptance paths reject records observed more than 24 hours before
+The HTTP accept route rejects records observed more than 24 hours before
 the server's acceptance time or after it. Tests that send records at fixed past
 times request `acceptance_clock` and set its `now` before each request; tests
 that do not request it keep the real clock. Only the acceptance clock changes:
@@ -44,7 +44,7 @@ def pin_acceptance_clock(
 @pytest.fixture
 def acceptance_clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
     """The acceptance clock of the API's import-time `OBSERVATION_ACCEPTANCE`
-    batch use cases, without an outage period.
+    batch use case, without an outage period.
 
     Starts at the real current time; set `now` (or `advance`) before a request
     to accept that request's records at another time.
@@ -54,7 +54,6 @@ def acceptance_clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
     return pin_acceptance_clock(
         monkeypatch,
         OBSERVATION_ACCEPTANCE.accept_activity_batch,
-        OBSERVATION_ACCEPTANCE.process_legacy_activity_batch,
         clock=FakeClock(utc_now()),
     )
 

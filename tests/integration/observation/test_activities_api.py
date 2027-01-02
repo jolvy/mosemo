@@ -12,10 +12,7 @@ from mosemo.entrypoints.api.middleware import BatchBodyLimitMiddleware
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.observation.application.acceptance import AcceptanceClock
 from mosemo.observation.application.activities import GetObservationTimeline
-from mosemo.observation.application.batches import (
-    AcceptActivityBatch,
-    ProcessLegacyActivityBatch,
-)
+from mosemo.observation.application.batches import AcceptActivityBatch
 from mosemo.observation.application.timeline import ObservedSegment
 from mosemo.observation.domain.activities import OutagePeriod
 from mosemo.observation.domain.timeline import ActivityTimelineKind
@@ -67,9 +64,6 @@ def make_app(
                 acceptance_clock=AcceptanceClock(
                     clock=acceptance_clock or FakeClock(ACCEPTED_AT), outage=outage
                 ),
-            ),
-            process_legacy_activity_batch=create_autospec(
-                ProcessLegacyActivityBatch, instance=True
             ),
             get_observation_timeline=service,
             get_batch_publisher=get_batch_publisher,

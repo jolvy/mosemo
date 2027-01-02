@@ -359,7 +359,6 @@ from mosemo.entrypoints.api.contexts import OBSERVATION_ACCEPTANCE as acceptance
 
 for use_case in (
     acceptance.accept_activity_batch,
-    acceptance.process_legacy_activity_batch,
     acceptance.start_focus_session,
 ):
     outage = use_case._acceptance_clock().outage
@@ -379,7 +378,7 @@ def test_api_starts_with_an_outage_period_that_every_acceptance_use_case_reads()
     )
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.splitlines() == [f"{start} {end}"] * 3
+    assert result.stdout.splitlines() == [f"{start} {end}"] * 2
 
 
 def test_api_fails_at_startup_with_an_invalid_outage_period() -> None:

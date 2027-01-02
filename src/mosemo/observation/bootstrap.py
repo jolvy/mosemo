@@ -12,7 +12,6 @@ from mosemo.observation.application.activities import (
 from mosemo.observation.application.batches import (
     AcceptActivityBatch,
     ProcessActivityBatch,
-    ProcessLegacyActivityBatch,
     TerminalBatchError,
 )
 from mosemo.observation.application.focus_session_log import FocusSessionLog
@@ -113,13 +112,6 @@ class ObservationAcceptance:
         self.accept_activity_batch = AcceptActivityBatch(
             accounts=accounts, devices=devices, acceptance_clock=acceptance_clock
         )
-        self.process_legacy_activity_batch = ProcessLegacyActivityBatch(
-            accounts=accounts,
-            devices=devices,
-            dispatcher=dispatcher,
-            clock=clock,
-            acceptance_clock=acceptance_clock,
-        )
         self.start_focus_session = StartFocusSession(
             accounts=accounts,
             focus_sessions=FocusSessionRepository(),
@@ -171,7 +163,6 @@ class Observation:
     ) -> APIRouter:
         return create_activities_router(
             accept_activity_batch=acceptance.accept_activity_batch,
-            process_legacy_activity_batch=acceptance.process_legacy_activity_batch,
             get_observation_timeline=self.get_observation_timeline,
             get_batch_publisher=get_batch_publisher,
         )

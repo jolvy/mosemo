@@ -842,7 +842,6 @@ BASE_REQUESTS: dict[Operation, tuple[BaseRequest, ...]] = {
     ("DELETE", "/api/v1/accounts/me"): (BaseRequest(own_account_deletion),),
     ("GET", "/api/v1/accounts/me"): (BaseRequest(no_input),),
     ("POST", "/api/v1/activities/batches"): (BaseRequest(activity_batch),),
-    ("POST", "/api/v1/activities/batches/legacy"): (BaseRequest(activity_batch),),
     ("POST", "/api/v1/activities/label-confirmations"): (
         BaseRequest(label_confirmations),
         BaseRequest(unclassified_confirmations),

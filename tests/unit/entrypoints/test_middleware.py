@@ -181,6 +181,7 @@ def _response(sent: list[Message]) -> tuple[int, dict[bytes, bytes], object]:
 
 
 COMPLETION = "/api/v1/focus-sessions/00000000-0000-0000-0000-000000000000/completion"
+BATCHES = "/api/v1/activities/batches"
 
 
 @pytest.mark.asyncio
@@ -294,25 +295,19 @@ async def test_body_limit_stops_when_client_disconnects_before_body() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "path", ["/api/v1/activities/batches", "/api/v1/activities/batches/legacy"]
-)
-async def test_body_limit_leaves_batch_posts_to_the_batch_limit(path: str) -> None:
+async def test_body_limit_leaves_batch_posts_to_the_batch_limit() -> None:
     message = {"type": "http.request", "body": b"x" * 300 * 1024, "more_body": False}
 
-    received, sent = await _run_body_limit(_http_scope(path, "POST"), [message])
+    received, sent = await _run_body_limit(_http_scope(BATCHES, "POST"), [message])
 
     assert received == [message]
     assert sent == []
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "path", ["/api/v1/activities/batches", "/api/v1/activities/batches/legacy"]
-)
-async def test_body_limit_bounds_other_methods_on_batch_paths(path: str) -> None:
+async def test_body_limit_bounds_other_methods_on_batch_paths() -> None:
     received, sent = await _run_body_limit(
-        _http_scope(path, "PUT"),
+        _http_scope(BATCHES, "PUT"),
         [{"type": "http.request", "body": b"x" * 300 * 1024, "more_body": False}],
     )
 

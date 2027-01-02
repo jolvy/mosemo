@@ -23,7 +23,6 @@ from mosemo.observation.application.acceptance import AcceptanceClock
 from mosemo.observation.application.activities import GetObservationTimeline
 from mosemo.observation.application.batches import (
     AcceptActivityBatch,
-    ProcessLegacyActivityBatch,
     TerminalBatchError,
 )
 from mosemo.observation.domain.activities import ActivityBatchReceipt
@@ -35,7 +34,6 @@ from mosemo.platform.clock import utc_now
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 from mosemo.platform.providers import get_session
 from mosemo.shared.application.clock import Clock
-from mosemo.shared.application.events import EventDispatcher
 from mosemo.shared.presentation.current_account import get_current_account
 from tests.support.acceptance import FIXED_ACCEPTED_AT
 from tests.support.clock import FakeClock
@@ -178,13 +176,6 @@ def make_app(api_config: ApiConfig, *, acceptance_clock: Clock | None = None):
         create_router(
             accept_activity_batch=AcceptActivityBatch(
                 accounts=accounts, devices=devices, acceptance_clock=acceptance
-            ),
-            process_legacy_activity_batch=ProcessLegacyActivityBatch(
-                accounts=accounts,
-                devices=devices,
-                dispatcher=EventDispatcher(),
-                clock=utc_now,
-                acceptance_clock=acceptance,
             ),
             get_observation_timeline=create_autospec(
                 GetObservationTimeline, instance=True

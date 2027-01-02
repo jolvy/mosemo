@@ -10,8 +10,6 @@ from mosemo.observation.application.activities import GetObservationTimeline
 from mosemo.observation.application.batches import (
     AcceptActivityBatch,
     ActivityBatchSummary,
-    ProcessLegacyActivityBatch,
-    TerminalBatchError,
 )
 from mosemo.observation.application.ports import (
     ActivityBatchPublisher,
@@ -21,21 +19,17 @@ from mosemo.observation.domain.activities import (
     ActivityDeviceNotFoundError,
     ActivityRecordOutsideAcceptanceWindowError,
 )
-from mosemo.observation.domain.timeline import ActivityTimelineBusyError
 from mosemo.observation.presentation.activities.mappers import (
-    activity_batch,
     timeline_segment_response,
 )
 from mosemo.observation.presentation.activities.schemas import (
-    ActivityBatchProcessedResponse,
-    ActivityBatchRecordResult,
     ActivityBatchRequest,
     ActivityBatchResponse,
     TimelineSegmentResponse,
 )
 from mosemo.observation.presentation.dependencies import SessionDep
 from mosemo.observation.presentation.errors import ObservationErrorCode
-from mosemo.shared.errors import ApiErrorCode, ApiException, CommonErrorCode
+from mosemo.shared.errors import ApiException, CommonErrorCode
 from mosemo.shared.openapi import api_error_responses
 from mosemo.shared.presentation.current_account import CurrentAccountDep
 from mosemo.shared.presentation.schemas import ValidationDetail
@@ -43,14 +37,6 @@ from mosemo.shared.presentation.schemas import ValidationDetail
 type BatchPublisherProvider = Callable[
     ..., ActivityBatchPublisher[ActivityBatchRequest] | None
 ]
-
-TERMINAL_BATCH_ERRORS: dict[str, ApiErrorCode] = {
-    "device_not_owned": ObservationErrorCode.ACTIVITY_DEVICE_NOT_FOUND,
-    "batch_content_conflict": ObservationErrorCode.ACTIVITY_BATCH_CONFLICT,
-    "projection_time_regression": CommonErrorCode.INVALID_ARGUMENT,
-    "FocusSessionNotFoundError": ObservationErrorCode.FOCUS_SESSION_NOT_FOUND,
-    "FocusSessionInvalidTimeError": ObservationErrorCode.FOCUS_SESSION_CONFLICT,
-}
 
 
 @contextmanager
@@ -87,7 +73,6 @@ def batch_errors() -> Iterator[None]:
 def create_router(
     *,
     accept_activity_batch: AcceptActivityBatch,
-    process_legacy_activity_batch: ProcessLegacyActivityBatch,
     get_observation_timeline: GetObservationTimeline,
     get_batch_publisher: BatchPublisherProvider,
 ) -> APIRouter:
@@ -150,61 +135,6 @@ def create_router(
                 ObservationErrorCode.ACTIVITY_DELIVERY_UNAVAILABLE
             ) from exc
         return ActivityBatchResponse(batch_id=batch.batch_id, status="accepted")
-
-    @router.post(
-        "/batches/legacy",
-        operation_id="activitiesProcessBatchLegacy",
-        response_model=ActivityBatchProcessedResponse,
-        summary="활동 배치 직접 처리",
-        description="이벤트를 발행하지 않고 활동 배치를 직접 처리합니다. 원본 저장과 타임라인 구간 반영이 완료된 뒤 응답합니다. observedAt이 서버 수락 시각보다 24시간 넘게 이전이거나 수락 시각보다 이후인 레코드가 하나라도 있으면 아무것도 저장하지 않고 배치 전체를 422로 거절합니다. 다만 서버가 장애 기간으로 설정한 구간에 관찰한 기록은 24시간이 지나도 받습니다.",
-        responses=api_error_responses(
-            CommonErrorCode.AUTH_INVALID_ACCESS_TOKEN,
-            ObservationErrorCode.ACTIVITY_DEVICE_NOT_FOUND,
-            ObservationErrorCode.ACTIVITY_BATCH_CONFLICT,
-            ObservationErrorCode.ACTIVITY_DELIVERY_UNAVAILABLE,
-            ObservationErrorCode.ACTIVITY_BATCH_TOO_LARGE,
-            CommonErrorCode.INVALID_ARGUMENT,
-            ObservationErrorCode.ACTIVITY_RECORD_OUTSIDE_ACCEPTANCE_WINDOW,
-            ObservationErrorCode.ACTIVITY_TIMELINE_BUSY,
-            ObservationErrorCode.FOCUS_SESSION_NOT_FOUND,
-            ObservationErrorCode.FOCUS_SESSION_CONFLICT,
-            headers={
-                503: {
-                    "Retry-After": {
-                        "description": "같은 batchId와 내용으로 재시도하기 전 대기할 초입니다.",
-                        "schema": {"type": "string", "const": "1"},
-                    }
-                }
-            },
-        ),
-    )
-    async def process_batch_legacy(
-        batch: ActivityBatchRequest,
-        current_account: CurrentAccountDep,
-        *,
-        db_session: SessionDep,
-    ) -> ActivityBatchProcessedResponse:
-        try:
-            with batch_errors():
-                results = await process_legacy_activity_batch.execute(
-                    db_session,
-                    account_id=current_account.account_id,
-                    batch=activity_batch(batch),
-                )
-        except ActivityTimelineBusyError as exc:
-            raise ApiException(ObservationErrorCode.ACTIVITY_TIMELINE_BUSY) from exc
-        except TerminalBatchError as exc:
-            error = TERMINAL_BATCH_ERRORS.get(str(exc))
-            if error is None:
-                raise
-            raise ApiException(error) from exc
-        return ActivityBatchProcessedResponse(
-            batch_id=batch.batch_id,
-            status="processed",
-            results=[
-                ActivityBatchRecordResult.model_validate(result) for result in results
-            ],
-        )
 
     @router.get(
         "/timeline",

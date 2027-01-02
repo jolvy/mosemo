@@ -1,7 +1,11 @@
+import json
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from mosemo.entrypoints.api.exception_handlers import register_exception_handlers
+from mosemo.entrypoints.api.main import create_app
 from mosemo.entrypoints.api.routes import v1_api_router
 
 
@@ -48,3 +52,16 @@ def test_wrong_method_on_known_api_route_returns_public_method_error() -> None:
     assert response.headers["allow"] == "GET"
     assert "POST" not in response.text
     assert "GET" not in response.text
+
+
+def test_removed_legacy_batch_route_is_not_found_and_undocumented() -> None:
+    path = "/api/v1/activities/batches/legacy"
+    snapshot = Path(__file__).resolve().parents[3] / "openapi" / "openapi.json"
+    app = create_app()
+
+    response = TestClient(app).post(path, json={})
+
+    assert response.status_code == 404
+    assert response.json()["error"]["status"] == "REQUEST_ROUTE_NOT_FOUND"
+    assert path not in app.openapi()["paths"]
+    assert path not in json.loads(snapshot.read_text())["paths"]

@@ -467,52 +467,6 @@ class ProcessActivityBatch(UseCase):
         async with unit_of_work(db_session, self._dispatcher):
             # Take the account lock before any focus session row lock, in the
             # order every other writer of the account uses, so none can deadlock.
-            # No client waits here, so the checks the legacy path runs first
-            # stay inside the processor.
-            await self._segments.lock_timeline(db_session, account_id)
-            return await self._processor.process(
-                db_session, account_id=account_id, batch=batch
-            )
-
-
-class ProcessLegacyActivityBatch(UseCase):
-    """Direct path: rejects a batch before the account timeline lock it holds."""
-
-    def __init__(
-        self,
-        *,
-        accounts: AccountDirectory,
-        devices: DeviceDirectory,
-        dispatcher: EventDispatcher,
-        clock: Clock,
-        acceptance_clock: AcceptanceClock,
-    ) -> None:
-        self._processor = ActivityBatchProcessor(clock=clock, devices=devices)
-        self._accounts = accounts
-        self._devices = devices
-        self._dispatcher = dispatcher
-        self._acceptance_clock = acceptance_clock
-        self._segments = TimelineSegmentRepository()
-
-    async def execute(
-        self, db_session: AsyncSession, *, account_id: UUID, batch: ActivityBatch
-    ) -> list[dict[str, str]]:
-        """Process the batch under the account timeline lock.
-
-        Raises identity's `AccountNotFoundError` for a missing or deleted
-        account and `ActivityRecordOutsideAcceptanceWindowError` before taking
-        the lock, `ActivityTimelineBusyError` and `TerminalBatchError`.
-        """
-        window = self._acceptance_clock()
-        async with unit_of_work(db_session, self._dispatcher):
-            # A rejected batch must not wait for the timeline lock.
-            await self._accounts.ensure_active(db_session, account_id)
-            owned = await self._devices.find_owned(
-                db_session, account_id=account_id, device_id=batch.device_id
-            )
-            if owned is None:
-                raise TerminalBatchError("device_not_owned")
-            window.ensure_includes(record.observed_at for record in batch.records)
             await self._segments.lock_timeline(db_session, account_id)
             return await self._processor.process(
                 db_session, account_id=account_id, batch=batch
