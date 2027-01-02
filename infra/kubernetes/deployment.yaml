@@ -37,18 +37,18 @@ spec:
             name: mosemo-secrets
         startupProbe:
           httpGet:
-            path: /openapi.json
+            path: /health
             port: http
           periodSeconds: 2
           failureThreshold: 30
         readinessProbe:
           httpGet:
-            path: /openapi.json
+            path: /health
             port: http
           periodSeconds: 5
         livenessProbe:
           httpGet:
-            path: /openapi.json
+            path: /health
             port: http
           periodSeconds: 10
         securityContext:

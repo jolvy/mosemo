@@ -49,7 +49,7 @@ SQLSTATE 22·23(값 오류·제약 위반)인 DB 오류이면 ERROR 로그를 �
 없는 예외, SQLSTATE 22·23으로 건너뛰는 배치는 로그 전에 원래 key·value를 별도 토픽 `BATCH_SKIPPED_TOPIC`에
 넣고(보관 30일), 업무 규칙 거절(영구 실패)은 넣지 않는다. 별도 토픽 발행이 실패하면 ACK 없이 프로세스를
 종료한다. 종료 유예 45초는
-consumer의 30초 drain보다 길게 두었다. API probes는 /openapi.json만 확인한다.
+consumer의 30초 drain보다 길게 두었다. API probes는 /health만 확인한다.
 
 ## 노드 배치와 자원
 
@@ -162,7 +162,7 @@ bash infra/deployment/session-audit.sh # 남은 리소스 0개 확인
    → 프로필별 목표 파티션(일반 4, 측정 8)으로 렌더한 topic 초기화 Job 성공.
 2. deploy.sh: 깨끗한 작업 트리의 커밋 SHA 태그로 ECR 이미지를 찾고, 없을 때만 linux/amd64로 빌드·push한다
    (ECR 인증은 --password-stdin). 같은 `repository@sha256` digest로 migration Job 성공을 확인한 뒤
-   API·consumer·batch를 rollout하고, ALB에 직접 연결해 HTTPS `/openapi.json` 200·비인증 `/api/v1/accounts/me` 401·
+   API·consumer·batch를 rollout하고, ALB에 직접 연결해 HTTPS `/health` 200·비인증 `/api/v1/accounts/me` 401·
    HTTP 301, Cloudflare CNAME, consumer group Stable, batch label-proposals 성공 로그를 확인한다. 측정 프로필이면 batch 렌더·rollout·로그 확인을
    건너뛰고 남은 `mosemo-batch` Deployment를 지운다. 또 API·consumer를 replicas 4와 hostname
    topologySpreadConstraints(maxSkew 1, DoNotSchedule)로 렌더하고, rollout 뒤 app 노드마다 API 1·consumer 1인지 확인한다. 대화형 단계가 없어 G2 CI가 재사용할 수 있다.
@@ -339,7 +339,7 @@ batch 제외, 프로필별 API·consumer 렌더(replicas·spread)와 측정 배�
 macOS 앱의 API 주소는 빌드 설정 `MOSEMO_API_BASE_URL`로 주입할 수 있어 소스 수정은 필요 없다.
 
 공개 HTTPS용 ConfigMap은 `MOSEMO_ENV=prod`를 사용한다. 현재 서버는 이 값일 때
-OAuth state·PKCE 쿠키에 Secure를 붙인다. AWS 리소스 태그 Environment=lab과는 별개이며
+OAuth state·PKCE 쿠키에 Secure를 붙이고, API 문서(`/docs`·`/redoc`·`/openapi.json`)를 제공하지 않는다. AWS 리소스 태그 Environment=lab과는 별개이며
 노드 규모·비용·리소스 수명 설정은 바꾸지 않는다.
 
 확정된 API 호스트는 mosemo-api.danuh.com이다. 향후 배포 시 사용자가 Kakao에 등록할 서버 Redirect URI는 다음이다.

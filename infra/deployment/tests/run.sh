@@ -106,9 +106,9 @@ print(part({"alg": "none"}) + "." + part({"exp": int(sys.argv[1])}) + ".sig")' "
   curl)
     case $args in
       *bundle.pem*" -o "*) out=${args#* -o }; echo "-----BEGIN CERTIFICATE-----" >"${out%% *}" ;;
-      *"https://mosemo-api.danuh.com/openapi.json"*) printf 200 ;;
+      *"https://mosemo-api.danuh.com/health"*) printf 200 ;;
       *"/api/v1/accounts/me"*) printf 401 ;;
-      *"http://mosemo-api.danuh.com/openapi.json"*) printf 301 ;;
+      *"http://mosemo-api.danuh.com/health"*) printf 301 ;;
     esac
     ;;
   dig) echo "mosemo-lab-1.ap-southeast-2.elb.amazonaws.com." ;;
