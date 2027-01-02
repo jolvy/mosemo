@@ -1,4 +1,4 @@
-"""Every batch job is registered here; add a job with one line in build_jobs."""
+"""Every batch job is registered here; add one to build_jobs and JOB_NAMES."""
 
 from collections.abc import Sequence
 
@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from mosemo.agent import bootstrap as agent_bootstrap
 from mosemo.analytics import bootstrap as analytics_bootstrap
-from mosemo.entrypoints.batch.config import BatchJobsConfig
+from mosemo.entrypoints.batch.config import AnalyticsJobsConfig, LabelProposalConfig
 from mosemo.identity import bootstrap as identity_bootstrap
 from mosemo.labeling import bootstrap as labeling_bootstrap
 from mosemo.labels import bootstrap as labels_bootstrap
@@ -17,6 +17,13 @@ from mosemo.platform.providers import get_event_dispatcher
 from mosemo.platform.scheduling import BatchJob
 from mosemo.retention import bootstrap as retention_bootstrap
 from mosemo.shared.application.events import EventDispatcher
+
+JOB_NAMES = (
+    labeling_bootstrap.LABEL_PROPOSAL_JOB_NAME,
+    analytics_bootstrap.DAILY_STATS_JOB_NAME,
+    analytics_bootstrap.DEFINITION_MARK_JOB_NAME,
+    retention_bootstrap.ACCOUNT_PURGE_JOB_NAME,
+)
 
 
 def ensure_unique_names(jobs: Sequence[BatchJob]) -> None:
@@ -40,7 +47,7 @@ def register_analytics_handlers(dispatcher: EventDispatcher) -> None:
 def create_label_proposal_job(
     session_factory: async_sessionmaker[AsyncSession],
     *,
-    config: BatchJobsConfig,
+    config: LabelProposalConfig,
     redis_client: Redis | None,
 ) -> BatchJob:
     """Only gemini calls are limited, through `redis_client`."""
@@ -74,9 +81,11 @@ def create_label_proposal_job(
 def build_jobs(
     session_factory: async_sessionmaker[AsyncSession],
     *,
-    config: BatchJobsConfig,
+    label_proposal_config: LabelProposalConfig | None,
+    analytics_config: AnalyticsJobsConfig | None,
     redis_client: Redis | None,
 ) -> list[BatchJob]:
+    """A job whose settings are `None` is left out."""
     # Every context that owns tables maps them before a job touches the database.
     identity_bootstrap.map_tables()
     labels_bootstrap.map_tables()
@@ -86,23 +95,32 @@ def build_jobs(
     agent_bootstrap.map_tables()
     retention_bootstrap.map_tables()
     register_analytics_handlers(get_event_dispatcher())
-    jobs = [
-        create_label_proposal_job(
-            session_factory, config=config, redis_client=redis_client
-        ),
-        analytics_bootstrap.create_daily_stats_job(
-            session_factory,
-            config=config.analytics(),
-            analytics=analytics_bootstrap.Analytics(
-                accounts=identity_bootstrap.create_account_directory(),
-                timeline=observation_bootstrap.create_observation_timeline(),
-                focus_sessions=observation_bootstrap.create_focus_session_log(),
-                confirmations=labeling_bootstrap.create_label_confirmation_directory(),
+    jobs: list[BatchJob] = []
+    if label_proposal_config is not None:
+        jobs.append(
+            create_label_proposal_job(
+                session_factory,
+                config=label_proposal_config,
+                redis_client=redis_client,
+            )
+        )
+    if analytics_config is not None:
+        jobs.append(
+            analytics_bootstrap.create_daily_stats_job(
+                session_factory,
+                config=analytics_config.analytics(),
+                analytics=analytics_bootstrap.Analytics(
+                    accounts=identity_bootstrap.create_account_directory(),
+                    timeline=observation_bootstrap.create_observation_timeline(),
+                    focus_sessions=observation_bootstrap.create_focus_session_log(),
+                    confirmations=labeling_bootstrap.create_label_confirmation_directory(),
+                    clock=utc_now,
+                ),
+                dispatcher=get_event_dispatcher(),
                 clock=utc_now,
-            ),
-            dispatcher=get_event_dispatcher(),
-            clock=utc_now,
-        ),
+            )
+        )
+    jobs += [
         analytics_bootstrap.create_definition_mark_job(
             session_factory,
             timeline=observation_bootstrap.create_observation_timeline(),

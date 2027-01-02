@@ -159,12 +159,13 @@ def test_run_reports_job_success_with_exit_code_zero():
     assert_no_leak(result)
 
 
-def test_run_lists_available_jobs_for_an_unknown_name():
+def test_run_lists_available_jobs_for_an_unknown_name_without_model_keys():
     result = run_process(
         "mosemo.entrypoints.batch",
         "run",
         "no-such-job",
-        typesafe_api_key=TYPESAFE_API_KEY,
+        typesafe_api_key=None,
+        google_api_key=None,
     )
 
     assert result.returncode == 2
@@ -240,6 +241,21 @@ def test_missing_or_malformed_google_api_key_fails_with_a_fixed_message(
         "serve",
         typesafe_api_key=TYPESAFE_API_KEY,
         google_api_key=google_api_key,
+    )
+
+    assert result.returncode == 1
+    assert result.stderr == "Batch job process failed\n"
+    assert result.stdout == ""
+    assert_no_leak(result)
+
+
+def test_run_label_proposals_without_model_keys_fails_at_startup():
+    result = run_process(
+        "mosemo.entrypoints.batch",
+        "run",
+        "label-proposals",
+        typesafe_api_key=None,
+        google_api_key=None,
     )
 
     assert result.returncode == 1

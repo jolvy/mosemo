@@ -46,7 +46,7 @@ Each process reads and validates only the variables it uses when it starts.
 | --- | --- | --- |
 | API (`mosemo.entrypoints.api`) | `DB_*`, `MOSEMO_ENV`, `KAKAO_*`, `AUTH_JWT_SECRET_KEY`, `AUTH_MACOS_CALLBACK_URI`, `AGENT_MODEL`, `REDIS_URL` (login sessions and authorization codes) | `BATCH_*`, `AUTH_ACCESS_TOKEN_TTL_SECONDS` (default 900), `AUTH_REFRESH_TOKEN_TTL_SECONDS` (default 2592000), other `AUTH_*`, other `AGENT_*`, the `AGENT_MODEL` provider key (needed to answer questions), `OUTAGE_START` and `OUTAGE_END` (one server outage whose records are accepted after 24 hours: ISO 8601 with a time zone, both or neither, start not after end; any other value fails at startup; see the [recovery procedure](infra/deployment/README.md#서버-장애-뒤-기록-받기)) |
 | Activity Consumer (`mosemo.entrypoints.consumer`) | `DB_*` | `BATCH_*` |
-| Batch jobs (`mosemo.entrypoints.batch`) | `DB_*`, `TYPESAFE_API_KEY`, `GOOGLE_API_KEY` (Gemini activity embeddings) | `LABEL_PROVIDER` (label proposal engine: `jev` (default, TypeSafe Jev) or `gemini` (Gemini Decisions API `gemini-decision-2`); any other value fails at startup), `REDIS_URL` (required when `LABEL_PROVIDER=gemini`; every batch process shares the `gemini-decision-2` call limits through it; unused for `jev`), `GEMINI_DECISION_REQUESTS_PER_MINUTE` (default 150, at least 1), `GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE` (default 40000, at least 1000) |
+| Batch jobs (`mosemo.entrypoints.batch`) | `DB_*`; `serve` and `run label-proposals` also need `TYPESAFE_API_KEY` and `GOOGLE_API_KEY` (Gemini activity embeddings) | `ANALYTICS_REPROCESS_PER_RUN` (`serve` and `run analytics-daily-stats`); for `serve` and `run label-proposals`: `LABEL_PROVIDER` (label proposal engine: `jev` (default, TypeSafe Jev) or `gemini` (Gemini Decisions API `gemini-decision-2`); any other value fails at startup), `REDIS_URL` (required when `LABEL_PROVIDER=gemini`; every batch process shares the `gemini-decision-2` call limits through it; unused for `jev`), `GEMINI_DECISION_REQUESTS_PER_MINUTE` (default 150, at least 1), `GEMINI_DECISION_INPUT_TOKENS_PER_MINUTE` (default 40000, at least 1000) |
 | Migrations (`alembic`) | `DB_*` | — |
 
 Run every pre-commit check manually:
@@ -67,8 +67,8 @@ without it. Signing in stores a one-time authorization code there;
 `POST /api/v1/auth/logout` ends the login session. While Redis cannot be used,
 these and every authenticated API answer 503 `AUTH_SESSION_UNAVAILABLE`.
 
-The batch jobs process uses it through `REDIS_URL` only when
-`LABEL_PROVIDER=gemini`: every batch process shares the per-minute request and
+The batch jobs process uses it through `REDIS_URL` only for
+label proposals with `LABEL_PROVIDER=gemini`: every batch process shares the per-minute request and
 input token limits of `gemini-decision-2` there. While Redis cannot be used,
 label proposals call no model and keep their attempt count until a later run.
 
@@ -146,6 +146,9 @@ minutes; run a job once for recovery or reprocessing:
 uv run --locked poe batch-jobs serve
 uv run --locked poe batch-jobs run label-proposals
 ```
+
+`run` checks only the settings of the named job, so the other jobs need no model
+key. `serve` registers the label proposal job and needs the model keys.
 
 The Consumer uses a registered FastStream KafkaBroker subscriber with two native
 manual-ACK workers; no application-owned Kafka consumer or polling loop is used.

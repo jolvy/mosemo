@@ -10,7 +10,7 @@ from mosemo.agent.bootstrap import (
     QuestionSettings,
 )
 from mosemo.entrypoints.api.config import ApiConfig, AuthSettings
-from mosemo.entrypoints.batch.config import BatchJobsConfig
+from mosemo.entrypoints.batch.config import AnalyticsJobsConfig, LabelProposalConfig
 from mosemo.entrypoints.consumer.config import ConsumerConfig
 from mosemo.identity.bootstrap import IdentityConfig
 from mosemo.platform.database.config import DatabaseSettings
@@ -118,12 +118,12 @@ def test_api_config_reads_api_variables(environment) -> None:
     )
 
 
-def test_consumer_and_batch_jobs_configs_read_their_variables(environment) -> None:
+def test_consumer_and_label_proposal_configs_read_their_variables(environment) -> None:
     environment(BATCH_ENVIRONMENT | BATCH_JOBS_ENVIRONMENT)
 
     assert ConsumerConfig().batch_delivery.topic == "test.custom.activities"
-    assert BatchJobsConfig().typesafe_api_key.get_secret_value() == "ts-fake-key"
-    assert BatchJobsConfig().google_api_key.get_secret_value() == "google-fake-key"
+    assert LabelProposalConfig().typesafe_api_key.get_secret_value() == "ts-fake-key"
+    assert LabelProposalConfig().google_api_key.get_secret_value() == "google-fake-key"
 
 
 @pytest.mark.parametrize(
@@ -132,15 +132,28 @@ def test_consumer_and_batch_jobs_configs_read_their_variables(environment) -> No
         (DATABASE_ENVIRONMENT | BATCH_ENVIRONMENT, [DatabaseSettings, ConsumerConfig]),
         (
             DATABASE_ENVIRONMENT | BATCH_JOBS_ENVIRONMENT,
-            [DatabaseSettings, BatchJobsConfig],
+            [DatabaseSettings, LabelProposalConfig, AnalyticsJobsConfig],
         ),
+        (DATABASE_ENVIRONMENT, [DatabaseSettings, AnalyticsJobsConfig]),
         (DATABASE_ENVIRONMENT, [DatabaseSettings]),
         (
             EVERY_PROCESS_ENVIRONMENT,
-            [DatabaseSettings, ApiConfig, ConsumerConfig, BatchJobsConfig],
+            [
+                DatabaseSettings,
+                ApiConfig,
+                ConsumerConfig,
+                LabelProposalConfig,
+                AnalyticsJobsConfig,
+            ],
         ),
     ],
-    ids=["consumer", "batch", "migrations", "every-process-variable"],
+    ids=[
+        "consumer",
+        "batch",
+        "analytics-jobs",
+        "migrations",
+        "every-process-variable",
+    ],
 )
 def test_each_process_loads_with_only_its_variables(
     environment, values, settings
@@ -162,18 +175,18 @@ def test_api_config_requires_its_variables(environment, missing: str) -> None:
 
 
 @pytest.mark.parametrize("key", [None, ""])
-def test_batch_jobs_config_rejects_missing_or_empty_typesafe_api_key(
+def test_label_proposal_config_rejects_missing_or_empty_typesafe_api_key(
     environment, key: str | None
 ) -> None:
     values = {"GOOGLE_API_KEY": "google-fake-key"}
     environment(values if key is None else values | {"TYPESAFE_API_KEY": key})
 
     with pytest.raises(ValidationError, match="TYPESAFE_API_KEY"):
-        BatchJobsConfig()
+        LabelProposalConfig()
 
 
 @pytest.mark.parametrize("key", [None, ""])
-def test_batch_jobs_config_rejects_missing_or_empty_google_api_key(
+def test_label_proposal_config_rejects_missing_or_empty_google_api_key(
     environment, key: str | None
 ) -> None:
     """AC-6."""
@@ -181,15 +194,15 @@ def test_batch_jobs_config_rejects_missing_or_empty_google_api_key(
     environment(values if key is None else values | {"GOOGLE_API_KEY": key})
 
     with pytest.raises(ValidationError, match="GOOGLE_API_KEY"):
-        BatchJobsConfig()
+        LabelProposalConfig()
 
 
-def test_batch_jobs_config_needs_no_label_model_and_hides_the_key(
+def test_label_proposal_config_needs_no_label_model_and_hides_the_key(
     environment,
 ) -> None:
     environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_MODEL": "openai:ignored"})
 
-    config = BatchJobsConfig()
+    config = LabelProposalConfig()
 
     assert not hasattr(config, "label_model")
     assert "ts-fake-key" not in repr(config)
@@ -200,7 +213,7 @@ def test_label_provider_defaults_to_jev(environment) -> None:
     """AC-1."""
     environment(BATCH_JOBS_ENVIRONMENT)
 
-    assert BatchJobsConfig().label_provider == "jev"
+    assert LabelProposalConfig().label_provider == "jev"
 
 
 @pytest.mark.parametrize("provider", ["jev", "gemini"])
@@ -211,7 +224,7 @@ def test_label_provider_accepts_jev_and_gemini(environment, provider: str) -> No
         | {"LABEL_PROVIDER": provider, "REDIS_URL": "redis://localhost:6379/0"}
     )
 
-    assert BatchJobsConfig().label_provider == provider
+    assert LabelProposalConfig().label_provider == provider
 
 
 @pytest.mark.parametrize("provider", ["", "openai", "Gemini", "jev "])
@@ -220,14 +233,14 @@ def test_label_provider_rejects_other_values(environment, provider: str) -> None
     environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": provider})
 
     with pytest.raises(ValidationError, match="LABEL_PROVIDER"):
-        BatchJobsConfig()
+        LabelProposalConfig()
 
 
 def test_jev_needs_no_redis_url(environment) -> None:
     """TC-5 (AC-4)."""
     environment(BATCH_JOBS_ENVIRONMENT)
 
-    assert BatchJobsConfig().redis_url is None
+    assert LabelProposalConfig().redis_url is None
 
 
 def test_gemini_requires_a_redis_url(environment) -> None:
@@ -235,7 +248,7 @@ def test_gemini_requires_a_redis_url(environment) -> None:
     environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": "gemini"})
 
     with pytest.raises(ValidationError, match="REDIS_URL") as raised:
-        BatchJobsConfig()
+        LabelProposalConfig()
 
     assert "google-fake-key" not in str(raised.value)
 
@@ -244,7 +257,7 @@ def test_gemini_reads_a_secret_redis_url(environment) -> None:
     url = "redis://:redis-secret@redis.internal:6379/0"
     environment(BATCH_JOBS_ENVIRONMENT | {"LABEL_PROVIDER": "gemini", "REDIS_URL": url})
 
-    config = BatchJobsConfig()
+    config = LabelProposalConfig()
 
     assert config.redis_url is not None
     assert config.redis_url.get_secret_value() == url
@@ -257,7 +270,7 @@ def test_gemini_decision_limits_default_to_150_requests_and_40000_tokens(
     """TC-5 (AC-4)."""
     environment(BATCH_JOBS_ENVIRONMENT)
 
-    limit = BatchJobsConfig().gemini_decision_limit()
+    limit = LabelProposalConfig().gemini_decision_limit()
 
     assert (limit.requests, limit.input_tokens) == (150, 40_000)
 
@@ -271,7 +284,7 @@ def test_gemini_decision_limits_read_their_variables(environment) -> None:
         }
     )
 
-    limit = BatchJobsConfig().gemini_decision_limit()
+    limit = LabelProposalConfig().gemini_decision_limit()
 
     assert (limit.requests, limit.input_tokens) == (1, 1000)
 
@@ -292,13 +305,13 @@ def test_gemini_decision_limits_reject_invalid_values(
     environment(BATCH_JOBS_ENVIRONMENT | {name: value})
 
     with pytest.raises(ValidationError, match=name):
-        BatchJobsConfig()
+        LabelProposalConfig()
 
 
 def test_analytics_reprocess_per_run_defaults_to_600(environment) -> None:
-    environment(BATCH_JOBS_ENVIRONMENT)
+    environment({})
 
-    config = BatchJobsConfig().analytics()
+    config = AnalyticsJobsConfig().analytics()
 
     assert config.reprocess_per_run == 600
     assert config.settings().reprocess_per_run == 600
@@ -307,25 +320,25 @@ def test_analytics_reprocess_per_run_defaults_to_600(environment) -> None:
 def test_analytics_reprocess_per_run_zero_stops_definition_reprocessing(
     environment,
 ) -> None:
-    environment(BATCH_JOBS_ENVIRONMENT | {"ANALYTICS_REPROCESS_PER_RUN": "0"})
+    environment({"ANALYTICS_REPROCESS_PER_RUN": "0"})
 
-    assert BatchJobsConfig().analytics().reprocess_per_run == 0
+    assert AnalyticsJobsConfig().analytics().reprocess_per_run == 0
 
 
 @pytest.mark.parametrize("value", ["-1", "many"])
 def test_analytics_reprocess_per_run_rejects_negative_and_non_integer(
     environment, value: str
 ) -> None:
-    environment(BATCH_JOBS_ENVIRONMENT | {"ANALYTICS_REPROCESS_PER_RUN": value})
+    environment({"ANALYTICS_REPROCESS_PER_RUN": value})
 
     with pytest.raises(ValidationError):
-        BatchJobsConfig()
+        AnalyticsJobsConfig()
 
 
 def test_analytics_wait_points_are_off_without_the_test_variable(environment) -> None:
-    environment(BATCH_JOBS_ENVIRONMENT)
+    environment({})
 
-    wait_points = BatchJobsConfig().analytics().settings().wait_points
+    wait_points = AnalyticsJobsConfig().analytics().settings().wait_points
 
     assert wait_points.enabled is False
     assert wait_points.names == frozenset()
@@ -333,14 +346,13 @@ def test_analytics_wait_points_are_off_without_the_test_variable(environment) ->
 
 def test_analytics_wait_points_read_the_named_points(environment, tmp_path) -> None:
     environment(
-        BATCH_JOBS_ENVIRONMENT
-        | {
+        {
             "ANALYTICS_TEST_WAIT_POINTS": "after_claim, before_save_commit",
             "ANALYTICS_TEST_WAIT_DIRECTORY": str(tmp_path),
         }
     )
 
-    wait_points = BatchJobsConfig().analytics().settings().wait_points
+    wait_points = AnalyticsJobsConfig().analytics().settings().wait_points
 
     assert wait_points.names == {"after_claim", "before_save_commit"}
     assert wait_points.directory == tmp_path
@@ -348,15 +360,14 @@ def test_analytics_wait_points_read_the_named_points(environment, tmp_path) -> N
 
 def test_analytics_wait_points_reject_unknown_names(environment, tmp_path) -> None:
     environment(
-        BATCH_JOBS_ENVIRONMENT
-        | {
+        {
             "ANALYTICS_TEST_WAIT_POINTS": "after_lunch",
             "ANALYTICS_TEST_WAIT_DIRECTORY": str(tmp_path),
         }
     )
 
     with pytest.raises(ValueError, match="after_lunch"):
-        BatchJobsConfig().analytics().settings()
+        AnalyticsJobsConfig().analytics().settings()
 
 
 def test_database_settings_require_db_variables(environment) -> None:

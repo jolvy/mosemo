@@ -29,7 +29,7 @@ API·consumer·batch·migration은 **같은 새 이미지 digest**를 사용한�
 이미지의 digest는 재사용할 수 없다. batch는 label proposal 작업을 시작 시와 5분마다 실행하는
 스케줄러 1개다. 라벨 제안 엔진은 ConfigMap의 `LABEL_PROVIDER`로 고른다. 기본 `jev`는 `TYPESAFE_API_KEY`(Secret)로
 TypeSafe Jev를 부르고, `gemini`는 `GOOGLE_API_KEY`(Secret)로 Gemini Decisions API(`gemini-decision-2`)를 부른다.
-그 밖의 값이면 시작할 때 실패한다. 두 키는 엔진과 관계없이 둘 다 필수다. `gemini`는 모든 batch 프로세스가
+그 밖의 값이면 시작할 때 실패한다. 두 키는 엔진과 관계없이 둘 다 필수다(`serve`와 `run label-proposals`만 해당하고, 다른 작업의 `run`은 모델 키 없이 동작한다). `gemini`는 모든 batch 프로세스가
 분당 호출 한도를 함께 지키도록 `REDIS_URL`도 필수이고, 없으면 시작할 때 실패한다. 지금 AWS에는 Redis가 없으므로
 ([ADR 0020](../../docs/adr/0020-keep-model-rate-limits-and-sign-in-sessions-in-redis.md), 위치 미정) AWS에서
 `LABEL_PROVIDER=gemini`로 바꾸면 안 된다. Redis는 7.0 이상이어야 한다(한도 script의 `#!lua` 선언). `jev`는 Redis 없이 동작한다. 되돌릴 때는 `LABEL_PROVIDER=jev`(또는 값 삭제)로

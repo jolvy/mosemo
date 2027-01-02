@@ -11,7 +11,10 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pydantic import ValidationError
 
-from mosemo.entrypoints.batch.config import get_batch_jobs_config
+from mosemo.entrypoints.batch.config import (
+    get_analytics_jobs_config,
+    get_label_proposal_config,
+)
 from mosemo.entrypoints.consumer.config import get_consumer_config
 from mosemo.platform.database.config import get_database_settings
 
@@ -59,12 +62,20 @@ def run_python(*arguments: str, environment: dict[str, str]):
     )
 
 
+SETTINGS_GETTERS = (
+    get_database_settings,
+    get_consumer_config,
+    get_label_proposal_config,
+    get_analytics_jobs_config,
+)
+
+
 @pytest.fixture(autouse=True)
 def fresh_settings():
-    for getter in (get_database_settings, get_consumer_config, get_batch_jobs_config):
+    for getter in SETTINGS_GETTERS:
         getter.cache_clear()
     yield
-    for getter in (get_database_settings, get_consumer_config, get_batch_jobs_config):
+    for getter in SETTINGS_GETTERS:
         getter.cache_clear()
 
 
@@ -256,7 +267,7 @@ async def test_batch_makes_a_redis_client_only_for_gemini_and_closes_it(
     )
     monkeypatch.setattr("mosemo.platform.database.engine.get_session_factory", Mock())
 
-    assert await run(argparse.Namespace(command="run", job_name="missing")) == 2
+    assert await run(argparse.Namespace(command="run", job_name="label-proposals")) == 2
 
     passed = build_jobs.call_args.kwargs["redis_client"]
     if makes_client:
@@ -266,6 +277,55 @@ async def test_batch_makes_a_redis_client_only_for_gemini_and_closes_it(
     else:
         create_redis_client.assert_not_called()
         assert passed is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("job_name", "unrelated", "reads_label", "reads_analytics"),
+    [
+        (
+            "analytics-daily-stats",
+            {"LABEL_PROVIDER": "gemini"},
+            False,
+            True,
+        ),
+        ("analytics-definition-mark", {"LABEL_PROVIDER": "openai"}, False, False),
+        (
+            "retention-account-purge",
+            {"ANALYTICS_REPROCESS_PER_RUN": "-1"},
+            False,
+            False,
+        ),
+        ("label-proposals", {"ANALYTICS_REPROCESS_PER_RUN": "-1"}, True, False),
+    ],
+)
+async def test_batch_run_reads_only_the_settings_of_its_job(
+    monkeypatch: pytest.MonkeyPatch,
+    job_name: str,
+    unrelated: dict[str, str],
+    *,
+    reads_label: bool,
+    reads_analytics: bool,
+) -> None:
+    from mosemo.entrypoints.batch.__main__ import run
+
+    use_batch_environment(monkeypatch, unrelated)
+    if not reads_label:
+        monkeypatch.delenv("TYPESAFE_API_KEY")
+        monkeypatch.delenv("GOOGLE_API_KEY")
+    build_jobs = Mock(return_value=[])
+    monkeypatch.setattr("mosemo.entrypoints.batch.registry.build_jobs", build_jobs)
+    monkeypatch.setattr(
+        "mosemo.platform.database.engine.get_engine",
+        Mock(return_value=Mock(dispose=AsyncMock())),
+    )
+    monkeypatch.setattr("mosemo.platform.database.engine.get_session_factory", Mock())
+
+    assert await run(argparse.Namespace(command="run", job_name=job_name)) == 2
+
+    configs = build_jobs.call_args.kwargs
+    assert (configs["label_proposal_config"] is not None) is reads_label
+    assert (configs["analytics_config"] is not None) is reads_analytics
 
 
 def test_a_batch_that_fails_to_start_does_not_print_the_redis_url() -> None:
