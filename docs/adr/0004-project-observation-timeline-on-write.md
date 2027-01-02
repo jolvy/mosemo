@@ -5,6 +5,9 @@ date: 2026-09-16
 
 # 활동 원본은 유지하고 관찰 타임라인은 쓰기 시 projection한다
 
+> [ADR 0022](0022-keep-activity-originals-in-s3-and-three-days-in-db.md)가 이 ADR을 부분 대체한다. 활동 원본은 S3에 모두 두고 `activity_records`에는
+> 3일만 둔다. 타임라인의 projection·잠금·날짜 경계는 이 ADR을 그대로 따른다.
+
 ## 맥락
 
 Mosemo는 `activity_records`를 유일한 활동 원본으로 유지하면서, 반복되는 날짜별

@@ -25,7 +25,7 @@ DB에 반영된 관찰 타임라인을 주기적으로 조회한다.
 - 배치 전체 rollback·소유권·시간·중복 검증은 이번에도 유지한다.
 - 처리하지 못한 배치의 정책은 2026-11-22 [Issue #349](https://github.com/jolvy/mosemo/issues/349)에서 [Kafka 전달 ADR](../adr/0006-deliver-activity-batches-through-kafka.md) 「처리 실패 정책」으로 정했다.
   형식 오류·영구 실패와 분류에 없는 예외는 로그를 남기고 건너뛰며, 일시 실패는 재시도한다(FR-15).
-  배치 규칙 위반을 뺀 건너뜀은 건너뛴 배치 토픽에 30일 남기고 같은 Device의 뒤 배치를 보류하지 않는다.
+  배치 규칙 위반을 뺀 건너뜀은 건너뛴 배치 토픽에 30일([ADR 0022](../adr/0022-keep-activity-originals-in-s3-and-three-days-in-db.md) 적용 뒤 7일) 남기고 같은 Device의 뒤 배치를 보류하지 않는다.
 
 현재 서버의 공개 수락 경로는 Kafka Publisher만 실행하며 Consumer는 별도
 프로세스로 실행한다. 직접 DB 처리용 `/activities/batches/legacy`는 별도 계약이다.
@@ -62,6 +62,8 @@ DB에 반영된 관찰 타임라인을 주기적으로 조회한다.
 - receipt는 accountId·deviceId·batchId로 식별하고 fingerprint·results·processedAt을
   유지한다. fingerprint는 검증된 batchId·deviceId·records를 기본값 포함·키 정렬·배열
   순서 유지로 정규화해 SHA-256 64자리 해시로 저장한다. 같으면 기존 결과, 다르면 충돌이다.
+- receipt는 3일 보관하고 저장되지 않은 원본의 결과만 적는다. [ADR 0022](../adr/0022-keep-activity-originals-in-s3-and-three-days-in-db.md) 「적용 순서」에 이르기 전까지는 모두
+  적고 지우지 않는다.
 - receipt source와 Processor의 원본 bytes 인자를 제거한다. 운영·보존 데이터가 없다는
   사용자 전제로 기존 생성 migration에서 컬럼을 직접 제거하며 새 이관 migration은 만들지 않는다.
 
@@ -122,7 +124,7 @@ DB에 반영된 관찰 타임라인을 주기적으로 조회한다.
   Consumer를 끝낸다. 다만 마지막 예외가 `DBAPIError`이고 SQLSTATE가 22 또는 23으로 시작하면 ERROR 로그를 남기고 ACK한 뒤 건너뛴다. 정상 중복·sequence 충돌은 장애 재시도 대상이 아니다. 형식 오류·영구 실패와
   분류에 없는 예외는 재시도하지 않고 로그를 남긴 뒤 건너뛴다. 형식 오류, 분류에 없는 예외, 5회 뒤에도
   남은 SQLSTATE 22·23으로 건너뛰는 배치는 로그 전에 원래 key·value와 원래 위치·`error_code` 헤더를 담아
-  건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`, 보관 30일)에 넣고 발행 확인 뒤 ACK한다. 영구 실패 가운데
+  건너뛴 배치 토픽(`BATCH_SKIPPED_TOPIC`, 보관 30일, [ADR 0022](../adr/0022-keep-activity-originals-in-s3-and-three-days-in-db.md) 적용 뒤 7일)에 넣고 발행 확인 뒤 ACK한다. 영구 실패 가운데
   배치 규칙 위반(`TerminalBatchError`)은 넣지 않는다. 건너뛴 배치 토픽 발행이 실패하면 ERROR 로그를
   남기고 ACK 없이 Consumer를 끝낸다. 같은 Device의 뒤 배치는 보류하지 않고 처리한다.
   별도 토픽의 배치는 운영자가 명령으로 원래 토픽에 다시 넣는다(`python -m mosemo.entrypoints.consumer replay-skipped`).
@@ -210,7 +212,7 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
 - Spark·분석·AI 신규 기능, 전체 모듈 이동, Account–Device 리팩토링 재도입.
 - 단조 시계 도입, 단일 활성 Device 강제, 원본 시각 자동 보정.
 - 다른 macOS 기능·UI 전체 재설계·인증 정책 변경.
-- 운영용 원본·receipt 보존 정책과 처리 지연의 수치 목표 확정.
+- 처리 지연의 수치 목표 확정.
 
 ## 인수 조건
 
@@ -322,3 +324,5 @@ Kafka 연결 정보는 환경별로 구성하며 개발·운영 환경에 같은
 2026-11-29 [Issue #385](https://github.com/jolvy/mosemo/issues/385)에 따라 FR-15에 별도 토픽의 배치를 운영자가 명령으로 원래 토픽에 다시 넣는 정책을 적고, 미결정 문장에서 그 명령을 뺐다.
 
 2026-12-26 [Issue #552](https://github.com/jolvy/mosemo/issues/552)에 따라 FR-17·AC-6015의 전송 대기를 60초로 바꾸고, 타임라인을 열거나 돌아올 때 바로 보내는 규칙을 FR-20·AC-6017에 더했다.
+
+2027-01-02 [ADR 0022](../adr/0022-keep-activity-originals-in-s3-and-three-days-in-db.md)에 따라 건너뛴 배치 토픽의 보관 기간을 적용 뒤 7일로, receipt는 3일 보관하고 저장되지 않은 원본의 결과만 적는 것으로 정했다.

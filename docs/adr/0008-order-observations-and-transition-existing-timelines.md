@@ -4,6 +4,9 @@ date: 2026-10-17
 ---
 # Device별 관찰 순번으로 타임라인을 구성하고 기존 이력을 전환한다
 
+> [ADR 0022](0022-keep-activity-originals-in-s3-and-three-days-in-db.md)가 이 ADR을 부분 대체한다. receipt를 지우기 전에, 계정 receipt의 존재로 이력
+> 전환 완료를 판별하는 방식을 없앤다.
+
 ## 맥락
 
 배치 전송에서는 순번 누락과 낮은 sequence의 지연 도착을 허용한다. 수신 순서가

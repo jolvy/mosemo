@@ -99,6 +99,8 @@ macOS 클라이언트는 수집한 활동 레코드를 함께 전송하고, 서�
 - receipt는 accountId·deviceId·batchId로 식별하고 fingerprint·results·processedAt을
   유지한다. fingerprint는 검증된 batchId·deviceId·records를 기본값 포함·키 정렬·배열
   순서 유지로 정규화해 SHA-256 64자리 해시로 저장한다. 같으면 기존 결과, 다르면 충돌이다.
+- receipt는 3일 보관하고 저장되지 않은 원본의 결과만 적는다. [ADR 0022](../adr/0022-keep-activity-originals-in-s3-and-three-days-in-db.md) 「적용 순서」에 이르기 전까지는 모두
+  적고 지우지 않는다.
 - receipt source와 Processor의 원본 bytes 인자를 제거한다. 운영·보존 데이터가 없다는
   사용자 전제로 기존 생성 migration에서 컬럼을 직접 제거하며 새 이관 migration은 만들지 않는다.
 
@@ -204,7 +206,7 @@ Consumer는 처리하지 못한 배치를 실패 종류에 따라 다루며 근�
 중복·sequence 충돌은 정상 처리 결과이며 장애 재시도 대상이 아니다. 코드나 버전이 바뀌면
 처리될 수 있는 건너뜀(형식이 틀린 메시지, 그 밖의 예외, 5회 뒤에도 남은 SQLSTATE 22·23)은 원래
 key·value와 원래 위치·`error_code` 헤더를 담아 건너뛴 배치 토픽
-`activities.registration-requested.skipped`(`BATCH_SKIPPED_TOPIC`, 보관 30일)에 넣은 뒤 ACK한다.
+`activities.registration-requested.skipped`(`BATCH_SKIPPED_TOPIC`, 보관 30일, [ADR 0022](../adr/0022-keep-activity-originals-in-s3-and-three-days-in-db.md) 적용 뒤 7일)에 넣은 뒤 ACK한다.
 배치 규칙 위반은 다시 넣어도 같은 결과라 넣지 않으며, 원래 토픽의 보관 기간 동안 Kafka에 남고
 로그의 위치(`topic`, `partition`, `offset`)로 찾는다. 건너뛴 배치 토픽 발행이 실패하면 ACK 없이
 Consumer를 끝내고, 재시작한 Consumer가 같은 메시지부터 다시 처리한다. 같은 메시지가 건너뛴 배치
@@ -424,3 +426,5 @@ supervisor 재시작 책임을 승인했다. 실제 소켓·task 누수는 입�
 2026-12-26 [Issue #552](https://github.com/jolvy/mosemo/issues/552)에 따라 「클라이언트 전송과 조회」와 AC-6015의 전송 대기를 60초로 바꾸고, 타임라인을 열거나 돌아올 때 바로 보내는 규칙을 그 절과 AC-6017에 더했다.
 
 2026-12-26 [Issue #551](https://github.com/jolvy/mosemo/issues/551)에 따라 수락 기간에 장애 기간 예외를 더하고, Kafka가 멈춘 동안의 기간 초과를 503으로 바꿨으며, 클라이언트 보관 기한을 7일로 정해 AC-6003·AC-6016·AC-6026을 고치고 AC-6028을 더했다.
+
+2027-01-02 [ADR 0022](../adr/0022-keep-activity-originals-in-s3-and-three-days-in-db.md)에 따라 건너뛴 배치 토픽의 보관 기간을 적용 뒤 7일로, receipt는 3일 보관하고 저장되지 않은 원본의 결과만 적는 것으로 정했다.
