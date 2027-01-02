@@ -78,6 +78,8 @@ def test_incremental_last_state_matches_full_replay_across_mixed_records(seed):
                 started_at=last.started_at,
                 ended_at=last.ended_at,
                 first_event_id=last.first_event_id,
+                first_device_id=last.first_device_id,
+                first_sequence=last.first_sequence,
                 segment_type=SegmentType.ACTIVITY
                 if isinstance(last, ProjectedActivity)
                 else SegmentType.CAPTURE_GAP,

@@ -9,7 +9,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import event, text
+from sqlalchemy import event, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mosemo.identity.bootstrap import create_device_directory
@@ -19,6 +19,10 @@ from mosemo.observation.application.batches import ActivityBatch
 from mosemo.observation.bootstrap import create_process_activity_batch
 from mosemo.observation.domain.activities import ActivityRecord, RecordType
 from mosemo.observation.domain.timeline import ActivityTimelineSegment, SegmentType
+from mosemo.observation.infrastructure.tables import (
+    activity_records,
+    activity_timeline_segments,
+)
 from mosemo.observation.infrastructure.timeline_segments import (
     TimelineSegmentRepository,
 )
@@ -227,6 +231,80 @@ async def test_last_observation_beside_a_zero_second_activity_and_an_open_gap(
     ) == DAY_START + timedelta(seconds=20)
 
 
+async def segments_joined_to_originals(
+    session: AsyncSession, account_id: UUID
+) -> list[ActivityTimelineSegment]:
+    """The order reads had while they joined each segment's first record."""
+    segment_columns = activity_timeline_segments.c
+    result = await session.scalars(
+        select(ActivityTimelineSegment)
+        .join(
+            activity_records,
+            segment_columns.first_event_id == activity_records.c.event_id,
+        )
+        .where(segment_columns.account_id == account_id)
+        .order_by(
+            segment_columns.started_at,
+            activity_records.c.device_id,
+            activity_records.c.sequence,
+            activity_records.c.event_id,
+        )
+    )
+    return list(result)
+
+
+@pytest.mark.asyncio
+async def test_reads_keep_the_original_order_without_joining_originals(
+    integration_session: AsyncSession,
+) -> None:
+    session = integration_session
+    account_id, devices = await account_with_devices(session)
+    low, high = sorted(devices)
+    times = range(10, 710, 10)
+    # Both devices start a segment at each time, and two of `low`'s own
+    # observations share the last one.
+    low_records = records_of(
+        low, [(0, B), *((second, A) for second in times), (710, A), (710, B)]
+    )
+    high_records = records_of(high, [(second, B) for second in times])
+    # Event ids run against (device, sequence), so they cannot stand in for it.
+    records = [*low_records, *high_records]
+    event_ids = sorted((uuid4() for _ in records), reverse=True)
+    for record, event_id in zip(records, event_ids, strict=True):
+        record.event_id = event_id
+    await process(session, account_id, [high_records, low_records])
+    expected = await segments_joined_to_originals(session, account_id)
+    # Past one page, with the page boundary between two segments of one time.
+    assert len(expected) == 143
+    assert expected[127].started_at == expected[128].started_at
+
+    statements: list[str] = []
+    connection = await session.connection()
+    event.listen(
+        connection.sync_connection,
+        "before_cursor_execute",
+        lambda _conn, _cursor, statement, *_: statements.append(statement),
+    )
+    repository = TimelineSegmentRepository()
+
+    assert await repository.list_account_segments(session, account_id) == expected
+    assert (
+        await repository.list_segment_range(session, account_id, start=DAY_START)
+        == expected
+    )
+    assert await read_day(session, account_id, DAY_START) == expected
+    assert (
+        await repository.find_last_account_segment(session, account_id) == expected[-1]
+    )
+    assert statements
+    assert not [sql for sql in statements if "activity_records" in sql]
+    originals = {record.event_id: record for record in records}
+    for segment in expected:
+        first = originals[segment.first_event_id]
+        assert segment.first_device_id == first.device_id
+        assert segment.first_sequence == first.sequence
+
+
 def add_past_segments(
     session: AsyncSession, account_id: UUID, device_id: UUID, *, seconds: range
 ) -> None:
@@ -242,6 +320,8 @@ def add_past_segments(
                 started_at=record.observed_at,
                 ended_at=record.observed_at + timedelta(seconds=10),
                 first_event_id=record.event_id,
+                first_device_id=record.device_id,
+                first_sequence=record.sequence,
                 last_event_id=record.event_id,
                 last_observed_at=record.observed_at,
                 context=A,

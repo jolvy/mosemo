@@ -58,15 +58,18 @@ def _record(seed_database: SeedDatabase, device_id: UUID) -> UUID:
     return event_id
 
 
-def _gap_segment(seed_database: SeedDatabase, account_id: UUID, event_id: UUID) -> None:
+def _gap_segment(
+    seed_database: SeedDatabase, account_id: UUID, device_id: UUID, event_id: UUID
+) -> None:
     seed_database.execute(
         "INSERT INTO activity_timeline_segments (id, account_id, segment_type,"
-        " started_at, first_event_id, reason)"
-        " VALUES (:id, :a, 'capture_gap', :at, :event, 'user_paused')",
+        " started_at, first_event_id, first_device_id, first_sequence, reason)"
+        " VALUES (:id, :a, 'capture_gap', :at, :event, :device, 0, 'user_paused')",
         id=uuid4(),
         a=account_id,
         at=AT,
         event=event_id,
+        device=device_id,
     )
 
 
@@ -162,9 +165,10 @@ def test_account_that_cannot_take_seed_data_is_rejected_without_writes(
         # A segment with no record on the account's devices; its first event
         # belongs to another account so the foreign key holds.
         other = _account(seed_database)
-        event_id = _record(seed_database, _device(seed_database, other))
+        device_id = _device(seed_database, other)
+        event_id = _record(seed_database, device_id)
         account_id = _account(seed_database)
-        _gap_segment(seed_database, account_id, event_id)
+        _gap_segment(seed_database, account_id, device_id, event_id)
     else:
         account_id = _account(seed_database, active_labels=0, archived_labels=2)
     before = seed_database.counts()

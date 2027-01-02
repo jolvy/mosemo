@@ -165,9 +165,12 @@ Mosemo 사용자는 한 날짜에 실제로 관찰된 활동의 순서, 문맥 �
   순번의 숫자 누락은 타임라인에 영향을 주지 않는다.
 - 읽기 모델은 계정별 단일 `activity_timeline_segments` 테이블이다. 공통
   컬럼은 `segment_id` UUIDv7 PK, `account_id`, `segment_type`, `started_at`,
-  nullable `ended_at`, `first_event_id`다. 활동 구간에 필수인
+  nullable `ended_at`, `first_event_id`, `first_device_id`,
+  `first_sequence`다. 활동 구간에 필수인
   `last_event_id`, `last_observed_at`, `context`와 공백에 필수인 `reason`은
-  종류에 따라 nullable로 저장한다.
+  종류에 따라 nullable로 저장한다. `first_device_id`와 `first_sequence`는 첫
+  원본의 Device와 순번이며, 타임라인 조회와 구간 재계산은 원본을 조인하지 않고
+  `(started_at, first_device_id, first_sequence, first_event_id)` 순서로 읽는다.
 - `first_event_id`는 활동의 첫 동일 문맥 관찰 또는 공백의 첫 `suspended`다.
   활동의 `last_event_id`는 마지막 동일 문맥 관찰이며, 구간을 닫은 다음
   이벤트가 아니다. 공백의 `last_event_id`는 `NULL`이다. 두 이벤트 참조는

@@ -27,6 +27,8 @@ def activity(*, ended_at=None, context=None):
     return ProjectedActivity(
         started_at=START,
         first_event_id=event_id,
+        first_device_id=uuid4(),
+        first_sequence=0,
         last_event_id=event_id,
         last_observed_at=START + timedelta(seconds=30),
         context=context or CONTEXT,
@@ -36,7 +38,12 @@ def activity(*, ended_at=None, context=None):
 
 def gap(*, ended_at=None):
     return ProjectedGap(
-        started_at=START, first_event_id=uuid4(), reason="locked", ended_at=ended_at
+        started_at=START,
+        first_event_id=uuid4(),
+        first_device_id=uuid4(),
+        first_sequence=0,
+        reason="locked",
+        ended_at=ended_at,
     )
 
 

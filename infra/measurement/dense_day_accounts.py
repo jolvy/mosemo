@@ -172,6 +172,8 @@ def segment_rows(records: list, *, account_id: uuid.UUID, now: datetime) -> list
                 s.last_observed_at,
                 s.context,
                 s.reason,
+                s.first_device_id,
+                s.first_sequence,
             )
         )
     return rows
@@ -217,8 +219,9 @@ async def insert_account(
         )
         await conn.executemany(
             "INSERT INTO activity_timeline_segments (id, account_id, segment_type, started_at,"
-            " ended_at, first_event_id, last_event_id, last_observed_at, context, reason)"
-            " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            " ended_at, first_event_id, last_event_id, last_observed_at, context, reason,"
+            " first_device_id, first_sequence)"
+            " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
             segments,
         )
     return account_id

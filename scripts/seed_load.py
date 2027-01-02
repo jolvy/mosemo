@@ -777,6 +777,8 @@ def segment_row(
         "started_at": segment.started_at,
         "ended_at": segment.ended_at,
         "first_event_id": segment.first_event_id,
+        "first_device_id": segment.first_device_id,
+        "first_sequence": segment.first_sequence,
         "last_event_id": segment.last_event_id,
         "last_observed_at": segment.last_observed_at,
         "context": segment.context,

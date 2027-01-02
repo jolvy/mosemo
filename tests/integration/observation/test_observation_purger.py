@@ -35,7 +35,8 @@ def observation_purger() -> ObservationPurger:
 
 
 async def seed_segments(session: AsyncSession, account_id: UUID, count: int) -> None:
-    [event_id] = await add_records(session, await new_device(session, account_id), 1)
+    device_id = await new_device(session, account_id)
+    [event_id] = await add_records(session, device_id, 1)
     await session.execute(
         insert(activity_timeline_segments),
         [
@@ -45,6 +46,8 @@ async def seed_segments(session: AsyncSession, account_id: UUID, count: int) -> 
                 "started_at": START + timedelta(minutes=minute),
                 "ended_at": START + timedelta(minutes=minute + 1),
                 "first_event_id": event_id,
+                "first_device_id": device_id,
+                "first_sequence": 0,
                 "reason": "test",
             }
             for minute in range(count)

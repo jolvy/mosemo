@@ -132,7 +132,9 @@ def test_account_user_uses_given_labels_without_account_or_label_rows(
 # two keys the hash still equals 55ce4767… computed at 1103a5c.
 # Updated in #457 for the proposals' `strength`, `threshold` and `basis`: without
 # those three keys the hash still equals 49791bc6… computed at 6e23e3a.
-HEAVY_SHA256 = "18a01d80475e06c9e54eb20670135c05827fa399b21501cf70db67c3ac6f4c0e"
+# Updated in #578 for the segments' `first_device_id` and `first_sequence`:
+# without those two keys the hash still equals 18a01d80… computed at 00871e6.
+HEAVY_SHA256 = "5f7c459f6cd0a3b01b04a32025c536fede558a5c165b4749ef36842b2d0fda86"
 
 
 def test_heavy_default_output_is_unchanged(seed_load: ModuleType) -> None:

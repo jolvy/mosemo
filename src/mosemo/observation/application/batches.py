@@ -84,12 +84,20 @@ def segment_seed(segment: ActivityTimelineSegment) -> ProjectedSegment:
         return ProjectedActivity(
             segment.started_at,
             segment.first_event_id,
+            segment.first_device_id,
+            segment.first_sequence,
             segment.last_event_id,
             segment.last_observed_at,
             segment.context,
         )
     assert segment.reason is not None
-    return ProjectedGap(segment.started_at, segment.first_event_id, segment.reason)
+    return ProjectedGap(
+        segment.started_at,
+        segment.first_event_id,
+        segment.first_device_id,
+        segment.first_sequence,
+        segment.reason,
+    )
 
 
 @dataclass(frozen=True, slots=True)

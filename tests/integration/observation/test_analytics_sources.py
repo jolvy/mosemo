@@ -70,6 +70,8 @@ def activity(
         started_at=started_at,
         ended_at=ended_at,
         first_event_id=first.event_id,
+        first_device_id=first.device_id,
+        first_sequence=first.sequence,
         last_event_id=last.event_id,
         last_observed_at=last_observed_at,
         context={"kind": "opaque"},
@@ -88,6 +90,8 @@ def open_gap(
         segment_type=SegmentType.CAPTURE_GAP,
         started_at=started_at,
         first_event_id=first.event_id,
+        first_device_id=first.device_id,
+        first_sequence=first.sequence,
         reason="user_paused",
     )
     session.add(segment)
