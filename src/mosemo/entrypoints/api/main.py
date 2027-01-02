@@ -76,13 +76,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[AppState]:
 configure_logging()
 
 
+async def health() -> None:
+    """Probe target; checks only that the process answers HTTP."""
+
+
 def create_app() -> FastAPI:
+    config = get_api_config()
     app = FastAPI(
         title="Mosemo API",
         description=API_DESCRIPTION,
         version="0.1.0",
         lifespan=lifespan,
+        # Without the schema URL FastAPI serves no /docs or /redoc either.
+        openapi_url=None if config.app_env == "prod" else "/openapi.json",
     )
+    app.add_api_route("/health", health, include_in_schema=False)
 
     register_exception_handlers(app)
     # Inside the query redaction, so a 413 still clears the callback query.
@@ -94,8 +102,7 @@ def create_app() -> FastAPI:
 
     # Validate the DB_* settings at startup; the engine is created on first use.
     get_database_settings()
-    batch_config = get_api_config().batch_delivery
-    return compose_messaging_app(app, batch_config)
+    return compose_messaging_app(app, config.batch_delivery)
 
 
 app = create_app()

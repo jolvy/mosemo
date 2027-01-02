@@ -112,12 +112,12 @@ step "Smoke check"
 via_alb=(--connect-to "$API_HOST:443:$alb_dns:443" --connect-to "$API_HOST:80:$alb_dns:80")
 status() { curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "${via_alb[@]}" "$1" || true; }
 for ((i = 0; i < 60; i++)); do
-  [[ $(status "https://$API_HOST/openapi.json") == 200 ]] && break
+  [[ $(status "https://$API_HOST/health") == 200 ]] && break
   sleep 5
 done
-[[ $(status "https://$API_HOST/openapi.json") == 200 ]] || fail "HTTPS /openapi.json did not return 200 through the ALB"
+[[ $(status "https://$API_HOST/health") == 200 ]] || fail "HTTPS /health did not return 200 through the ALB"
 [[ $(status "https://$API_HOST/api/v1/accounts/me") == 401 ]] || fail "unauthenticated /api/v1/accounts/me did not return 401"
-[[ $(status "http://$API_HOST/openapi.json") == 301 ]] || fail "HTTP did not redirect to HTTPS"
+[[ $(status "http://$API_HOST/health") == 301 ]] || fail "HTTP did not redirect to HTTPS"
 # Resolver caches from a previous session expire within the record TTL (300s) or the zone's negative TTL.
 cname_ok=false
 for ((i = 0; i < 40; i++)); do

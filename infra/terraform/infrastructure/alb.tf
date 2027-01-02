@@ -59,7 +59,7 @@ resource "aws_lb_target_group" "api" {
   vpc_id      = aws_vpc.main.id
 
   health_check {
-    path    = "/openapi.json"
+    path    = "/health"
     matcher = "200"
   }
 }

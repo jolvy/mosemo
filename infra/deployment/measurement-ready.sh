@@ -138,7 +138,7 @@ fi
 if db -c "SELECT 1" >/dev/null 2>&1; then echo rds_5432=yes; else echo rds_5432=no; fi
 http_status() {
   exec 3<>"/dev/tcp/mosemo-server.$POD_NAMESPACE.svc.cluster.local/80" || return
-  printf "GET /openapi.json HTTP/1.0\r\nHost: mosemo-server\r\n\r\n" >&3
+  printf "GET /health HTTP/1.0\r\nHost: mosemo-server\r\n\r\n" >&3
   read -r -t 10 _ code _ <&3
   echo "$code"
 }
@@ -153,7 +153,7 @@ info "P3 shared_preload_libraries=$(value shared_preload_libraries)"
 info "P3 track_io_timing=$(value track_io_timing)"
 check "P3 CREATE EXTENSION pg_stat_statements possible (rolled back)" test "$(value create_extension)" = yes
 check "P4 RDS 5432 reachable from the loadgen node" test "$(value rds_5432)" = yes
-check "P4 mosemo-server Service /openapi.json HTTP 200" test "$(value api_http)" = 200
+check "P4 mosemo-server Service /health HTTP 200" test "$(value api_http)" = 200
 # kubectl get pod -o json -> status.containerStatuses[0].imageID (a pulled image)
 ready_image_id=$(pod_field step5-ready 'p["status"].get("containerStatuses", [{}])[0].get("imageID", "")')
 check "P5 postgres:18.3 pulled (${ready_image_id:-no image})" test -n "$ready_image_id"
