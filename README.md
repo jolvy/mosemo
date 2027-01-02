@@ -116,6 +116,16 @@ Replication factor is 1 for the local broker and its internal topics. This does
 not provide replicated durability. Broker retention and production deployment
 remain infrastructure concerns. Environment settings change addresses and names;
 the approved message contract remains the same in local and production environments.
+Every publication (the API's, the Consumer's copy to `BATCH_SKIPPED_TOPIC` and
+`replay-skipped`) is compressed with zstd on the producer side
+(`compression_type="zstd"`, which needs `cramjam`); message keys, values and
+headers are unchanged. Uncompressed messages published before are still read.
+A build without `cramjam` cannot read compressed messages, so update the Consumer
+before the publishers and do not roll it back to such a build while compressed
+messages remain in either topic. `infra/deployment/deploy.sh` updates the API and
+the Consumer together: until the old Consumer Pods are replaced they can stop on
+a compressed message without committing it, and the new Pods process it later.
+
 The API publishes through FastStream KafkaBroker with `acks=1` and producer
 idempotence disabled. It returns 202
 after Kafka confirms publication, with a five second publication deadline and

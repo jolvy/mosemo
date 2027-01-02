@@ -317,6 +317,7 @@ async def test_runtime_configures_manual_offsets_and_earliest(monkeypatch):
         logger=None,
         graceful_timeout=0,
         acks=1,
+        compression_type="zstd",
     )
     broker.stop.assert_awaited_once()
     assert broker.options["group_id"] == batch_delivery.group_id

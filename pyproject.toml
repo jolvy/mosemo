@@ -25,6 +25,7 @@ dependencies = [
     "apscheduler==3.11.3",
     "pgvector>=0.5.1",
     "redis>=8.2.1",
+    "cramjam>=2.15.1",
 ]
 
 [dependency-groups]

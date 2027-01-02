@@ -8,9 +8,10 @@ from asgi_lifespan import LifespanManager
 
 from mosemo.observation.application.batches import ActivityBatchProcessor
 from mosemo.observation.presentation.messages import ActivityRegistrationRequested
+from mosemo.platform.messaging.kafka_compat import BatchPartition
 from mosemo.platform.messaging.runtime import kafka_answers
 from tests.support.batches import make_app
-from tests.support.kafka import capture_records
+from tests.support.kafka import capture_records, stored_codecs
 from tests.support.observation import activity_request
 from tests.support.use_cases import record_transactions
 
@@ -18,7 +19,7 @@ from tests.support.use_cases import record_transactions
 @pytest.mark.asyncio
 @pytest.mark.parametrize("maximum_body", [False, True])
 async def test_http_waits_for_real_publication_ack_without_running_db_processing(
-    integration_kafka, api_config, monkeypatch, maximum_body
+    integration_kafka, integration_kafka_broker, api_config, monkeypatch, maximum_body
 ):
     api_config.batch_delivery = integration_kafka.config
     # make_app checks devices on a mocked directory, without a database.
@@ -82,6 +83,10 @@ async def test_http_waits_for_real_publication_ack_without_running_db_processing
             }
             record = await asyncio.wait_for(consumer.get(), 10)
             assert record.value is not None
+            partition = BatchPartition(
+                api_config.batch_delivery.topic, record.partition
+            )
+            assert stored_codecs(integration_kafka_broker, partition) == ["zstd"]
             message = ActivityRegistrationRequested.model_validate_json(record.value)
             assert message.account_id == owner
             assert record.key == str(owner).encode()
