@@ -3,6 +3,7 @@ import signal
 from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import httpx2
@@ -32,8 +33,9 @@ from mosemo.platform.clock import utc_now
 from mosemo.platform.database.persistence import account_lock_key
 from mosemo.platform.messaging.kafka_compat import BatchPartition
 from mosemo.platform.messaging.publisher import KafkaPublisher
-from mosemo.platform.messaging.runtime import consumer_broker
+from mosemo.platform.messaging.runtime import consumer_broker, kafka_publisher
 from mosemo.platform.messaging.subscriber import MessageConsumer
+from mosemo.platform.messaging.transfer import TransferResult, transfer_records
 from tests.support.clock import FakeClock
 from tests.support.e2e import (
     free_port,
@@ -43,7 +45,12 @@ from tests.support.e2e import (
     wait_until_serving,
 )
 from tests.support.identity import delete_accounts, sign_in_session
-from tests.support.kafka import GroupOffsets, KafkaTestAdmin, capture_records
+from tests.support.kafka import (
+    GroupOffsets,
+    KafkaTestAdmin,
+    capture_records,
+    stored_codecs,
+)
 from tests.support.observation import batch, batch_executor, record
 
 
@@ -948,3 +955,91 @@ async def test_kafka_outage_recovery_procedure_keeps_the_old_records(
             )
             == 1
         )
+
+
+def batch_message(owner, device, sequences) -> bytes:
+    """The published value of one batch, long enough for zstd to shrink it."""
+    body = batch(device, [record(sequence, sequence * 10) for sequence in sequences])
+    message = ActivityRegistrationRequested.from_batch(
+        owner, ActivityBatchRequest.model_validate(body)
+    )
+    return message.model_dump_json(by_alias=True).encode()
+
+
+async def consume_until(config, executor, partition, offset):
+    async with running(config, executor) as (consumer, _, task):
+
+        async def committed():
+            return await consumer.committed(partition) == offset
+
+        await eventually(committed)
+        assert not task.done()
+
+
+@pytest.mark.asyncio
+async def test_compressed_batch_is_stored_after_being_skipped_and_replayed(
+    integration_kafka, integration_kafka_broker, consumption_db
+):
+    """#568: the API's, the Consumer's and the replay's publications are zstd."""
+    config = integration_kafka.config
+    sessions, owners, devices = consumption_db
+    main = BatchPartition(config.topic, 0)
+    skipped = BatchPartition(config.skipped_topic, 0)
+    key = str(owners[0]).encode()
+    value = batch_message(owners[0], devices[0], range(5))
+    async with kafka_publisher(
+        config.bootstrap_servers, topic=config.topic
+    ) as publisher:
+        await publisher.publish(key=key, value=value)
+    assert stored_codecs(integration_kafka_broker, main) == ["zstd"]
+
+    failing = Mock(execute=AsyncMock(side_effect=RuntimeError("injected failure")))
+    await consume_until(config, failing, main, 1)
+    assert stored_codecs(integration_kafka_broker, skipped) == ["zstd"]
+
+    assert await transfer_records(
+        config.bootstrap_servers, source=config.skipped_topic, target=config.topic
+    ) == TransferResult(moved=1, unread=0)
+    assert stored_codecs(integration_kafka_broker, main) == ["zstd", "zstd"]
+
+    executor = batch_executor(sessions, clock=FakeClock(utc_now()))
+    await consume_until(config, executor, main, 2)
+    assert await receipt_count(sessions, owners[0]) == 1
+    assert (await owner_rows(sessions, owners[0], devices[0]))[0] == 5
+
+
+@pytest.mark.asyncio
+async def test_uncompressed_messages_published_before_are_stored_and_replayed(
+    integration_kafka, integration_kafka_broker, consumption_db
+):
+    config = integration_kafka.config
+    sessions, owners, devices = consumption_db
+    main = BatchPartition(config.topic, 0)
+    skipped = BatchPartition(config.skipped_topic, 0)
+    # The publisher settings from before compression.
+    producer = KafkaBroker(config.bootstrap_servers, acks=1, logger=None)
+    try:
+        await producer.start()
+        for topic, sequences in (
+            (config.topic, range(5)),
+            (config.skipped_topic, range(5, 10)),
+        ):
+            await producer.publish(
+                batch_message(owners[0], devices[0], sequences),
+                topic=topic,
+                key=str(owners[0]).encode(),
+                no_confirm=False,
+            )
+    finally:
+        await producer.stop()
+    assert stored_codecs(integration_kafka_broker, main) == ["none"]
+    assert stored_codecs(integration_kafka_broker, skipped) == ["none"]
+
+    assert await transfer_records(
+        config.bootstrap_servers, source=config.skipped_topic, target=config.topic
+    ) == TransferResult(moved=1, unread=0)
+
+    executor = batch_executor(sessions, clock=FakeClock(utc_now()))
+    await consume_until(config, executor, main, 2)
+    assert await receipt_count(sessions, owners[0]) == 2
+    assert (await owner_rows(sessions, owners[0], devices[0]))[0] == 10

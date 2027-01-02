@@ -43,6 +43,7 @@ def consumer_broker(bootstrap_servers: str) -> KafkaBroker:
         logger=None,
         graceful_timeout=0,
         acks=1,
+        compression_type="zstd",
     )
 
 
@@ -54,6 +55,7 @@ async def kafka_publisher(
         bootstrap_servers,
         logger=None,
         acks=1,
+        compression_type="zstd",
     )
     try:
         await broker.start()

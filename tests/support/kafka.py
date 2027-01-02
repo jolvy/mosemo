@@ -6,6 +6,7 @@ application producer/consumer or FastStream private state is accessed.
 """
 
 import asyncio
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
@@ -29,6 +30,7 @@ from aiokafka.protocol.offset import OffsetRequest
 from faststream import AckPolicy
 from faststream.kafka import KafkaBroker
 from faststream.kafka.annotations import KafkaMessage
+from testcontainers.community.kafka import KafkaContainer
 
 from mosemo.platform.messaging.config import BatchDeliveryConfig
 from mosemo.platform.messaging.kafka_compat import BatchPartition
@@ -247,3 +249,17 @@ async def capture_records(config: BatchDeliveryConfig) -> AsyncIterator[asyncio.
         yield queue
     finally:
         await broker.stop()
+
+
+def stored_codecs(broker: KafkaContainer, partition: BatchPartition) -> list[str]:
+    """The compression codec of each record batch in the broker's partition log.
+
+    A consumer gets decompressed records, so only the log tells how they were sent.
+    """
+    segment = f"{partition.topic}-{partition.partition}/00000000000000000000.log"
+    result = broker.exec(
+        ["kafka-dump-log", "--files", f"/var/lib/kafka/data/{segment}"]
+    )
+    output = result.output.decode()
+    assert result.exit_code == 0, output
+    return re.findall(r"compresscodec: (\w+)", output)
