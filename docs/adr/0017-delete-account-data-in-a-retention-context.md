@@ -12,7 +12,7 @@ date: 2026-12-02
 > (`native_auth_codes`)가 빠진다. 일회용 인증 코드는 Redis에 60초 동안만 남는다.
 >
 > [ADR 0022](0022-keep-activity-originals-in-s3-and-three-days-in-db.md)가 이 ADR을 부분 대체한다. 정하지 않았던 S3 사본 삭제를 정했다. 계정을
-> 삭제하면 그 계정의 S3 폴더도 지운다.
+> 삭제하면 그 계정의 S3 폴더도 지운다. 삭제 배치는 시작할 때 돌지 않고, 매일 새벽 4시(KST)에 Airflow가 S3 정리 뒤에 실행한다.
 
 ## 맥락
 

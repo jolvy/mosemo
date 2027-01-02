@@ -4,6 +4,9 @@ date: 2026-10-24
 ---
 # 배치 작업은 job 정의와 실행 방식을 분리하고 APScheduler 기반 단일 프로세스에서 주기 실행한다
 
+> [ADR 0022](0022-keep-activity-originals-in-s3-and-three-days-in-db.md)가 이 ADR을 부분 대체한다. S3 작업, 계정 삭제, 일간 통계는 Airflow가 `run JOB_NAME`으로
+> 실행한다. 옮긴 뒤 상시 프로세스에는 라벨 제안만 남는다.
+
 ## 맥락
 
 라벨 제안은 별도 polling 작업자(`python -m mosemo.activity_labels.proposals.worker`,
